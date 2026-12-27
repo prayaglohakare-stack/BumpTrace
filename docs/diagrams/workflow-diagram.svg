@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 460" width="1120" height="460" font-family="Liberation Sans, DejaVu Sans, Arial, sans-serif">
+  <defs>
+    <marker id="wfArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F766E"/>
+    </marker>
+    <marker id="wfWarn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+    </marker>
+    <filter id="wfSh" x="-4%" y="-4%" width="108%" height="112%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#0A3532" flood-opacity="0.10"/>
+    </filter>
+  </defs>
+
+  <rect x="0" y="0" width="1120" height="460" rx="14" fill="#F7F1E3"/>
+  <rect x="18" y="18" width="1084" height="424" rx="10" fill="#FFFFFF" stroke="#C7DDD8" stroke-width="1.5"/>
+
+  <rect x="18" y="18" width="1084" height="60" rx="10" fill="#0A3532"/>
+  <rect x="18" y="66" width="1084" height="12" fill="#0A3532"/>
+  <rect x="18" y="74" width="1084" height="4" fill="#F5B921"/>
+  <text x="44" y="49" font-size="20" font-weight="bold" fill="#FFFFFF">BumpTrace End-to-End Diagnostic Workflow</text>
+  <text x="44" y="66" font-size="11" fill="#9FC4BC">Every verdict requires verified reproduction &amp; counterfactual evidence — no unverified blame</text>
+
+  <!-- Stage 1 -->
+  <rect x="42" y="114" width="150" height="112" rx="8" fill="#F0F6F4" stroke="#0F766E" stroke-width="1.6" filter="url(#wfSh)"/>
+  <circle cx="64" cy="136" r="12" fill="#0A3532"/>
+  <text x="64" y="140" text-anchor="middle" font-size="11" font-weight="bold" fill="#F5B921">1</text>
+  <text x="117" y="164" text-anchor="middle" font-size="12" font-weight="bold" fill="#0A3532">Probe Env &amp;</text>
+  <text x="117" y="180" text-anchor="middle" font-size="12" font-weight="bold" fill="#0A3532">Inputs</text>
+  <text x="117" y="201" text-anchor="middle" font-size="9.8" fill="#5A6B66">JDK, Maven, Docker</text>
+  <text x="117" y="214" text-anchor="middle" font-size="9.8" fill="#5A6B66">pre + breaking dirs</text>
+
+  <!-- Stage 2 -->
+  <rect x="218" y="114" width="150" height="112" rx="8" fill="#F0F6F4" stroke="#0F766E" stroke-width="1.6" filter="url(#wfSh)"/>
+  <circle cx="240" cy="136" r="12" fill="#0A3532"/>
+  <text x="240" y="140" text-anchor="middle" font-size="11" font-weight="bold" fill="#F5B921">2</text>
+  <text x="293" y="164" text-anchor="middle" font-size="12" font-weight="bold" fill="#0A3532">Resolve &amp; Diff</text>
+  <text x="293" y="180" text-anchor="middle" font-size="12" font-weight="bold" fill="#0A3532">Dep Trees</text>
+  <text x="293" y="201" text-anchor="middle" font-size="9.8" fill="#5A6B66">Direct vs transitive</text>
+  <text x="293" y="214" text-anchor="middle" font-size="9.8" fill="#5A6B66">Added / changed paths</text>
+
+  <!-- Stage 3 -->
+  <rect x="394" y="114" width="150" height="112" rx="8" fill="#F0F6F4" stroke="#0F766E" stroke-width="1.6" filter="url(#wfSh)"/>
+  <circle cx="416" cy="136" r="12" fill="#0A3532"/>
+  <text x="416" y="140" text-anchor="middle" font-size="11" font-weight="bold" fill="#F5B921">3</text>
+  <text x="469" y="164" text-anchor="middle" font-size="12" font-weight="bold" fill="#0A3532">ASM Bytecode</text>
+  <text x="469" y="180" text-anchor="middle" font-size="12" font-weight="bold" fill="#0A3532">API Diff</text>
+  <text x="469" y="201" text-anchor="middle" font-size="9.8" fill="#5A6B66">Aether JAR fetch</text>
+  <text x="469" y="214" text-anchor="middle" font-size="9.8" fill="#5A6B66">Removed symbols</text>
+
+  <!-- Stage 4 -->
+  <rect x="570" y="114" width="150" height="112" rx="8" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1.8" filter="url(#wfSh)"/>
+  <circle cx="592" cy="136" r="12" fill="#B45309"/>
+  <text x="592" y="140" text-anchor="middle" font-size="11" font-weight="bold" fill="#FFFFFF">4</text>
+  <text x="645" y="164" text-anchor="middle" font-size="12" font-weight="bold" fill="#78350F">Controlled</text>
+  <text x="645" y="180" text-anchor="middle" font-size="12" font-weight="bold" fill="#78350F">Reproduction</text>
+  <text x="645" y="201" text-anchor="middle" font-size="9.8" fill="#92400E">Pre build vs Breaking</text>
+  <text x="645" y="214" text-anchor="middle" font-size="9.8" fill="#92400E">in temp copy</text>
+
+  <!-- Stage 5 -->
+  <rect x="746" y="114" width="156" height="112" rx="8" fill="#F0F6F4" stroke="#0F766E" stroke-width="1.6" filter="url(#wfSh)"/>
+  <circle cx="768" cy="136" r="12" fill="#0A3532"/>
+  <text x="768" y="140" text-anchor="middle" font-size="11" font-weight="bold" fill="#F5B921">5</text>
+  <text x="824" y="164" text-anchor="middle" font-size="12" font-weight="bold" fill="#0A3532">Counterfactual</text>
+  <text x="824" y="180" text-anchor="middle" font-size="12" font-weight="bold" fill="#0A3532">Reversion</text>
+  <text x="824" y="201" text-anchor="middle" font-size="9.8" fill="#5A6B66">Revert 1 dep per copy</text>
+  <text x="824" y="214" text-anchor="middle" font-size="9.8" fill="#5A6B66">via PomPatcher</text>
+
+  <!-- Stage 6 -->
+  <rect x="928" y="114" width="150" height="112" rx="8" fill="#0A3532" filter="url(#wfSh)"/>
+  <circle cx="950" cy="136" r="12" fill="#F5B921"/>
+  <text x="950" y="140" text-anchor="middle" font-size="11" font-weight="bold" fill="#0A3532">6</text>
+  <text x="1003" y="164" text-anchor="middle" font-size="12" font-weight="bold" fill="#FFFFFF">Diagnostic</text>
+  <text x="1003" y="180" text-anchor="middle" font-size="12" font-weight="bold" fill="#FFFFFF">Report</text>
+  <text x="1003" y="201" text-anchor="middle" font-size="9.8" fill="#9FC4BC">report.json +</text>
+  <text x="1003" y="214" text-anchor="middle" font-size="9.8" fill="#9FC4BC">report.html</text>
+
+  <!-- Horizontal connectors -->
+  <line x1="192" y1="170" x2="213" y2="170" stroke="#0F766E" stroke-width="2.2" marker-end="url(#wfArr)"/>
+  <line x1="368" y1="170" x2="389" y2="170" stroke="#0F766E" stroke-width="2.2" marker-end="url(#wfArr)"/>
+  <line x1="544" y1="170" x2="565" y2="170" stroke="#0F766E" stroke-width="2.2" marker-end="url(#wfArr)"/>
+  <line x1="720" y1="170" x2="741" y2="170" stroke="#0F766E" stroke-width="2.2" marker-end="url(#wfArr)"/>
+  <line x1="902" y1="170" x2="923" y2="170" stroke="#0F766E" stroke-width="2.2" marker-end="url(#wfArr)"/>
+
+  <!-- Decision gate label -->
+  <text x="733" y="106" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#0F766E">pre=PASS &amp; brk=FAIL</text>
+
+  <!-- Honest Exit / Verdict Classification Band -->
+  <rect x="42" y="276" width="1036" height="144" rx="8" fill="#FAF6EC" stroke="#E5D5AC" stroke-width="1.5"/>
+
+  <!-- Box A: Env error -->
+  <rect x="64" y="300" width="228" height="80" rx="6" fill="#FEF3C7" stroke="#F59E0B" stroke-width="1.4"/>
+  <text x="178" y="322" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#92400E">ENVIRONMENT_ERROR</text>
+  <text x="178" y="340" text-anchor="middle" font-size="10" fill="#78350F">Network, TLS, timeout, JDK</text>
+  <text x="178" y="354" text-anchor="middle" font-size="10" fill="#78350F">mismatch, or Docker socket denied.</text>
+  <text x="178" y="370" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#B45309">Skips blame &amp; experiments</text>
+
+  <!-- Box B: Inconclusive -->
+  <rect x="314" y="300" width="228" height="80" rx="6" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.4"/>
+  <text x="428" y="322" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#075985">INCONCLUSIVE / NO_EFFECT</text>
+  <text x="428" y="340" text-anchor="middle" font-size="10" fill="#0C4A6E">Baseline fails, breaking passes,</text>
+  <text x="428" y="354" text-anchor="middle" font-size="10" fill="#0C4A6E">or revert reproduces same error.</text>
+  <text x="428" y="370" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#0369A1">Never overclaims causation</text>
+
+  <!-- Box C: Partial -->
+  <rect x="564" y="300" width="234" height="80" rx="6" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.4"/>
+  <text x="681" y="322" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#9A3412">SIGNATURE_CHANGED</text>
+  <text x="681" y="340" text-anchor="middle" font-size="10" fill="#7C2D12">Revert changed failure category</text>
+  <text x="681" y="354" text-anchor="middle" font-size="10" fill="#7C2D12">or compiler/enforcer signature.</text>
+  <text x="681" y="370" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#C2410C">Flags interacting cause</text>
+
+  <!-- Box D: Confirmed -->
+  <rect x="820" y="300" width="236" height="80" rx="6" fill="#DCFCE7" stroke="#16A34A" stroke-width="1.6"/>
+  <text x="938" y="322" text-anchor="middle" font-size="11.5" font-weight="bold" fill="#166534">CONFIRMED_CAUSE</text>
+  <text x="938" y="340" text-anchor="middle" font-size="10" fill="#14532D">Pre=PASS, Breaking=FAIL, and</text>
+  <text x="938" y="354" text-anchor="middle" font-size="10" fill="#14532D">reverting 1 dep restored PASS.</text>
+  <text x="938" y="370" text-anchor="middle" font-size="9.5" font-weight="bold" fill="#15803D">Causal evidence satisfied</text>
+
+  <text x="560" y="406" text-anchor="middle" font-size="10.8" font-weight="bold" fill="#B45309" letter-spacing="1.2">EVIDENCE-GATED VERDICT CLASSIFICATION  •  GUARDRAILS AGAINST FALSE ATTRIBUTION</text>
+
+  <!-- Vertical feeds (zero text crossings!) -->
+  <path d="M 645 226 L 645 256 L 178 256 L 178 294" fill="none" stroke="#B45309" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#wfWarn)"/>
+  <path d="M 824 226 L 824 256 L 428 256 L 428 294" fill="none" stroke="#0F766E" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#wfArr)"/>
+  <path d="M 824 226 L 824 256 L 681 256 L 681 294" fill="none" stroke="#0F766E" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#wfArr)"/>
+  <path d="M 824 226 L 824 256 L 938 256 L 938 294" fill="none" stroke="#0F766E" stroke-width="2" marker-end="url(#wfArr)"/>
+</svg>
