@@ -1,0 +1,55 @@
+package dev.bumptrace.model;
+
+import java.util.List;
+
+/**
+ * Result of a single controlled counterfactual experiment (reverting one dependency change).
+ */
+public record ExperimentResult(
+        String candidateGa,
+        String testedVersion,
+        String originalBreakingVersion,
+        boolean direct,
+        String intervention,
+        BuildOutcome buildOutcome,
+        Verdict verdict,
+        String evidence
+) {
+    public enum Verdict {
+        CONFIRMED_CAUSE,
+        FAILURE_SIGNATURE_CHANGED,
+        NO_EFFECT,
+        ENVIRONMENT_ERROR,
+        INCONCLUSIVE
+    }
+
+    public record EnvironmentStatus(
+            String javaVersion,
+            String javaHome,
+            String mavenVersion,
+            boolean dockerCliAvailable,
+            boolean dockerDaemonAccessible,
+            String dockerNote,
+            String activeIsolationMode,
+            String osInfo
+    ) {}
+
+    public record DiagnosticReport(
+            String schemaVersion,
+            String generatedAt,
+            String toolVersion,
+            String caseId,
+            String projectName,
+            String preRef,
+            String breakingRef,
+            EnvironmentStatus environment,
+            BuildOutcome preBuild,
+            BuildOutcome breakingBuild,
+            DependencyDiff dependencyDiff,
+            List<BytecodeDiffResult> bytecodeDiffs,
+            List<ExperimentResult> experiments,
+            String summaryVerdict,
+            List<String> keyFindings,
+            List<String> limitations
+    ) {}
+}

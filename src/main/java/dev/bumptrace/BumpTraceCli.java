@@ -1,0 +1,208 @@
+package dev.bumptrace;
+
+import dev.bumptrace.bytecode.BytecodeApiDiffer;
+import dev.bumptrace.model.BuildOutcome;
+import dev.bumptrace.model.BytecodeDiffResult;
+import dev.bumptrace.model.DependencyDiff;
+import dev.bumptrace.model.DependencyNode;
+import dev.bumptrace.model.ExperimentResult.DiagnosticReport;
+import dev.bumptrace.model.ExperimentResult.EnvironmentStatus;
+import dev.bumptrace.report.HtmlReportWriter;
+import dev.bumptrace.report.JsonReportWriter;
+import dev.bumptrace.resolver.DependencyDiffer;
+import dev.bumptrace.resolver.MavenTreeResolver;
+import dev.bumptrace.runner.BuildRunner;
+import dev.bumptrace.runner.DockerBuildRunner;
+import dev.bumptrace.runner.LocalIsolatedBuildRunner;
+import dev.bumptrace.service.AnalysisPipeline;
+import picocli.CommandLine;
+import picocli.CommandLine.Command;
+import picocli.CommandLine.Option;
+
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.Callable;
+
+/**
+ * BumpTrace CLI entry point.
+ */
+@Command(
+        name = "bumptrace",
+        mixinStandardHelpOptions = true,
+        version = "BumpTrace " + AnalysisPipeline.TOOL_VERSION,
+        description = "Diagnose Java/Maven breaking dependency updates using tree diffs, ASM bytecode inspection, and controlled counterfactual builds.",
+        subcommands = {
+                BumpTraceCli.AnalyzeCmd.class,
+                BumpTraceCli.DiffCmd.class,
+                BumpTraceCli.BytecodeDiffCmd.class,
+                BumpTraceCli.DoctorCmd.class
+        }
+)
+public final class BumpTraceCli implements Runnable {
+
+    @Override
+    public void run() {
+        CommandLine.usage(this, System.out);
+    }
+
+    public static void main(String[] args) {
+        int code = new CommandLine(new BumpTraceCli()).execute(args);
+        System.exit(code);
+    }
+
+    @Command(name = "doctor", description = "Check Java, Maven, and Docker isolation status honestly.")
+    static final class DoctorCmd implements Callable<Integer> {
+        @Override
+        public Integer call() {
+            EnvironmentStatus env = BuildRunner.probeEnvironment();
+            System.out.println("=== BumpTrace Environment Check ===");
+            System.out.println("Java Version : " + env.javaVersion());
+            System.out.println("JAVA_HOME    : " + env.javaHome());
+            System.out.println("Maven        : " + env.mavenVersion());
+            System.out.println("OS           : " + env.osInfo());
+            System.out.println("Docker CLI   : " + env.dockerCliAvailable());
+            System.out.println("Docker Daemon: " + env.dockerDaemonAccessible());
+            System.out.println("Docker Note  : " + env.dockerNote());
+            System.out.println("Active Mode  : " + env.activeIsolationMode());
+            return 0;
+        }
+    }
+
+    @Command(name = "diff", description = "Compare Maven dependency trees of pre-update and breaking-update directories.")
+    static final class DiffCmd implements Callable<Integer> {
+        @Option(names = "--pre", required = true, description = "Path to pre-update Maven project directory.")
+        Path preDir;
+        @Option(names = "--breaking", required = true, description = "Path to breaking-update Maven project directory.")
+        Path breakingDir;
+        @Option(names = "--java-home", description = "Optional JAVA_HOME override for Maven.")
+        Path javaHome;
+
+        @Override
+        public Integer call() throws Exception {
+            MavenTreeResolver resolver = buildResolver(javaHome);
+            DependencyNode pre = resolver.resolveProjectTree(preDir);
+            DependencyNode post = resolver.resolveProjectTree(breakingDir);
+            DependencyDiff diff = new DependencyDiffer().diff(pre, post, "maven-dependency-plugin:3.8.1:tree");
+            System.out.println("Changed: " + diff.changed().size()
+                    + " (" + diff.directChangedCount() + " direct, " + diff.transitiveChangedCount() + " transitive)");
+            for (var c : diff.changed()) {
+                System.out.printf("  [%s] %s: %s -> %s (depth %d->%d)%n",
+                        c.direct() ? "DIRECT" : "TRANSITIVE", c.gaKey(), c.previousVersion(), c.newVersion(),
+                        c.previousDepth(), c.newDepth());
+            }
+            System.out.println("Added  : " + diff.added().size());
+            System.out.println("Removed: " + diff.removed().size());
+            return 0;
+        }
+    }
+
+    @Command(name = "bytecode-diff", description = "Compare public/protected bytecode API surfaces of two Maven artifact versions using OW2 ASM.")
+    static final class BytecodeDiffCmd implements Callable<Integer> {
+        @Option(names = "--group", required = true, description = "Maven groupId.")
+        String groupId;
+        @Option(names = "--artifact", required = true, description = "Maven artifactId.")
+        String artifactId;
+        @Option(names = "--from", required = true, description = "Previous version.")
+        String fromVersion;
+        @Option(names = "--to", required = true, description = "New version.")
+        String toVersion;
+
+        @Override
+        public Integer call() {
+            MavenTreeResolver resolver = MavenTreeResolver.defaultResolver();
+            Optional<Path> preJar = resolver.resolveJar(groupId, artifactId, "", fromVersion);
+            Optional<Path> postJar = resolver.resolveJar(groupId, artifactId, "", toVersion);
+            BytecodeDiffResult res = new BytecodeApiDiffer().diffJars(
+                    groupId + ":" + artifactId, fromVersion, toVersion,
+                    preJar.orElse(null), postJar.orElse(null));
+            System.out.println("Artifact: " + res.artifactGa() + " (" + fromVersion + " -> " + toVersion + ")");
+            System.out.println("Status  : " + res.status() + " — " + res.note());
+            System.out.println("Classes : " + res.prePublicClasses() + " -> " + res.postPublicClasses());
+            System.out.println("Removed : " + res.totalChangesCount() + " symbol(s)");
+            res.changes().stream().limit(25).forEach(ch ->
+                    System.out.println("  [" + ch.type() + "] " + ch.signatureDisplay()));
+            return "ANALYZED".equals(res.status()) ? 0 : 1;
+        }
+    }
+
+    @Command(name = "analyze", description = "Run the full BumpTrace diagnostic pipeline and write JSON + HTML reports.")
+    static final class AnalyzeCmd implements Callable<Integer> {
+        @Option(names = "--case-id", defaultValue = "custom-case", description = "Case identifier (e.g., BUMP commit SHA).")
+        String caseId;
+        @Option(names = "--project", defaultValue = "maven-project", description = "Human-readable project name.")
+        String projectName;
+        @Option(names = "--pre-ref", defaultValue = "pre", description = "Pre-update commit/tag label.")
+        String preRef;
+        @Option(names = "--breaking-ref", defaultValue = "breaking", description = "Breaking commit/tag label.")
+        String breakingRef;
+        @Option(names = "--pre", required = true, description = "Path to pre-update Maven project directory.")
+        Path preDir;
+        @Option(names = "--breaking", required = true, description = "Path to breaking-update Maven project directory.")
+        Path breakingDir;
+        @Option(names = "--goals", defaultValue = "test-compile", description = "Comma-separated Maven goals to execute.")
+        String goalsCsv;
+        @Option(names = "--json-out", required = true, description = "Output path for JSON diagnostic report.")
+        Path jsonOut;
+        @Option(names = "--html-out", description = "Optional output path for standalone HTML diagnostic report.")
+        Path htmlOut;
+        @Option(names = "--java-home", description = "Optional JAVA_HOME path for target project builds.")
+        Path javaHome;
+        @Option(names = "--use-docker", description = "Run builds inside Docker (fails honestly if daemon is unreachable).")
+        boolean useDocker;
+        @Option(names = "--docker-image", defaultValue = "maven:3.9.12-eclipse-temurin-21", description = "Docker image when --use-docker is set.")
+        String dockerImage;
+        @Option(names = "--max-experiments", defaultValue = "5", description = "Maximum counterfactual reversion experiments.")
+        int maxExperiments;
+        @Option(names = "--max-bytecode-diffs", defaultValue = "5", description = "Maximum changed JAR pairs inspected via ASM.")
+        int maxBytecodeDiffs;
+        @Option(names = "--timeout-seconds", defaultValue = "240", description = "Per-build timeout in seconds.")
+        long timeoutSeconds;
+        @Option(names = "--offline", description = "Pass -o to Maven builds.")
+        boolean offline;
+
+        @Override
+        public Integer call() throws Exception {
+            MavenTreeResolver resolver = buildResolver(javaHome);
+            Path resolvedJavaHome = javaHome != null ? javaHome
+                    : Path.of(Optional.ofNullable(System.getenv("JAVA_HOME")).filter(s -> !s.isBlank())
+                    .orElse(System.getProperty("java.home")));
+            BuildRunner runner = useDocker
+                    ? new DockerBuildRunner(dockerImage, timeoutSeconds)
+                    : new LocalIsolatedBuildRunner("mvn", resolvedJavaHome, timeoutSeconds, offline);
+            List<String> goals = List.of(goalsCsv.split(",")).stream()
+                    .map(String::trim).filter(s -> !s.isEmpty()).toList();
+
+            AnalysisPipeline pipeline = new AnalysisPipeline(
+                    resolver, new DependencyDiffer(), new BytecodeApiDiffer(), runner, maxExperiments);
+            DiagnosticReport report = pipeline.run(
+                    caseId, projectName, preRef, breakingRef, preDir, breakingDir, goals, maxBytecodeDiffs);
+
+            new JsonReportWriter().write(report, jsonOut);
+            if (htmlOut != null) {
+                new HtmlReportWriter().write(report, htmlOut);
+            }
+
+            System.out.println("=== BumpTrace Diagnostic Summary ===");
+            System.out.println("Verdict   : " + report.summaryVerdict());
+            System.out.println("Pre Build : " + report.preBuild().status() + " (" + report.preBuild().failureCategory() + ")");
+            System.out.println("Brk Build : " + report.breakingBuild().status() + " (" + report.breakingBuild().failureCategory() + ")");
+            System.out.println("Changes   : " + report.dependencyDiff().changed().size()
+                    + " (" + report.dependencyDiff().directChangedCount() + " direct, "
+                    + report.dependencyDiff().transitiveChangedCount() + " transitive)");
+            System.out.println("JSON      : " + jsonOut.toAbsolutePath());
+            if (htmlOut != null) {
+                System.out.println("HTML      : " + htmlOut.toAbsolutePath());
+            }
+            return report.preBuild().status() == BuildOutcome.Status.ENVIRONMENT_ERROR ? 2 : 0;
+        }
+    }
+
+    private static MavenTreeResolver buildResolver(Path javaHome) {
+        Path m2 = Path.of(System.getProperty("user.home"), ".m2", "repository");
+        Path jh = javaHome != null ? javaHome
+                : Path.of(Optional.ofNullable(System.getenv("JAVA_HOME")).filter(s -> !s.isBlank())
+                .orElse(System.getProperty("java.home")));
+        return new MavenTreeResolver(m2, "mvn", jh);
+    }
+}

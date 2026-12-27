@@ -1,0 +1,98 @@
+package dev.bumptrace.runner;
+
+import dev.bumptrace.model.BuildOutcome;
+import dev.bumptrace.model.BuildOutcome.FailureCategory;
+import dev.bumptrace.model.BuildOutcome.Status;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Containerized Maven build runner adapter.
+ * Probes Docker daemon access explicitly; when Docker is unavailable or permission is denied,
+ * returns an honest ENVIRONMENT_ERROR instead of silently misrepresenting isolation.
+ */
+public final class DockerBuildRunner implements BuildRunner {
+
+    private final String dockerImage;
+    private final FailureClassifier classifier = new FailureClassifier();
+    private final long timeoutSeconds;
+
+    public DockerBuildRunner(String dockerImage, long timeoutSeconds) {
+        this.dockerImage = (dockerImage == null || dockerImage.isBlank())
+                ? "maven:3.9.12-eclipse-temurin-21"
+                : dockerImage;
+        this.timeoutSeconds = timeoutSeconds;
+    }
+
+    @Override
+    public String isolationMode() {
+        return "DOCKER_CONTAINER(" + dockerImage + ")";
+    }
+
+    @Override
+    public BuildOutcome runBuild(String label, Path projectDir, List<String> mavenGoals) {
+        long start = System.currentTimeMillis();
+        String probe = BuildRunner.readCommandCombined(List.of("docker", "info"), 8);
+        if (!probe.contains("Server Version:")) {
+            String reason = probe.isBlank()
+                    ? "Docker daemon unreachable or CLI unavailable."
+                    : probe.lines().findFirst().orElse("Docker unavailable.");
+            return new BuildOutcome(
+                    label, Status.ENVIRONMENT_ERROR, FailureCategory.ENVIRONMENT_ERROR,
+                    -1, System.currentTimeMillis() - start,
+                    "docker run --rm " + dockerImage + " mvn -B " + String.join(" ", mavenGoals),
+                    isolationMode(), "container:" + dockerImage,
+                    List.of("DOCKER_UNAVAILABLE: " + reason),
+                    probe.trim(),
+                    "Container isolation was requested, but Docker daemon is not accessible on this host."
+            );
+        }
+
+        List<String> cmd = new ArrayList<>();
+        cmd.add("docker");
+        cmd.add("run");
+        cmd.add("--rm");
+        cmd.add("-v");
+        cmd.add(projectDir.toAbsolutePath() + ":/workspace");
+        cmd.add("-v");
+        cmd.add(System.getProperty("user.home") + "/.m2:/root/.m2");
+        cmd.add("-w");
+        cmd.add("/workspace");
+        cmd.add(dockerImage);
+        cmd.add("mvn");
+        cmd.add("-B");
+        cmd.add("-ntp");
+        cmd.addAll(mavenGoals);
+
+        try {
+            ProcessBuilder pb = new ProcessBuilder(cmd);
+            pb.redirectErrorStream(true);
+            Process process = pb.start();
+            byte[] bytes = process.getInputStream().readAllBytes();
+            boolean finished = process.waitFor(timeoutSeconds, java.util.concurrent.TimeUnit.SECONDS);
+            String out = new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
+            long elapsed = System.currentTimeMillis() - start;
+            if (!finished) {
+                process.destroyForcibly();
+                var c = classifier.classify(-1, true, out);
+                return new BuildOutcome(label, c.status(), c.category(), -1, elapsed,
+                        String.join(" ", cmd), isolationMode(), "container:" + dockerImage,
+                        c.signatures(), c.excerpt(), "Docker build timed out.");
+            }
+            int code = process.exitValue();
+            var c = classifier.classify(code, false, out);
+            return new BuildOutcome(label, c.status(), c.category(), code, elapsed,
+                    String.join(" ", cmd), isolationMode(), "container:" + dockerImage,
+                    c.signatures(), c.excerpt(),
+                    code == 0 ? "Docker build succeeded." : "Docker build exited with code " + code + ".");
+        } catch (Exception e) {
+            return new BuildOutcome(label, Status.ENVIRONMENT_ERROR, FailureCategory.ENVIRONMENT_ERROR,
+                    -1, System.currentTimeMillis() - start,
+                    String.join(" ", cmd), isolationMode(), "container:" + dockerImage,
+                    List.of(e.getClass().getSimpleName() + ": " + e.getMessage()),
+                    "", "Failed to execute Docker command.");
+        }
+    }
+}
