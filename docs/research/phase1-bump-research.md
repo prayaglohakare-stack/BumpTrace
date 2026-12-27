@@ -1,0 +1,81 @@
+# Phase 1 — Research & Benchmark Case Validation
+
+## 1. The BUMP Benchmark
+
+**BUMP** (*Benchmark of Reproducible Breaking Dependency Updates*, SANER 2024) provides real-world, reproducible breaking dependency updates in Java projects built with Apache Maven.
+
+- **Paper:** Frank Reyes, Yogya Gamage, Gabriel Skoglund, Benoit Baudry, and Martin Monperrus. *"BUMP: A Benchmark of Reproducible Breaking Dependency Updates."* SANER 2024. arXiv: https://arxiv.org/abs/2401.09906 (DOI: `10.1109/SANER60148.2024.00024`).
+- **GitHub Repository:** https://github.com/chains-project/bump/
+- **Zenodo Archive:** https://zenodo.org/records/10041883 (`bump.tar.gz`, ~149.9 GB compressed; ~250 GB free disk space recommended to load all 1,142 pre/breaking Docker images).
+
+### Dataset Structure (verified directly against `chains-project/bump`)
+The repository organizes JSON metadata records by reproduction status under `data/`:
+- `data/benchmark/` — **571** successfully reproduced breaking dependency updates (confirmed via GitHub API listing).
+- `data/in-progress-reproductions/` — candidate updates awaiting reproduction.
+- `data/sanity-check-failures/` — candidates filtered out by sanity checks.
+- `data/unsuccessful-reproductions/` — failed reproduction records.
+
+Each file is named `<breakingCommitSHA>.json` and stores the GitHub PR URL, project/organization, `preCommit` / `breakingCommit`, `prAuthor`, `updatedDependency` (groupId, artifactId, previousVersion, newVersion, scope, versionUpdateType, Maven Central source links), `javaVersionUsedForReproduction`, `failureCategory`, and `docker run ghcr.io/chains-project/breaking-updates:<sha>{-pre,-breaking}` reproduction commands.
+
+### Failure Categories Reported in arXiv:2401.09906
+Across the 571 reproducible updates in 153 Java/Maven projects:
+
+| Category | Count | Share | Typical Root Cause |
+|---|---:|---:|---|
+| Compilation Failure | 243 | 43% | Removed/changed APIs, constructor/method signatures, incompatible types |
+| Test Failure | 188 | 33% | Behavioral/runtime changes passing compilation but failing tests |
+| Enforcer Failure | 121 | 21% | Violated `maven-enforcer-plugin` rules (e.g., `bannedDependencies`, `dependencyConvergence`) |
+| Dependency Lock Failure | 14 | 2% | Lockfile or checksum mismatches |
+| Dependency Resolution Failure | 5 | 1% | Missing artifacts or unresolvable dependency graph |
+
+*(Note: Percentages are rounded as reported in the BUMP paper; counts sum to 571.)*
+
+---
+
+## 2. Existing Tools vs. BumpTrace's Value
+
+| Tool | Primary Role | What It Already Solves Well | Gap That BumpTrace Addresses |
+|---|---|---|---|
+| **Dependabot / Renovate** | Automated PR updater | Discovers newer versions, opens single-line bump PRs | Reports CI pass/fail only; does not isolate transitive culprits or run controlled reversion experiments |
+| **Maven Enforcer Plugin** | Build policy gate | Detects banned dependencies, convergence clashes, Java versions | Fails build with a rule message; does not compare pre/post trees, inspect bytecode diffs, or automate counterfactual confirmation |
+| **japicmp / Revapi** | Bytecode/API diffing | Flags binary/source API incompatibilities between two JAR versions | Static API analysis alone cannot confirm whether an update *actually* caused a Maven build failure (e.g., Enforcer or behavioral failures) |
+| **OpenRewrite** | Automated AST refactoring | Applies pre-authored migration recipes for known framework upgrades | Requires recipes for known migrations; not a root-cause diagnostic engine for unexpected breaking PRs |
+| **BumpTrace (this prototype)** | **Evidence-based failure diagnostics** | Combines pre/post Maven tree diff, OW2 ASM bytecode diff, controlled build reproduction, failure classification (separating environment errors), and single-change counterfactual reversion experiments | Clearly reports `CONFIRMED_CAUSE` only when experimental reversion restores a green build, and stays honest when Docker or experiments are unavailable/inconclusive |
+
+---
+
+## 3. Selected & Validated Benchmark Case
+
+- **BUMP Case ID (Breaking Commit SHA):** `0968864d08e0fce1e5e1caaf89afddd2cc1b2569`
+- **Project:** `assertj/assertj-guava` (AssertJ fluent assertions for Guava)
+- **PR URL:** https://github.com/assertj/assertj-guava/pull/98 (authored by `dependabot[bot]`)
+- **Pre-Update Commit:** `5705970602ede90f3dc8c001d0d749461c20d56f`
+- **One-Line `pom.xml` Change:** `org.assertj:assertj-core` `3.22.0` → `3.23.0` (`compile` scope, `minor` semver bump)
+- **BUMP Recorded Failure Category:** `ENFORCER_FAILURE`
+- **BUMP Recorded Java Version:** `11`
+- **Source / Comparison Links:**
+  - GitHub compare: https://github.com/assertj/assertj-core/compare/assertj-core-3.22.0...assertj-core-3.23.0
+  - Pre sources: https://repo1.maven.org/maven2/org/assertj/assertj-core/3.22.0/assertj-core-3.22.0-sources.jar
+  - Breaking sources: https://repo1.maven.org/maven2/org/assertj/assertj-core/3.23.0/assertj-core-3.23.0-sources.jar
+- **License:** Apache-2.0
+
+### Why This Case Was Chosen
+1. **Practical & lightweight:** Single-module Maven project (~39 main sources, 87 test sources) that reproduces without downloading the 149.9 GB Zenodo Docker archive.
+2. **Deceptively subtle failure:** Dependabot proposed a **minor** version bump (`3.22.0 → 3.23.0`), and the PR diff does **not** mention `net.bytebuddy:byte-buddy` anywhere.
+3. **Real transitive dependency impact:** `assertj-guava`'s `maven-enforcer-plugin` `bannedDependencies` rule restricts `compile`-scope artifacts strictly to `org.assertj:assertj-core`. Updating to `3.23.0` introduces a **new transitive `compile` dependency** (`net.bytebuddy:byte-buddy:1.12.10`), breaking the build.
+4. **Fast, clean local reproduction:** Verified on OpenJDK 21 + Apache Maven 3.9.12 (pre passes `test-compile` in ~22s / `validate` in ~4.5s; breaking fails `enforcer:enforce` in ~10s).
+
+### Local Reproduction Environment (Verified)
+- **OS:** Linux (`7.0.0-48-generic`, `amd64`)
+- **JDK Used:** OpenJDK `21` (`/usr/lib/jvm/java-21-openjdk-amd64`) *(note: BUMP originally used JDK 11; the project compiles cleanly on JDK 21 with its existing `pom.xml` `[11,)` enforcer rule)*
+- **Maven:** Apache Maven `3.9.12`
+- **Docker:** CLI `29.10.2` installed, **daemon socket returned `permission denied` (`unix:///var/run/docker.sock`)** — documented honestly; local isolated temp-copy Maven runner was used instead.
+
+### Actual Failure Signature Captured Locally
+```text
+[INFO] --- enforcer:3.0.0:enforce (enforce-java-and-dependencies) @ assertj-guava ---
+[WARNING] Rule 0: org.apache.maven.plugins.enforcer.BannedDependencies failed with message:
+Found Banned Dependency: net.bytebuddy:byte-buddy:jar:1.12.10
+Use 'mvn dependency:tree' to locate the source of the banned dependencies.
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-enforcer-plugin:3.0.0:enforce (enforce-java-and-dependencies) on project assertj-guava: Some Enforcer rules have failed.
+```

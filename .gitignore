@@ -1,0 +1,10 @@
+target/
+*.log
+.DS_Store
+.idea/
+*.iml
+.vscode/
+/tmp/
+*.class
+dependency-reduced-pom.xml
+docs/report/render-tmp/
