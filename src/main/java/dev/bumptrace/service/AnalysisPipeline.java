@@ -15,6 +15,10 @@ import dev.bumptrace.model.ExclusionExperimentResult;
 import dev.bumptrace.model.ExperimentResult;
 import dev.bumptrace.model.ExperimentResult.DiagnosticReport;
 import dev.bumptrace.model.ExperimentResult.EnvironmentStatus;
+import dev.bumptrace.model.ReactorDependencySummary;
+import dev.bumptrace.model.ReactorDependencySummary.ModuleDependencyDiff;
+import dev.bumptrace.model.ReactorDependencySummary.ModuleStatus;
+import dev.bumptrace.model.ReactorDependencySummary.ReactorTreeResult;
 import dev.bumptrace.resolver.DependencyDiffer;
 import dev.bumptrace.resolver.MavenTreeResolver;
 import dev.bumptrace.runner.BuildRunner;
@@ -74,7 +78,9 @@ public final class AnalysisPipeline {
         this.logListener = logListener;
         this.repeatConfirmations = Math.max(1, repeatConfirmations);
         this.investigator = new CounterfactualInvestigator(
-                buildRunner, new PomPatcher(), maxExperiments, treeResolver::resolveProjectTree,
+                buildRunner, new PomPatcher(), maxExperiments,
+                treeResolver::resolveProjectTree,
+                treeResolver::resolveReactorTrees,
                 logListener, this.repeatConfirmations);
     }
 
@@ -98,32 +104,57 @@ public final class AnalysisPipeline {
                                 int maxBytecodeDiffs) throws IOException, InterruptedException {
         EnvironmentStatus env = BuildRunner.probeEnvironment();
 
-        // 1. Resolve Maven dependency trees gracefully (preserve evidence if one or both trees fail!)
+        // 1. Resolve Maven dependency trees per module (gracefully preserving evidence on failure!)
         emitLog("Resolving pre-update and breaking dependency trees...");
+        ReactorTreeResult preReactor = null;
+        ReactorTreeResult postReactor = null;
         DependencyNode preTree = null;
         DependencyNode postTree = null;
         String preTreeError = null;
         String postTreeError = null;
         try {
-            preTree = treeResolver.resolveProjectTree(preDir);
+            preReactor = treeResolver.resolveReactorTrees(preDir);
+            if (preReactor.analyzedCount() == 0) {
+                preTreeError = firstModuleError(preReactor);
+                emitLog("Pre-update dependency tree resolution failed: " + preTreeError);
+            } else {
+                preTree = preReactor.firstAnalyzedTree();
+            }
         } catch (IOException e) {
             preTreeError = e.getMessage();
             emitLog("Pre-update dependency tree resolution failed: " + preTreeError);
         }
         try {
-            postTree = treeResolver.resolveProjectTree(breakingDir);
+            postReactor = treeResolver.resolveReactorTrees(breakingDir);
+            if (postReactor.analyzedCount() == 0) {
+                postTreeError = firstModuleError(postReactor);
+                emitLog("Breaking dependency tree resolution failed: " + postTreeError);
+            } else {
+                postTree = postReactor.firstAnalyzedTree();
+            }
         } catch (IOException e) {
             postTreeError = e.getMessage();
             emitLog("Breaking dependency tree resolution failed: " + postTreeError);
         }
 
         DependencyDiff depDiff;
+        ReactorDependencySummary reactorSummary = null;
         List<BytecodeDiffResult> bytecodeDiffs = new ArrayList<>();
         int eligibleBytecodeDiffCount = 0;
         boolean bothTreesResolved = (preTree != null && postTree != null);
+        boolean isMultiModule = (preReactor != null && preReactor.isMultiModule())
+                || (postReactor != null && postReactor.isMultiModule());
         if (bothTreesResolved) {
-            depDiff = differ.diff(preTree, postTree, "maven-dependency-plugin:3.8.1:tree + aether-jar-resolver");
-            emitLog("Tree diff complete: " + depDiff.changed().size() + " changed, " + depDiff.added().size() + " added, " + depDiff.removed().size() + " removed.");
+            if (isMultiModule) {
+                reactorSummary = differ.diffReactor(preReactor, postReactor, "maven-dependency-plugin:3.8.1:tree + aether-jar-resolver");
+                depDiff = differ.aggregate(reactorSummary, "maven-dependency-plugin:3.8.1:tree (multi-module) + aether-jar-resolver");
+                emitLog("Multi-module tree diff complete: " + reactorSummary.modulesAnalyzed() + "/" + reactorSummary.modulesDiscovered()
+                        + " module(s) analyzed, " + reactorSummary.affectedModules() + " affected, "
+                        + depDiff.changed().size() + " aggregated changed, " + depDiff.added().size() + " added, " + depDiff.removed().size() + " removed.");
+            } else {
+                depDiff = differ.diff(preTree, postTree, "maven-dependency-plugin:3.8.1:tree + aether-jar-resolver");
+                emitLog("Tree diff complete: " + depDiff.changed().size() + " changed, " + depDiff.added().size() + " added, " + depDiff.removed().size() + " removed.");
+            }
 
             // 2. Resolve newly added post-update JARs as relocation companions
             List<CompanionJar> companionJars = resolveAddedCompanionJars(depDiff);
@@ -207,6 +238,17 @@ public final class AnalysisPipeline {
                     + " of " + eligibleExclusions + " added transitive candidate(s); "
                     + (eligibleExclusions - exclusionExperiments.size()) + " skipped.");
         }
+        if (reactorSummary != null) {
+            findings.add("Multi-module reactor analysis: " + reactorSummary.modulesDiscovered() + " discovered, "
+                    + reactorSummary.modulesAnalyzed() + " analyzed, " + reactorSummary.modulesFailed() + " failed, "
+                    + reactorSummary.affectedModules() + " affected"
+                    + (reactorSummary.partialCoverage() ? " [PARTIAL COVERAGE]." : "."));
+            for (ModuleDependencyDiff md : reactorSummary.modules()) {
+                if (md.status() != ModuleStatus.ANALYZED) {
+                    findings.add("Module " + md.moduleId() + " (" + md.relativeModulePath() + ") [" + md.status() + "]: " + md.error());
+                }
+            }
+        }
         findings.addAll(buildFindings(preOutcome, breakingOutcome, depDiff, bytecodeDiffs, experiments, exclusionExperiments));
         String summaryVerdict = !bothTreesResolved
                 ? summarizePartialVerdict(preTreeError, postTreeError, preOutcome, breakingOutcome)
@@ -225,6 +267,7 @@ public final class AnalysisPipeline {
                 preOutcome,
                 breakingOutcome,
                 depDiff,
+                reactorSummary,
                 bytecodeDiffs,
                 experiments,
                 exclusionExperiments,
@@ -232,6 +275,14 @@ public final class AnalysisPipeline {
                 findings,
                 limitations
         );
+    }
+
+    private static String firstModuleError(ReactorTreeResult reactor) {
+        return reactor.modules().stream()
+                .filter(m -> !m.isAnalyzed() && !m.error().isBlank())
+                .map(m -> m.moduleId() + ": " + m.error())
+                .findFirst()
+                .orElse("No module dependency trees could be resolved.");
     }
 
     private List<CompanionJar> resolveAddedCompanionJars(DependencyDiff depDiff) {

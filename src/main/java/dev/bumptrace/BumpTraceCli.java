@@ -9,6 +9,10 @@ import dev.bumptrace.model.DependencyDiff.DependencyEntry;
 import dev.bumptrace.model.DependencyNode;
 import dev.bumptrace.model.ExperimentResult.DiagnosticReport;
 import dev.bumptrace.model.ExperimentResult.EnvironmentStatus;
+import dev.bumptrace.model.ReactorDependencySummary;
+import dev.bumptrace.model.ReactorDependencySummary.ModuleDependencyDiff;
+import dev.bumptrace.model.ReactorDependencySummary.ModuleStatus;
+import dev.bumptrace.model.ReactorDependencySummary.ReactorTreeResult;
 import dev.bumptrace.report.HtmlReportWriter;
 import dev.bumptrace.report.JsonReportWriter;
 import dev.bumptrace.resolver.DependencyDiffer;
@@ -86,10 +90,25 @@ public final class BumpTraceCli implements Runnable {
         @Override
         public Integer call() throws Exception {
             MavenTreeResolver resolver = buildResolver(javaHome);
-            DependencyNode pre = resolver.resolveProjectTree(preDir);
-            DependencyNode post = resolver.resolveProjectTree(breakingDir);
-            DependencyDiff diff = new DependencyDiffer().diff(pre, post, "maven-dependency-plugin:3.8.1:tree");
-            printDependencySummary(diff);
+            ReactorTreeResult pre = resolver.resolveReactorTrees(preDir);
+            ReactorTreeResult post = resolver.resolveReactorTrees(breakingDir);
+            DependencyDiffer differ = new DependencyDiffer();
+            if (pre.isMultiModule() || post.isMultiModule()) {
+                ReactorDependencySummary summary = differ.diffReactor(pre, post, "maven-dependency-plugin:3.8.1:tree");
+                printReactorSummary(summary);
+                DependencyDiff agg = differ.aggregate(summary, "maven-dependency-plugin:3.8.1:tree (multi-module)");
+                System.out.println();
+                System.out.println("=== Aggregated Reactor Dependency Diff ===");
+                printDependencySummary(agg);
+            } else {
+                DependencyNode preNode = pre.firstAnalyzedTree();
+                DependencyNode postNode = post.firstAnalyzedTree();
+                if (preNode == null || postNode == null) {
+                    throw new IllegalStateException("Failed to resolve single-module dependency tree.");
+                }
+                DependencyDiff diff = differ.diff(preNode, postNode, "maven-dependency-plugin:3.8.1:tree");
+                printDependencySummary(diff);
+            }
             return 0;
         }
     }
@@ -201,6 +220,9 @@ public final class BumpTraceCli implements Runnable {
             System.out.println("Verdict   : " + report.summaryVerdict());
             System.out.println("Pre Build : " + report.preBuild().status() + " (" + report.preBuild().failureCategory() + ")");
             System.out.println("Brk Build : " + report.breakingBuild().status() + " (" + report.breakingBuild().failureCategory() + ")");
+            if (report.reactorDependencySummary() != null && report.reactorDependencySummary().modulesDiscovered() > 1) {
+                printReactorSummary(report.reactorDependencySummary());
+            }
             printDependencySummary(report.dependencyDiff());
             for (BytecodeDiffResult b : report.bytecodeDiffs()) {
                 System.out.printf("ASM Diff  : %s (%s -> %s) — %d unmatched signature(s), %d relocated class(es)%s%s%n",
@@ -262,6 +284,27 @@ public final class BumpTraceCli implements Runnable {
             System.out.println("WARNING    : Local-only MVP. Maven projects execute arbitrary plugins/tests (NOT a sandbox).");
             Thread.currentThread().join();
             return 0;
+        }
+    }
+
+    static void printReactorSummary(ReactorDependencySummary summary) {
+        System.out.println("=== Multi-Module Reactor Summary ===");
+        System.out.println("Reactor   : " + summary.reactorRootId());
+        System.out.printf("Modules   : %d discovered, %d analyzed, %d failed, %d affected%s%n",
+                summary.modulesDiscovered(), summary.modulesAnalyzed(), summary.modulesFailed(),
+                summary.affectedModules(), summary.partialCoverage() ? " [PARTIAL COVERAGE]" : "");
+        for (ModuleDependencyDiff m : summary.modules()) {
+            if (m.status() != ModuleStatus.ANALYZED || m.diff() == null) {
+                System.out.printf("  [%s] %s (%s) — %s%n", m.status(), m.moduleId(), m.relativeModulePath(), m.error());
+            } else {
+                System.out.printf("  [ANALYZED] %s (%s) — %d changed, %d added, %d removed%n",
+                        m.moduleId(), m.relativeModulePath(),
+                        m.diff().changed().size(), m.diff().added().size(), m.diff().removed().size());
+                for (var c : m.diff().changed()) {
+                    System.out.printf("      %s: %s -> %s (%s)%n",
+                            c.gaKey(), c.previousVersion(), c.newVersion(), c.direct() ? "direct" : "transitive");
+                }
+            }
         }
     }
 

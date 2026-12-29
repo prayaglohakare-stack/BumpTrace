@@ -2,6 +2,9 @@ package dev.bumptrace.resolver;
 
 import dev.bumptrace.model.ArtifactCoord;
 import dev.bumptrace.model.DependencyNode;
+import dev.bumptrace.model.ReactorDependencySummary.ModuleStatus;
+import dev.bumptrace.model.ReactorDependencySummary.ModuleTreeResult;
+import dev.bumptrace.model.ReactorDependencySummary.ReactorTreeResult;
 import dev.bumptrace.runner.BuildRunner;
 import dev.bumptrace.runner.LogSanitizer;
 import org.apache.maven.repository.internal.MavenRepositorySystemUtils;
@@ -18,16 +21,27 @@ import org.eclipse.aether.resolution.ArtifactRequest;
 import org.eclipse.aether.resolution.ArtifactResult;
 import org.eclipse.aether.supplier.RepositorySystemSupplier;
 import org.eclipse.aether.util.graph.manager.DependencyManagerUtils;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.Node;
+import org.w3c.dom.NodeList;
 
+import javax.xml.XMLConstants;
+import javax.xml.parsers.DocumentBuilder;
+import javax.xml.parsers.DocumentBuilderFactory;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -77,8 +91,22 @@ public final class MavenTreeResolver {
     }
 
     /**
+     * Metadata for a discovered Maven reactor module before tree resolution.
+     */
+    public record DiscoveredModule(
+            String moduleId,
+            String artifactKey,
+            String relativeModulePath,
+            Path moduleDir,
+            Path pomPath
+    ) {}
+
+    /**
      * Resolves a project's full effective dependency tree via `mvn dependency:tree`
      * so parent POMs, BOMs, property interpolation, and Maven nearest-version mediation match the real build.
+     *
+     * For single-module projects this behaves identically to previous versions.
+     * For multi-module reactors, prefer {@link #resolveReactorTrees(Path)} so every module's tree is preserved.
      */
     public DependencyNode resolveProjectTree(Path projectDir) throws IOException, InterruptedException {
         Path outputFile = Files.createTempFile("bumptrace-tree-", ".txt");
@@ -113,6 +141,221 @@ public final class MavenTreeResolver {
         } finally {
             Files.deleteIfExists(outputFile);
         }
+    }
+
+    /**
+     * Resolves independent dependency trees for every discovered module in a Maven reactor.
+     *
+     * Uses a per-module relative output path (`target/bumptrace-tree-<uuid>.txt`) with `--fail-at-end`
+     * so modules never overwrite each other and a single failing module does not hide sibling results.
+     */
+    public ReactorTreeResult resolveReactorTrees(Path projectDir) throws IOException, InterruptedException {
+        Path rootDir = projectDir.toAbsolutePath().normalize();
+        List<DiscoveredModule> discovered = discoverModules(rootDir);
+        String reactorRootId = discovered.isEmpty() ? rootDir.getFileName().toString() : discovered.get(0).moduleId();
+
+        // Preserve exact single-module behavior (pre-created temp file, zero source-tree side effects).
+        if (discovered.size() <= 1) {
+            DiscoveredModule single = discovered.isEmpty()
+                    ? new DiscoveredModule(reactorRootId, reactorRootId, ".", rootDir, rootDir.resolve("pom.xml"))
+                    : discovered.get(0);
+            DependencyNode tree = resolveProjectTree(rootDir);
+            String effectiveGa = tree.coord().gaKey();
+            String effectiveId = effectiveGa.isBlank() ? single.moduleId() : effectiveGa;
+            return new ReactorTreeResult(effectiveId, List.of(new ModuleTreeResult(
+                    effectiveId, effectiveGa, single.relativeModulePath(),
+                    single.pomPath().toString(), ModuleStatus.ANALYZED, tree, "")));
+        }
+
+        String outputRelPath = "target/bumptrace-tree-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12) + ".txt";
+        try {
+            List<String> cmd = new ArrayList<>();
+            cmd.add(mavenExecutable);
+            cmd.add("-B");
+            cmd.add("-ntp");
+            if (offline) {
+                cmd.add("-o");
+            }
+            cmd.add("--fail-at-end");
+            cmd.add("org.apache.maven.plugins:maven-dependency-plugin:3.8.1:tree");
+            cmd.add("-DoutputType=text");
+            cmd.add("-DoutputFile=" + outputRelPath);
+
+            ProcessBuilder pb = new ProcessBuilder(cmd);
+            pb.directory(rootDir.toFile());
+            pb.redirectErrorStream(true);
+            BuildRunner.applyMinimalEnvironment(pb, javaHome);
+
+            Process process = pb.start();
+            BuildRunner.ProcessResult res = BuildRunner.executeWithTimeout(process, timeoutSeconds);
+            if (!res.finished()) {
+                throw new IOException("Timed out resolving Maven reactor dependency trees after " + timeoutSeconds + "s.");
+            }
+            List<ModuleTreeResult> moduleResults = parseModuleOutputFiles(discovered, outputRelPath, res.exitCode(), res.output());
+            return new ReactorTreeResult(reactorRootId, moduleResults);
+        } finally {
+            for (DiscoveredModule m : discovered) {
+                try {
+                    Files.deleteIfExists(m.moduleDir().resolve(outputRelPath));
+                } catch (IOException ignored) {
+                    // Best-effort cleanup of per-module temp file
+                }
+            }
+        }
+    }
+
+    /**
+     * Reads and parses each module's independent tree file, preserving failures honestly.
+     */
+    public static List<ModuleTreeResult> parseModuleOutputFiles(List<DiscoveredModule> discovered,
+                                                                String outputRelPath,
+                                                                int mavenExitCode,
+                                                                String mavenOutput) {
+        String redactedTail = mavenOutput == null ? "" : LogSanitizer.redact(tail(mavenOutput, 25)).trim();
+        List<ModuleTreeResult> results = new ArrayList<>();
+        for (DiscoveredModule mod : discovered) {
+            Path outFile = mod.moduleDir().resolve(outputRelPath);
+            if (!Files.exists(outFile)) {
+                String reason = "Dependency tree output file missing for module " + mod.moduleId()
+                        + " (Maven exit " + mavenExitCode + ")"
+                        + (redactedTail.isEmpty() ? "." : ": " + singleLineSummary(redactedTail));
+                results.add(new ModuleTreeResult(
+                        mod.moduleId(), mod.artifactKey(), mod.relativeModulePath(),
+                        mod.pomPath().toString(), ModuleStatus.FAILED, null, reason));
+                continue;
+            }
+            try {
+                List<String> lines = Files.readAllLines(outFile, StandardCharsets.UTF_8);
+                DependencyNode tree = parseDependencyTreeText(lines);
+                String effectiveGa = tree.coord().gaKey();
+                String effectiveId = effectiveGa.isBlank() ? mod.moduleId() : effectiveGa;
+                results.add(new ModuleTreeResult(
+                        effectiveId, effectiveGa, mod.relativeModulePath(),
+                        mod.pomPath().toString(), ModuleStatus.ANALYZED, tree, ""));
+            } catch (Exception e) {
+                String reason = "Malformed or empty dependency tree output for module " + mod.moduleId()
+                        + ": " + e.getMessage();
+                results.add(new ModuleTreeResult(
+                        mod.moduleId(), mod.artifactKey(), mod.relativeModulePath(),
+                        mod.pomPath().toString(), ModuleStatus.FAILED, null, reason));
+            }
+        }
+        return results;
+    }
+
+    /**
+     * Discovers all modules declared in a Maven reactor starting at {@code rootProjectDir}.
+     * Always includes the root project itself; recursively follows {@code <modules>/<module>} entries.
+     */
+    public static List<DiscoveredModule> discoverModules(Path rootProjectDir) {
+        Path rootDir = rootProjectDir.toAbsolutePath().normalize();
+        List<DiscoveredModule> out = new ArrayList<>();
+        Set<Path> visited = new LinkedHashSet<>();
+        discoverRecursive(rootDir, rootDir, "", out, visited);
+        return out;
+    }
+
+    private static void discoverRecursive(Path rootDir,
+                                          Path currentDir,
+                                          String inheritedGroupId,
+                                          List<DiscoveredModule> out,
+                                          Set<Path> visited) {
+        Path normDir = currentDir.toAbsolutePath().normalize();
+        Path pomPath = normDir.resolve("pom.xml");
+        if (!Files.isRegularFile(pomPath) || !visited.add(pomPath)) {
+            return;
+        }
+
+        String relPath = rootDir.equals(normDir)
+                ? "."
+                : rootDir.relativize(normDir).toString().replace('\\', '/');
+
+        String groupId = inheritedGroupId == null ? "" : inheritedGroupId;
+        String artifactId = normDir.getFileName() == null ? "root" : normDir.getFileName().toString();
+        List<String> childModules = new ArrayList<>();
+
+        try {
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+            factory.setNamespaceAware(false);
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            Document doc;
+            try (InputStream in = Files.newInputStream(pomPath)) {
+                doc = builder.parse(in);
+            }
+            Element project = doc.getDocumentElement();
+            String ownGroup = directChildText(project, "groupId");
+            Element parentEl = findDirectChild(project, "parent");
+            String parentGroup = parentEl != null ? directChildText(parentEl, "groupId") : "";
+            if (!ownGroup.isBlank()) {
+                groupId = ownGroup;
+            } else if (!parentGroup.isBlank()) {
+                groupId = parentGroup;
+            }
+            String ownArtifact = directChildText(project, "artifactId");
+            if (!ownArtifact.isBlank()) {
+                artifactId = ownArtifact;
+            }
+            Element modulesEl = findDirectChild(project, "modules");
+            if (modulesEl != null) {
+                NodeList nodes = modulesEl.getChildNodes();
+                for (int i = 0; i < nodes.getLength(); i++) {
+                    Node n = nodes.item(i);
+                    if (n.getNodeType() == Node.ELEMENT_NODE && "module".equals(n.getNodeName())) {
+                        String val = n.getTextContent().trim();
+                        if (!val.isBlank()) {
+                            childModules.add(val);
+                        }
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+            // Keep fallback identity so malformed POMs are surfaced explicitly during Maven execution
+        }
+
+        String artifactKey = (!groupId.isBlank() && !groupId.contains("${") && !artifactId.contains("${"))
+                ? groupId + ":" + artifactId
+                : artifactId;
+        String moduleId = artifactKey.isBlank() ? relPath : artifactKey;
+        out.add(new DiscoveredModule(moduleId, artifactKey, relPath, normDir, pomPath));
+
+        for (String mod : childModules) {
+            Path candidate = normDir.resolve(mod).normalize();
+            if (Files.isRegularFile(candidate) && candidate.getFileName().toString().equals("pom.xml")) {
+                candidate = candidate.getParent();
+            }
+            if (candidate != null && Files.isRegularFile(candidate.resolve("pom.xml"))) {
+                discoverRecursive(rootDir, candidate, groupId, out, visited);
+            }
+        }
+    }
+
+    private static Element findDirectChild(Element parent, String tagName) {
+        NodeList children = parent.getChildNodes();
+        for (int i = 0; i < children.getLength(); i++) {
+            Node n = children.item(i);
+            if (n.getNodeType() == Node.ELEMENT_NODE && tagName.equals(n.getNodeName())) {
+                return (Element) n;
+            }
+        }
+        return null;
+    }
+
+    private static String directChildText(Element parent, String tagName) {
+        Element el = findDirectChild(parent, tagName);
+        return el == null ? "" : el.getTextContent().trim();
+    }
+
+    private static String singleLineSummary(String text) {
+        String[] lines = text.split("\\R");
+        for (int i = lines.length - 1; i >= 0; i--) {
+            String l = lines[i].trim();
+            if (l.startsWith("[ERROR]") || l.contains("Could not resolve") || l.contains("Could not find")) {
+                return l;
+            }
+        }
+        return lines.length > 0 ? lines[lines.length - 1].trim() : "";
     }
 
     /**

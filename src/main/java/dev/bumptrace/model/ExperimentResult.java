@@ -54,6 +54,7 @@ public record ExperimentResult(
             BuildOutcome preBuild,
             BuildOutcome breakingBuild,
             DependencyDiff dependencyDiff,
+            ReactorDependencySummary reactorDependencySummary,
             List<BytecodeDiffResult> bytecodeDiffs,
             List<ExperimentResult> experiments,
             List<ExclusionExperimentResult> exclusionExperiments,
@@ -79,12 +80,36 @@ public record ExperimentResult(
                 DependencyDiff dependencyDiff,
                 List<BytecodeDiffResult> bytecodeDiffs,
                 List<ExperimentResult> experiments,
+                List<ExclusionExperimentResult> exclusionExperiments,
                 String summaryVerdict,
                 List<String> keyFindings,
                 List<String> limitations
         ) {
             this(schemaVersion, generatedAt, toolVersion, caseId, projectName, preRef, breakingRef,
-                    environment, preBuild, breakingBuild, dependencyDiff, bytecodeDiffs, experiments,
+                    environment, preBuild, breakingBuild, dependencyDiff, null, bytecodeDiffs, experiments,
+                    exclusionExperiments, summaryVerdict, keyFindings, limitations);
+        }
+
+        public DiagnosticReport(
+                String schemaVersion,
+                String generatedAt,
+                String toolVersion,
+                String caseId,
+                String projectName,
+                String preRef,
+                String breakingRef,
+                EnvironmentStatus environment,
+                BuildOutcome preBuild,
+                BuildOutcome breakingBuild,
+                DependencyDiff dependencyDiff,
+                List<BytecodeDiffResult> bytecodeDiffs,
+                List<ExperimentResult> experiments,
+                String summaryVerdict,
+                List<String> keyFindings,
+                List<String> limitations
+        ) {
+            this(schemaVersion, generatedAt, toolVersion, caseId, projectName, preRef, breakingRef,
+                    environment, preBuild, breakingBuild, dependencyDiff, null, bytecodeDiffs, experiments,
                     List.of(), summaryVerdict, keyFindings, limitations);
         }
     }

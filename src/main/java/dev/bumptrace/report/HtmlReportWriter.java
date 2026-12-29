@@ -13,6 +13,9 @@ import dev.bumptrace.model.ExperimentResult;
 import dev.bumptrace.model.ExperimentResult.DiagnosticReport;
 import dev.bumptrace.model.ExperimentResult.EnvironmentStatus;
 import dev.bumptrace.model.ExperimentResult.Verdict;
+import dev.bumptrace.model.ReactorDependencySummary;
+import dev.bumptrace.model.ReactorDependencySummary.ModuleDependencyDiff;
+import dev.bumptrace.model.ReactorDependencySummary.ModuleStatus;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -54,6 +57,7 @@ public final class HtmlReportWriter {
 
         appendHeader(sb, report, env);
         appendExecutiveFinding(sb, report, pre, brk, changed, added, removed, experiments, exclusions);
+        appendReactorSummary(sb, report.reactorDependencySummary());
         appendProvenance(sb, diff, changed, added, removed, brk);
         appendBuildComparison(sb, pre, brk);
         appendExperiments(sb, experiments, exclusions);
@@ -551,6 +555,50 @@ public final class HtmlReportWriter {
             s.append(" Version reversion alone did not confirm a single root cause.");
         }
         return s.toString();
+    }
+
+    private void appendReactorSummary(StringBuilder sb, ReactorDependencySummary reactor) {
+        if (reactor == null || reactor.modulesDiscovered() <= 1) {
+            return;
+        }
+        sb.append("<section id=\"modules\" class=\"section\">")
+                .append("<div class=\"section-head\"><h2 class=\"section-title\">Multi-module reactor summary</h2>")
+                .append("<p class=\"section-sub\">").append(reactor.modulesAnalyzed()).append(" of ")
+                .append(reactor.modulesDiscovered()).append(" module(s) analyzed")
+                .append(reactor.modulesFailed() > 0 ? ", " + reactor.modulesFailed() + " failed/unmatched" : "")
+                .append(", ").append(reactor.affectedModules()).append(" affected");
+        if (reactor.partialCoverage()) {
+            sb.append(" <span class=\"badge badge-warn\">PARTIAL COVERAGE</span>");
+        }
+        sb.append(".</p></div><div class=\"panel\"><div class=\"prov-list\">");
+        for (ModuleDependencyDiff m : safeList(reactor.modules())) {
+            String badgeCls = m.status() == ModuleStatus.ANALYZED
+                    ? (m.hasChanges() ? "badge-fail" : "badge-pass")
+                    : "badge-warn";
+            sb.append("<div style=\"padding:10px 0;border-bottom:1px solid var(--border)\">")
+                    .append("<div style=\"display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between\">")
+                    .append("<div><strong class=\"mono\">").append(esc(m.moduleId())).append("</strong> ")
+                    .append("<span class=\"chip\">").append(esc(m.relativeModulePath())).append("</span></div>")
+                    .append("<span class=\"badge ").append(badgeCls).append("\">").append(esc(m.status().name())).append("</span></div>");
+            if (m.status() == ModuleStatus.ANALYZED && m.diff() != null) {
+                DependencyDiff md = m.diff();
+                sb.append("<div class=\"metric-hint\" style=\"margin-top:6px\">")
+                        .append(md.changed().size()).append(" changed, ")
+                        .append(md.added().size()).append(" added, ")
+                        .append(md.removed().size()).append(" removed</div>");
+                for (DependencyChange c : safeList(md.changed())) {
+                    sb.append("<div class=\"mono\" style=\"font-size:12px;margin-top:4px;color:var(--text-secondary)\">")
+                            .append(esc(c.gaKey())).append(": ").append(esc(c.previousVersion()))
+                            .append(" → ").append(esc(c.newVersion()))
+                            .append(" (").append(c.direct() ? "direct" : "transitive").append(")</div>");
+                }
+            } else if (!isBlank(m.error())) {
+                sb.append("<div class=\"metric-hint\" style=\"margin-top:6px;color:var(--warning)\">")
+                        .append(esc(m.error())).append("</div>");
+            }
+            sb.append("</div>");
+        }
+        sb.append("</div></div></section>\n");
     }
 
     private void appendProvenance(StringBuilder sb,

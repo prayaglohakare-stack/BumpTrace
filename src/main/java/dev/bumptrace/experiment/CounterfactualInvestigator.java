@@ -11,6 +11,8 @@ import dev.bumptrace.model.ExclusionExperimentResult;
 import dev.bumptrace.model.ExclusionExperimentResult.ExclusionVerdict;
 import dev.bumptrace.model.ExperimentResult;
 import dev.bumptrace.model.ExperimentResult.Verdict;
+import dev.bumptrace.model.ReactorDependencySummary.ModuleTreeResult;
+import dev.bumptrace.model.ReactorDependencySummary.ReactorTreeResult;
 import dev.bumptrace.runner.BuildRunner;
 
 import java.io.IOException;
@@ -49,22 +51,28 @@ public final class CounterfactualInvestigator {
         DependencyNode resolveTree(Path projectDir) throws Exception;
     }
 
+    @FunctionalInterface
+    public interface ReactorTreeVerifier {
+        ReactorTreeResult resolveReactorTrees(Path projectDir) throws Exception;
+    }
+
     private final BuildRunner buildRunner;
     private final PomPatcher pomPatcher;
     private final int maxExperiments;
     private final TreeVerifier treeVerifier;
+    private final ReactorTreeVerifier reactorTreeVerifier;
     private final Consumer<String> logListener;
     private final int repeatCount;
 
     public CounterfactualInvestigator(BuildRunner buildRunner, PomPatcher pomPatcher, int maxExperiments) {
-        this(buildRunner, pomPatcher, maxExperiments, null, null, 1);
+        this(buildRunner, pomPatcher, maxExperiments, null, null, null, 1);
     }
 
     public CounterfactualInvestigator(BuildRunner buildRunner,
                                       PomPatcher pomPatcher,
                                       int maxExperiments,
                                       TreeVerifier treeVerifier) {
-        this(buildRunner, pomPatcher, maxExperiments, treeVerifier, null, 1);
+        this(buildRunner, pomPatcher, maxExperiments, treeVerifier, null, null, 1);
     }
 
     public CounterfactualInvestigator(BuildRunner buildRunner,
@@ -72,7 +80,7 @@ public final class CounterfactualInvestigator {
                                       int maxExperiments,
                                       TreeVerifier treeVerifier,
                                       Consumer<String> logListener) {
-        this(buildRunner, pomPatcher, maxExperiments, treeVerifier, logListener, 1);
+        this(buildRunner, pomPatcher, maxExperiments, treeVerifier, null, logListener, 1);
     }
 
     public CounterfactualInvestigator(BuildRunner buildRunner,
@@ -81,10 +89,21 @@ public final class CounterfactualInvestigator {
                                       TreeVerifier treeVerifier,
                                       Consumer<String> logListener,
                                       int repeatCount) {
+        this(buildRunner, pomPatcher, maxExperiments, treeVerifier, null, logListener, repeatCount);
+    }
+
+    public CounterfactualInvestigator(BuildRunner buildRunner,
+                                      PomPatcher pomPatcher,
+                                      int maxExperiments,
+                                      TreeVerifier treeVerifier,
+                                      ReactorTreeVerifier reactorTreeVerifier,
+                                      Consumer<String> logListener,
+                                      int repeatCount) {
         this.buildRunner = buildRunner;
         this.pomPatcher = pomPatcher;
         this.maxExperiments = Math.max(1, maxExperiments);
         this.treeVerifier = treeVerifier;
+        this.reactorTreeVerifier = reactorTreeVerifier;
         this.logListener = logListener;
         this.repeatCount = Math.max(1, repeatCount);
     }
@@ -107,9 +126,19 @@ public final class CounterfactualInvestigator {
             return results;
         }
 
-        List<DependencyChange> eligible = diff.changed().stream()
-                .filter(c -> c.kind() == ChangeKind.VERSION_CHANGED)
-                .toList();
+        List<DependencyChange> eligible = new ArrayList<>();
+        Set<String> seenGaKeys = new HashSet<>();
+        for (DependencyChange c : diff.changed()) {
+            if (c.kind() != ChangeKind.VERSION_CHANGED) {
+                continue;
+            }
+            if (!seenGaKeys.add(c.gaKey())) {
+                emitLog("Skipping duplicate counterfactual candidate " + c.gaKey()
+                        + " (" + c.previousVersion() + " -> " + c.newVersion() + ") to avoid conflicting POM patches.");
+                continue;
+            }
+            eligible.add(c);
+        }
         List<DependencyChange> candidates = eligible.stream()
                 .limit(maxExperiments)
                 .toList();
@@ -429,10 +458,58 @@ public final class CounterfactualInvestigator {
     private record VerificationCheck(VerificationState state, String note) {}
 
     private VerificationCheck verifyExclusionTree(Path tempWorkspace, DependencyEntry candidate) {
+        String excludedGa = candidate.coord().gaKey();
+        if (reactorTreeVerifier != null) {
+            try {
+                ReactorTreeResult reactor = reactorTreeVerifier.resolveReactorTrees(tempWorkspace);
+                if (reactor == null || reactor.modules().isEmpty()) {
+                    return new VerificationCheck(VerificationState.UNAVAILABLE, "Reactor dependency tree verification returned no modules.");
+                }
+                List<String> failedModules = new ArrayList<>();
+                List<String> stillPresentIn = new ArrayList<>();
+                int analyzed = 0;
+                for (ModuleTreeResult mod : reactor.modules()) {
+                    if (!mod.isAnalyzed()) {
+                        failedModules.add(mod.moduleId() + " (" + mod.relativeModulePath() + ")");
+                        continue;
+                    }
+                    analyzed++;
+                    Optional<DependencyNode> found = mod.tree().flatten().stream()
+                            .filter(n -> n.coord().gaKey().equals(excludedGa))
+                            .findFirst();
+                    if (found.isPresent()) {
+                        stillPresentIn.add(mod.moduleId() + "=" + found.get().coord().version());
+                    }
+                }
+                if (!stillPresentIn.isEmpty()) {
+                    return new VerificationCheck(
+                            VerificationState.NOT_EFFECTIVE,
+                            "Excluded dependency " + excludedGa + " still resolved in module(s): "
+                                    + String.join(", ", stillPresentIn) + "."
+                    );
+                }
+                if (!failedModules.isEmpty()) {
+                    return new VerificationCheck(
+                            VerificationState.UNAVAILABLE,
+                            "Incomplete reactor verification: failed to verify module(s) "
+                                    + String.join(", ", failedModules) + "."
+                    );
+                }
+                return new VerificationCheck(
+                        VerificationState.VERIFIED,
+                        "Verified resolved reactor tree across " + analyzed + " module(s): "
+                                + excludedGa + " is absent after exclusion."
+                );
+            } catch (Exception e) {
+                return new VerificationCheck(
+                        VerificationState.UNAVAILABLE,
+                        "Failed to resolve patched reactor dependency trees: " + e.getMessage()
+                );
+            }
+        }
         if (treeVerifier == null) {
             return new VerificationCheck(VerificationState.UNAVAILABLE, "No post-patch tree verifier configured.");
         }
-        String excludedGa = candidate.coord().gaKey();
         try {
             DependencyNode patchedTree = treeVerifier.resolveTree(tempWorkspace);
             Optional<DependencyNode> stillPresent = patchedTree.flatten().stream()
@@ -459,6 +536,68 @@ public final class CounterfactualInvestigator {
     }
 
     private VerificationCheck verifyPatchedTree(Path tempWorkspace, DependencyChange candidate) {
+        if (reactorTreeVerifier != null) {
+            try {
+                ReactorTreeResult reactor = reactorTreeVerifier.resolveReactorTrees(tempWorkspace);
+                if (reactor == null || reactor.modules().isEmpty()) {
+                    return new VerificationCheck(VerificationState.UNAVAILABLE, "Reactor dependency tree verification returned no modules.");
+                }
+                List<String> failedModules = new ArrayList<>();
+                List<String> verifiedModules = new ArrayList<>();
+                List<String> mismatchedModules = new ArrayList<>();
+                for (ModuleTreeResult mod : reactor.modules()) {
+                    if (!mod.isAnalyzed()) {
+                        failedModules.add(mod.moduleId() + " (" + mod.relativeModulePath() + ")");
+                        continue;
+                    }
+                    Optional<DependencyNode> resolved = mod.tree().flatten().stream()
+                            .filter(n -> n.coord().gaKey().equals(candidate.gaKey()))
+                            .findFirst();
+                    if (resolved.isEmpty()) {
+                        continue;
+                    }
+                    String actualVersion = resolved.get().coord().version();
+                    if (candidate.previousVersion().equals(actualVersion)) {
+                        verifiedModules.add(mod.moduleId());
+                    } else {
+                        mismatchedModules.add(mod.moduleId() + "=" + actualVersion);
+                    }
+                }
+                if (!mismatchedModules.isEmpty()) {
+                    return new VerificationCheck(
+                            VerificationState.NOT_EFFECTIVE,
+                            "Expected " + candidate.gaKey() + " to resolve to " + candidate.previousVersion()
+                                    + ", but module(s) resolved: " + String.join(", ", mismatchedModules) + "."
+                    );
+                }
+                if (!failedModules.isEmpty()) {
+                    return new VerificationCheck(
+                            VerificationState.UNAVAILABLE,
+                            "Incomplete reactor verification: could not verify module(s) "
+                                    + String.join(", ", failedModules) + " (verified "
+                                    + verifiedModules.size() + " module(s) so far)."
+                    );
+                }
+                if (verifiedModules.isEmpty()) {
+                    return new VerificationCheck(
+                            VerificationState.NOT_EFFECTIVE,
+                            "Candidate " + candidate.gaKey() + " was absent from all analyzed reactor modules."
+                    );
+                }
+                return new VerificationCheck(
+                        VerificationState.VERIFIED,
+                        "Verified resolved reactor tree across " + verifiedModules.size() + " module(s) ["
+                                + String.join(", ", verifiedModules) + "]: " + candidate.gaKey()
+                                + " resolved to " + candidate.previousVersion()
+                                + " (was " + candidate.newVersion() + ")."
+                );
+            } catch (Exception e) {
+                return new VerificationCheck(
+                        VerificationState.UNAVAILABLE,
+                        "Failed to resolve patched reactor dependency trees: " + e.getMessage()
+                );
+            }
+        }
         if (treeVerifier == null) {
             return new VerificationCheck(VerificationState.UNAVAILABLE, "No post-patch tree verifier configured.");
         }

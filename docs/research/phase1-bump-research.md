@@ -172,3 +172,28 @@ Installed user-local **Eclipse Temurin JDK `11.0.33.1+1`** (`OpenJDK11U-jdk_x64_
 - **`REPRODUCED_BUT_UNCONFIRMED`:** **`2`** (`dependency-lock-maven-plugin`, `cucumber-reporting`)
 - **Unavailable on GitHub:** **`1`** (`artipie/http` PR #552)
 - **Automated JUnit 5 unit tests (counted separately):** `58` passing (`0` failures, `0` errors, `0` skipped)
+
+---
+
+## 8. Phase 8 — Multi-Module Dependency Intelligence & Kauri Re-Evaluation
+
+**Goal:** Fix the single-`-DoutputFile` reactor collision exposed by `funkemunky/Kauri` PR #56 without altering existing benchmark artifacts or inflating benchmark counts.
+
+### Implementation Summary
+- **Per-module capture:** For multi-module reactors (`discovered.size() > 1`), `MavenTreeResolver.resolveReactorTrees()` runs `mvn -B -ntp [-o] --fail-at-end org.apache.maven.plugins:maven-dependency-plugin:3.8.1:tree -DoutputType=text -DoutputFile=target/bumptrace-tree-<uuid>.txt`, parses each module's independent output file, records missing/malformed outputs as `FAILED` (`partialCoverage=true`), and deletes all temp files in `finally`. Single-module projects retain the exact `resolveProjectTree()` path.
+- **Module matching & aggregation:** `DependencyDiffer.diffReactor()` prefers unique Maven coordinates (`groupId:artifactId`), falls back to normalized `relativeModulePath`, flags unmatched/ambiguous modules explicitly, and `aggregate()` deduplicates shared changes for downstream analysis.
+- **Counterfactual safety:** `CounterfactualInvestigator` deduplicates candidates by `gaKey` and verifies patched versions across **all** analyzed reactor modules via `ReactorTreeVerifier` (downgrading to `INCONCLUSIVE` if any module cannot be verified).
+- **Reporting:** Added additive `reactorDependencySummary` field to JSON schema `1.0`, plus multi-module summary sections in CLI and HTML reports (omitted for single-module projects).
+
+### Kauri Phase 8 Re-Evaluation (Not a New Benchmark Case)
+- **Artifacts:** [`examples/kauri-phase8-919c808279/`](../../examples/kauri-phase8-919c808279/) (original Phase 7 artifact [`examples/kauri-919c808279/`](../../examples/kauri-919c808279/) preserved unchanged).
+- **JDK:** User-local Temurin `jdk-11.0.33.1+1` (`--goals verify --repeat-confirmations 2`).
+- **Modules captured:** **`4/4`** (`dev.brighten.anticheat:Kauri` `.`, `dev.brighten.anticheat:API` `API`, `dev.brighten.anticheat:Impl` `Impl`, `dev.brighten.anticheat:Detections` `Detections`), `0` failed, `4` affected, `partialCoverage: false`.
+- **Attribution:** Each module independently reported `cc.funkemunky.utils:lombok: 1.18.0 -> 1.18.24 (direct)`.
+- **Aggregation & counterfactual:** Deduplicated to `1` reversion candidate (`cc.funkemunky.utils:lombok -> 1.18.0`), verified across all `4` modules, **`CONFIRMED_CAUSE` (`2/2` confirmations)**.
+- **Pre / Breaking builds:** Pre `PASS` (`exit 0`, `16708 ms`), Breaking `REPRODUCED_FAILURE` (`DEPENDENCY_RESOLUTION_FAILURE`, `exit 1`, `2801 ms`).
+- **Remaining limitations:** ASM diff remains `UNAVAILABLE` (Maven Central-only Aether lookup). Counterfactual POM patching still targets the root `pom.xml`; module-local patching for non-inherited child-only declarations remains future work.
+
+### Updated Test & Benchmark Accounting
+- **Benchmark counts (unchanged):** `8` attempted out of `571` BUMP records → `5` `CONFIRMED_CAUSE`, `2` `REPRODUCED_BUT_UNCONFIRMED`, `1` unavailable (`artipie/http` PR #552).
+- **Automated JUnit 5 tests (counted separately):** **`65`** passing (`0` failures, `0` errors, `0` skipped — original `58` + `7` in `MultiModuleDependencyTest`, including a real synthetic 3-module Maven reactor integration test).
