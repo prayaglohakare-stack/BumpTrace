@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 """
-Renders the matching 10-page A4 vector PDF version of the OpenVerse '26 Round 2
+Renders the matching 10-page A4 vector PDF version of the OpenVerse '26
 BumpTrace project report using PyCairo (selectable vector text, exact OpenVerse
 palette, original template emblem, embedded diagrams and real Firefox screenshots).
 """
 import math
+import tempfile
+import zipfile
 from pathlib import Path
 import cairo
 
-ROOT = Path("/home/prayag/BumpTrace")
+ROOT = Path(__file__).resolve().parent.parent
+TEMPLATE_DOCX = ROOT / "docs/template/openverse-r2-template3-editable.docx"
 OUT_PDF = ROOT / "docs/report/BumpTrace-OpenVerse-R2-Report.pdf"
-EMBLEM = Path("/tmp/openverse_inspect/word/media/image1.png")
 IMG_WORKFLOW = ROOT / "docs/diagrams/workflow-diagram.png"
 IMG_ARCH = ROOT / "docs/diagrams/architecture-diagram.png"
 IMG_TOP = ROOT / "examples/assertj-guava-0968864d08/report-top.png"
@@ -18,7 +20,7 @@ IMG_MID = ROOT / "examples/assertj-guava-0968864d08/report-middle.png"
 
 # A4 in PDF points (72 pt/in)
 W, H = 595.28, 841.89
-M = 34.0  # page margin
+M = 34.0
 
 # Exact OpenVerse '26 template palette
 C_DARK = (0x0A / 255, 0x35 / 255, 0x32 / 255)
@@ -34,10 +36,7 @@ C_GOLD = (0xF5 / 255, 0xB9 / 255, 0x21 / 255)
 C_AMBER = (0xB4 / 255, 0x53 / 255, 0x09 / 255)
 C_AMBER_BG = (0xFE / 255, 0xF3 / 255, 0xC7 / 255)
 C_WHITE = (1.0, 1.0, 1.0)
-C_OK_BG = (0xDC / 255, 0xFC / 255, 0xE7 / 255)
 C_OK_INK = (0x16 / 255, 0x65 / 255, 0x34 / 255)
-C_ERR_BG = (0xFE / 255, 0xE2 / 255, 0xE2 / 255)
-C_ERR_INK = (0x99 / 255, 0x1B / 255, 0x1B / 255)
 C_SOFT = (0xF0 / 255, 0xF6 / 255, 0xF4 / 255)
 C_TERM = (0x0F / 255, 0x23 / 255, 0x21 / 255)
 C_TERM_TXT = (0xE5 / 255, 0xF2 / 255, 0xEE / 255)
@@ -115,12 +114,10 @@ def draw_image_fit(ctx, img_path: Path, x, y, box_w, box_h, border=True):
 
 
 def draw_page_chrome(ctx, page_num: int, sec_num: str, title: str, subtitle: str):
-    # Cream page background
     ctx.set_source_rgb(*C_CREAM)
     ctx.rectangle(0, 0, W, H)
     ctx.fill()
 
-    # Header band matching OpenVerse template
     ctx.set_source_rgb(*C_DARK)
     ctx.rectangle(0, 0, W, 92)
     ctx.fill()
@@ -128,7 +125,6 @@ def draw_page_chrome(ctx, page_num: int, sec_num: str, title: str, subtitle: str
     ctx.rectangle(0, 92, W, 4)
     ctx.fill()
 
-    # Big faint section number badge on right
     rrect(ctx, W - M - 48, 22, 48, 46, 8)
     ctx.set_source_rgb(*C_MID)
     ctx.fill()
@@ -138,11 +134,10 @@ def draw_page_chrome(ctx, page_num: int, sec_num: str, title: str, subtitle: str
     ctx.move_to(W - M - 24 - ext.width / 2, 52)
     ctx.show_text(sec_num)
 
-    # Eyebrow + Title + Subtitle
     ctx.set_source_rgb(*C_SAGE_DARK)
     set_font(ctx, FONT, 7.6, bold=True)
     ctx.move_to(M, 30)
-    ctx.show_text("O P E N V E R S E  ' 2 6   •   R O U N D  2  P R O J E C T  R E P O R T   •   B U M P T R A C E")
+    ctx.show_text("O P E N V E R S E  ' 2 6   •   P R O J E C T  R E P O R T   •   B U M P T R A C E")
 
     ctx.set_source_rgb(*C_WHITE)
     set_font(ctx, FONT, 22, bold=True)
@@ -154,7 +149,6 @@ def draw_page_chrome(ctx, page_num: int, sec_num: str, title: str, subtitle: str
     ctx.move_to(M, 77)
     ctx.show_text(subtitle)
 
-    # Footer
     ctx.set_source_rgb(*C_SAGE)
     ctx.set_line_width(0.8)
     ctx.move_to(M, H - 30)
@@ -164,7 +158,7 @@ def draw_page_chrome(ctx, page_num: int, sec_num: str, title: str, subtitle: str
     ctx.set_source_rgb(*C_MUTED)
     set_font(ctx, FONT, 8.0)
     ctx.move_to(M, H - 17)
-    ctx.show_text("BumpTrace  •  OpenVerse '26 Round 2  •  Verified Prototype Report")
+    ctx.show_text("BumpTrace  •  .git ignore  •  VIT Pune  •  OpenVerse '26")
     pstr = f"Page {page_num} of 10"
     pext = ctx.text_extents(pstr)
     ctx.move_to(W - M - pext.width, H - 17)
@@ -179,12 +173,10 @@ def draw_card(ctx, x, y, w, h, heading: str, body: str, accent=C_TEAL, body_size
     ctx.set_line_width(0.9)
     ctx.stroke()
 
-    # Left accent bar
     rrect(ctx, x, y, 4.5, h, 2)
     ctx.set_source_rgb(*accent)
     ctx.fill()
 
-    # Bullet + Heading
     ctx.set_source_rgb(*accent)
     ctx.arc(x + 17, y + 18, 3.2, 0, 2 * math.pi)
     ctx.fill()
@@ -198,7 +190,6 @@ def draw_card(ctx, x, y, w, h, heading: str, body: str, accent=C_TEAL, body_size
 
 def draw_table(ctx, x, y, col_ws, headers, rows, row_h=20, font_size=8.1, header_bg=C_DARK):
     total_w = sum(col_ws)
-    # Header
     ctx.set_source_rgb(*header_bg)
     ctx.rectangle(x, y, total_w, row_h + 2)
     ctx.fill()
@@ -211,7 +202,6 @@ def draw_table(ctx, x, y, col_ws, headers, rows, row_h=20, font_size=8.1, header
         cx += cw
     cy = y + row_h + 2
     for r_i, row in enumerate(rows):
-        # calculate wrapped height
         set_font(ctx, FONT, font_size)
         wrapped_cells = [wrap_lines(ctx, str(val), cw - 10) for cw, val in zip(col_ws, row)]
         max_lines = max(len(c) for c in wrapped_cells)
@@ -243,595 +233,583 @@ def draw_table(ctx, x, y, col_ws, headers, rows, row_h=20, font_size=8.1, header
     return cy
 
 
+def extract_emblem(tmp_dir: Path) -> Path | None:
+    if not TEMPLATE_DOCX.exists():
+        return None
+    out = tmp_dir / "image1.png"
+    with zipfile.ZipFile(TEMPLATE_DOCX) as z:
+        if "word/media/image1.png" in z.namelist():
+            out.write_bytes(z.read("word/media/image1.png"))
+            return out
+    return None
+
+
 def build_pdf():
     OUT_PDF.parent.mkdir(parents=True, exist_ok=True)
-    surface = cairo.PDFSurface(str(OUT_PDF), W, H)
-    ctx = cairo.Context(surface)
-    cw = W - 2 * M
+    with tempfile.TemporaryDirectory(prefix="bumptrace_pdf_") as tmp:
+        emblem = extract_emblem(Path(tmp))
+        surface = cairo.PDFSurface(str(OUT_PDF), W, H)
+        ctx = cairo.Context(surface)
+        cw = W - 2 * M
 
-    # =========================================================================
-    # PAGE 1: COVER
-    # =========================================================================
-    ctx.set_source_rgb(*C_DARK)
-    ctx.rectangle(0, 0, W, H)
-    ctx.fill()
+        # =========================================================================
+        # PAGE 1: COVER
+        # =========================================================================
+        ctx.set_source_rgb(*C_DARK)
+        ctx.rectangle(0, 0, W, H)
+        ctx.fill()
 
-    # Top gold bar
-    ctx.set_source_rgb(*C_GOLD)
-    ctx.rectangle(0, 0, W, 10)
-    ctx.fill()
-
-    # Decorative soft circle accent
-    ctx.set_source_rgba(15 / 255, 118 / 255, 110 / 255, 0.28)
-    ctx.arc(W - 40, 120, 180, 0, 2 * math.pi)
-    ctx.fill()
-
-    # Original OpenVerse emblem (image1.png)
-    if EMBLEM.exists():
-        draw_image_fit(ctx, EMBLEM, M, 68, 92, 76, border=False)
-
-    ctx.set_source_rgb(*C_GOLD)
-    set_font(ctx, FONT, 10.5, bold=True)
-    ctx.move_to(M, 195)
-    ctx.show_text("R O U N D  2   •   P R O J E C T  R E P O R T   •   O P E N V E R S E  ' 2 6")
-
-    ctx.set_source_rgb(*C_WHITE)
-    set_font(ctx, FONT, 56, bold=True)
-    ctx.move_to(M, 260)
-    ctx.show_text("BumpTrace")
-
-    ctx.set_source_rgb(*C_SAGE_DARK)
-    set_font(ctx, FONT, 15)
-    draw_wrapped(
-        ctx,
-        "Evidence-first diagnostics for breaking Java/Maven dependency updates — combining tree diffs, OW2 ASM bytecode inspection, and controlled counterfactual experiments.",
-        M, 298, cw - 40, 22, color=C_SAGE, size=14.5
-    )
-
-    # Gold rule
-    ctx.set_source_rgb(*C_GOLD)
-    ctx.rectangle(M, 378, 120, 4)
-    ctx.fill()
-
-    # Verified prototype highlight strip
-    rrect(ctx, M, 412, cw, 82, 10)
-    ctx.set_source_rgb(*C_MID)
-    ctx.fill_preserve()
-    ctx.set_source_rgb(*C_TEAL)
-    ctx.set_line_width(1.2)
-    ctx.stroke()
-
-    stats = [
-        ("571 Cases", "BUMP benchmark studied\n(SANER 2024)"),
-        ("13 / 13 Pass", "JUnit 5 automated tests\n0 failures, 0 errors"),
-        ("CONFIRMED", "Real case 0968864d08\nassertj-guava PR #98"),
-        ("2,277 Symbols", "Byte Buddy unshading\ncaught via OW2 ASM"),
-    ]
-    sw = cw / 4
-    for i, (big, sub) in enumerate(stats):
-        sx = M + i * sw + 14
         ctx.set_source_rgb(*C_GOLD)
-        set_font(ctx, FONT, 14.5, bold=True)
-        ctx.move_to(sx, 443)
-        ctx.show_text(big)
-        draw_wrapped(ctx, sub, sx, 461, sw - 22, 12, color=C_SAGE, size=8.5)
+        ctx.rectangle(0, 0, W, 10)
+        ctx.fill()
 
-    # Metadata cards matching OpenVerse Cover placeholders (honest TBDs!)
-    meta = [
-        ("T E A M  N A M E", "[Your Team Name — TBD]"),
-        ("T E A M  L E A D E R", "[Team Leader Name — TBD]"),
-        ("C O L L E G E  N A M E", "[Your College Name — TBD]"),
-    ]
-    my = 550
-    for lbl, val in meta:
-        rrect(ctx, M, my, cw, 56, 8)
+        ctx.set_source_rgba(15 / 255, 118 / 255, 110 / 255, 0.28)
+        ctx.arc(W - 40, 120, 180, 0, 2 * math.pi)
+        ctx.fill()
+
+        if emblem and emblem.exists():
+            draw_image_fit(ctx, emblem, M, 68, 92, 76, border=False)
+
+        ctx.set_source_rgb(*C_GOLD)
+        set_font(ctx, FONT, 10.5, bold=True)
+        ctx.move_to(M, 195)
+        ctx.show_text("P R O J E C T  R E P O R T   •   O P E N V E R S E  ' 2 6")
+
+        ctx.set_source_rgb(*C_WHITE)
+        set_font(ctx, FONT, 56, bold=True)
+        ctx.move_to(M, 260)
+        ctx.show_text("BumpTrace")
+
+        ctx.set_source_rgb(*C_SAGE_DARK)
+        draw_wrapped(
+            ctx,
+            "Evidence-first diagnostics for breaking Java/Maven dependency updates — combining tree provenance diffs, relocation-aware OW2 ASM analysis, and verified counterfactual experiments.",
+            M, 298, cw - 40, 22, color=C_SAGE, size=14.5
+        )
+
+        ctx.set_source_rgb(*C_GOLD)
+        ctx.rectangle(M, 378, 120, 4)
+        ctx.fill()
+
+        # Verified metrics highlight strip
+        rrect(ctx, M, 412, cw, 82, 10)
+        ctx.set_source_rgb(*C_MID)
+        ctx.fill_preserve()
+        ctx.set_source_rgb(*C_TEAL)
+        ctx.set_line_width(1.2)
+        ctx.stroke()
+
+        stats = [
+            ("19 / 19 Pass", "JUnit 5 automated tests\n0 failures, 0 errors"),
+            ("17 Unmatched", "Genuine ASM removals\n(incl. 13 AssertJ symbols)"),
+            ("2,260 Relocated", "Byte Buddy classes\nmatched in companion JAR"),
+            ("CONFIRMED", "Tree-verified reversion\nassertj-guava 0968864d08"),
+        ]
+        sw = cw / 4
+        for i, (big, sub) in enumerate(stats):
+            sx = M + i * sw + 12
+            ctx.set_source_rgb(*C_GOLD)
+            set_font(ctx, FONT, 13.5, bold=True)
+            ctx.move_to(sx, 443)
+            ctx.show_text(big)
+            draw_wrapped(ctx, sub, sx, 461, sw - 20, 12, color=C_SAGE, size=8.4)
+
+        # Actual team details (no TBDs!)
+        meta = [
+            ("T E A M  N A M E  •  S I Z E", ".git ignore   •   Team Size: 1 (solo)"),
+            ("T E A M  L E A D E R", "Prayag Lohakare"),
+            ("C O L L E G E  N A M E", "VIT Pune"),
+        ]
+        my = 550
+        for lbl, val in meta:
+            rrect(ctx, M, my, cw, 56, 8)
+            ctx.set_source_rgba(1, 1, 1, 0.06)
+            ctx.fill_preserve()
+            ctx.set_source_rgba(199 / 255, 221 / 255, 216 / 255, 0.28)
+            ctx.set_line_width(0.8)
+            ctx.stroke()
+            ctx.set_source_rgb(*C_GOLD)
+            set_font(ctx, FONT, 8.2, bold=True)
+            ctx.move_to(M + 18, my + 22)
+            ctx.show_text(lbl)
+            ctx.set_source_rgb(*C_WHITE)
+            set_font(ctx, FONT, 14.5, bold=True)
+            ctx.move_to(M + 18, my + 43)
+            ctx.show_text(val)
+            my += 70
+
+        ctx.set_source_rgb(*C_SAGE_DARK)
+        set_font(ctx, FONT, 8.8)
+        ctx.move_to(M, H - 36)
+        ctx.show_text("Prototype v0.1.0-SNAPSHOT (not production-ready)  •  Java 21 + Maven 3.9.12 + Aether 1.9.27 + OW2 ASM 9.11.1  •  10 Pages")
+        ctx.show_page()
+
+        # =========================================================================
+        # PAGE 2: 01 — PROBLEM STATEMENT
+        # =========================================================================
+        draw_page_chrome(ctx, 2, "01", "Problem Statement", "Why breaking dependency PRs waste engineering time")
+
+        draw_card(
+            ctx, M, 120, cw, 118,
+            "Who is affected?",
+            "Java and Maven application developers, open-source maintainers, and CI teams relying on automated dependency bots such as Dependabot and Renovate. Every day these bots open single-line pom.xml version bumps across thousands of repositories. When a build breaks, maintainers must manually determine whether the fault lies in the direct bump, a hidden transitive dependency, a policy conflict, or the build environment itself.",
+            accent=C_TEAL, body_size=9.5, line_h=14.2
+        )
+        draw_card(
+            ctx, M, 250, cw, 128,
+            "What happens today?",
+            "PR diffs only show the direct version string change and CI reports a binary pass/fail log. Transitive dependency shifts stay invisible. For example, in BUMP benchmark case 0968864d08 (assertj/assertj-guava PR #98), Dependabot bumped org.assertj:assertj-core from 3.22.0 to 3.23.0 — a seemingly minor update. In reality, 3.23.0 unshaded Byte Buddy and added net.bytebuddy:byte-buddy:1.12.10 as a brand-new transitive compile dependency, tripping maven-enforcer-plugin bannedDependencies.",
+            accent=C_AMBER, body_size=9.5, line_h=14.2
+        )
+        draw_card(
+            ctx, M, 390, cw, 108,
+            "Why does it matter now?",
+            "Without controlled diagnosis, engineers waste time bisecting dependency trees by hand, reading noisy Maven stack traces, or wrongly blaming a dependency for environment errors (network timeouts, TLS issues, JDK mismatches, or Docker daemon errors). Automated updates are only sustainable when failures arrive with reproducible, evidence-backed root-cause explanations.",
+            accent=C_TEAL, body_size=9.5, line_h=14.2
+        )
+
+        cy = 516
+        rrect(ctx, M, cy, cw, 232, 8)
+        ctx.set_source_rgb(*C_WHITE)
+        ctx.fill_preserve()
+        ctx.set_source_rgb(*C_SAGE)
+        ctx.set_line_width(0.9)
+        ctx.stroke()
+
+        ctx.set_source_rgb(*C_DARK)
+        set_font(ctx, FONT, 9.9, bold=True)
+        ctx.move_to(M + 16, cy + 24)
+        ctx.show_text("BUMP Benchmark Failure Categories (SANER 2024  •  571 Cases / 153 Java Projects)")
+        ctx.set_source_rgb(*C_MUTED)
+        set_font(ctx, FONT, 8.2)
+        ctx.move_to(M + 16, cy + 39)
+        ctx.show_text("Source: Reyes et al., arXiv:2401.09906  •  github.com/chains-project/bump  •  zenodo.org/records/10041883")
+
+        cats = [
+            ("Compilation Failure", 243, 43, C_DARK),
+            ("Test Failure", 188, 33, C_TEAL),
+            ("Enforcer Failure (validated case)", 121, 21, C_AMBER),
+            ("Dependency Lock Failure", 14, 2, C_MUTED),
+            ("Dependency Resolution Failure", 5, 1, C_SAGE_DARK),
+        ]
+        by = cy + 62
+        bar_x = M + 188
+        bar_max_w = cw - 270
+        for label, cnt, pct, col in cats:
+            ctx.set_source_rgb(*C_INK)
+            set_font(ctx, FONT, 8.9, bold=("Enforcer" in label))
+            ctx.move_to(M + 16, by + 13)
+            ctx.show_text(label)
+            rrect(ctx, bar_x, by + 2, bar_max_w, 15, 4)
+            ctx.set_source_rgb(*C_SOFT)
+            ctx.fill()
+            bw = max(6, bar_max_w * (cnt / 243.0))
+            rrect(ctx, bar_x, by + 2, bw, 15, 4)
+            ctx.set_source_rgb(*col)
+            ctx.fill()
+            ctx.set_source_rgb(*C_DARK)
+            set_font(ctx, FONT, 8.6, bold=True)
+            ctx.move_to(bar_x + bar_max_w + 10, by + 13)
+            ctx.show_text(f"{cnt} ({pct}%)")
+            by += 28
+
+        draw_wrapped(
+            ctx,
+            "Note: Percentages match rounded values published in arXiv:2401.09906; raw counts sum to 571. BUMP's bulk Docker archive (bump.tar.gz) is ~149.9 GB; BumpTrace reproduced case 0968864d08 from its pinned GitHub commits using local isolated temporary copies.",
+            M + 16, cy + 209, cw - 32, 11.5, color=C_MUTED, size=7.8, italic=True
+        )
+        ctx.show_page()
+
+        # =========================================================================
+        # PAGE 3: 02 — OUR SOLUTION
+        # =========================================================================
+        draw_page_chrome(ctx, 3, "02", "Our Solution", "Evidence-first diagnosis for Maven breaking updates")
+
+        draw_card(
+            ctx, M, 120, cw, 108,
+            "Core idea",
+            "BumpTrace is a modular Java 21 CLI prototype (v0.1.0-SNAPSHOT) that diagnoses failing Maven dependency updates in one deterministic pipeline: (1) compare pre-update and breaking Maven dependency trees, (2) inspect changed JAR bytecode with relocation-aware OW2 ASM diffing, (3) reproduce both builds in local isolated temporary copies, (4) run tree-verified counterfactual reversion experiments, and (5) emit structured JSON + HTML reports.",
+            accent=C_TEAL, body_size=9.4, line_h=14.0
+        )
+        draw_card(
+            ctx, M, 240, cw, 130,
+            "Key benefit (current live run on BUMP case 0968864d08)",
+            "On assertj/assertj-guava PR #98 (org.assertj:assertj-core 3.22.0 → 3.23.0), BumpTrace:\n• Reproduced pre-update PASS (10,843 ms, exit 0) vs. breaking ENFORCER_FAILURE (4,583 ms, exit 1).\n• Surfaced the hidden transitive addition across CLI, findings & HTML KPI cards: net.bytebuddy:byte-buddy:1.12.10 (compile, depth 2) via assertj-guava → assertj-core → byte-buddy.\n• Separated 2,260 relocated Byte Buddy classes from 17 unmatched ASM removals (4 Byte Buddy nested classes absent from 1.12.10 + 13 genuine AssertJ constructor/method removals).\n• Confirmed org.assertj:assertj-core via tree-verified reversion (goals=test-compile, patchVerified=true, PASS, 10,425 ms).",
+            accent=C_OK_INK, body_size=8.9, line_h=13.2
+        )
+        draw_card(
+            ctx, M, 382, cw, 92,
+            "What makes it different?",
+            "BumpTrace enforces strict causal guardrails: CONFIRMED_CAUSE is emitted only when pre-update passes, breaking fails (non-environment), the re-resolved patched tree confirms the reverted version took effect, and executing the target Maven goals restores exit 0. Otherwise it returns PATCH_NOT_EFFECTIVE, SIGNATURE_CHANGED, NO_EFFECT, ENVIRONMENT_ERROR, or INCONCLUSIVE.",
+            accent=C_AMBER, body_size=9.2, line_h=13.6
+        )
+
+        ctx.set_source_rgb(*C_DARK)
+        set_font(ctx, FONT, 11.2, bold=True)
+        ctx.move_to(M, 502)
+        ctx.show_text("How BumpTrace Complements Existing Java/Maven Tools")
+
+        draw_table(
+            ctx, M, 512,
+            [108, 124, 146, cw - 378],
+            ["Tool", "Primary Role", "What It Already Solves", "Gap BumpTrace Addresses"],
+            [
+                ["Dependabot /\nRenovate", "PR updater bot", "Finds newer versions; opens single-line pom.xml bump PRs.", "Reports only CI pass/fail; hides transitive additions & root cause."],
+                ["Maven Enforcer\nPlugin", "Build policy gate", "Blocks banned dependencies, convergence clashes & bad JDKs.", "No tree diff, bytecode diff, or counterfactual verification."],
+                ["japicmp /\nRevapi", "API compatibility\nanalyzer", "Flags binary/source breaks between two JAR versions.", "Static diff cannot prove causality for a specific build failure."],
+                ["OpenRewrite", "AST refactoring\nengine", "Applies migration recipes for known framework upgrades.", "Targets known recipes; not an arbitrary failure-triage tool."],
+                ["BumpTrace\n(prototype)", "Evidence-based\ndiagnostics", "Combines tree diff + relocation-aware ASM + verified reversion.", "Separates env errors & avoids overclaiming causation."],
+            ],
+            row_h=24, font_size=8.1
+        )
+
+        rrect(ctx, M, 742, cw, 50, 8)
+        ctx.set_source_rgb(*C_AMBER_BG)
+        ctx.fill_preserve()
+        ctx.set_source_rgb(*C_GOLD)
+        ctx.set_line_width(1.0)
+        ctx.stroke()
+        draw_wrapped(
+            ctx,
+            "Prototype status: BumpTrace is a focused prototype (not production-ready) validated end-to-end on one benchmark case (ENFORCER_FAILURE) plus 19 automated unit tests. It complements — rather than replaces — updater bots, Enforcer rules, or OpenRewrite.",
+            M + 14, 761, cw - 28, 12.6, color=C_AMBER, size=8.6, bold=True
+        )
+        ctx.show_page()
+
+        # =========================================================================
+        # PAGE 4: 03 — HOW IT WORKS
+        # =========================================================================
+        draw_page_chrome(ctx, 4, "03", "How It Works", "From failing PR to verified root-cause evidence")
+
+        end_y = draw_image_fit(ctx, IMG_WORKFLOW, M, 114, cw, 224, border=True)
+        ctx.set_source_rgb(*C_MUTED)
+        set_font(ctx, FONT, 8.0, italic=True)
+        ctx.move_to(M + 12, end_y + 13)
+        ctx.show_text("Figure 1: BumpTrace 6-stage diagnostic workflow with evidence-gated verdict classification.")
+
+        draw_card(
+            ctx, M, 364, cw, 88,
+            "Step 1 — User starts & environment probe",
+            "The user supplies --pre and --breaking Maven project directories (plus optional --goals, --java-home, --offline, or --use-docker). `bumptrace doctor` probes Java 21.0.13.1, Maven 3.9.12 (ANSI stripped cleanly), and Docker daemon access. Because unix:///var/run/docker.sock returned permission denied, live runs used LOCAL_ISOLATED_TEMP_COPY.",
+            accent=C_TEAL, body_size=9.0, line_h=13.2
+        )
+        draw_card(
+            ctx, M, 464, cw, 110,
+            "Step 2 — Diff trees, check relocations & verify counterfactuals",
+            "AnalysisPipeline executes maven-dependency-plugin:3.8.1:tree on both snapshots, surfaces changed/added/removed dependencies with scopes and provenance paths, fetches changed and newly added companion JARs via Eclipse Aether 1.9.27, runs relocation-aware OW2 ASM 9.11.1 diffing, executes builds using deadlock-free async stdout/stderr timeout draining, and re-resolves each PomPatcher reversion tree to confirm the pinned version took effect.",
+            accent=C_AMBER, body_size=8.9, line_h=13.0
+        )
+        draw_card(
+            ctx, M, 586, cw, 86,
+            "Step 3 — Structured, auditable JSON + HTML reports",
+            "JsonReportWriter exports schema v1.0 output (report.json); HtmlReportWriter builds a self-contained HTML dashboard (report.html) featuring KPI cards, escaped Maven logs, dependency provenance tables, separate unmatched vs. relocated ASM tables, counterfactual tree-verification badges, executed goals, and environment limitations.",
+            accent=C_DARK, body_size=8.9, line_h=13.0
+        )
+
+        rrect(ctx, M, 688, cw, 108, 7)
+        ctx.set_source_rgb(*C_TERM)
+        ctx.fill()
+        ctx.set_source_rgb(*C_GOLD)
+        set_font(ctx, FONT, 7.6, bold=True)
+        ctx.move_to(M + 12, 705)
+        ctx.show_text("REAL EXECUTION OUTPUT  •  assertj/assertj-guava (0968864d08)  •  NO SLF4J WARNINGS  •  ANALYZE_RC=0")
+        cli_lines = [
+            "Verdict   : CONFIRMED_CAUSE — Verified reversion confirmed responsibility: org.assertj:assertj-core.",
+            "Pre Build : PASS (NONE)  |  Brk Build : REPRODUCED_FAILURE (ENFORCER_FAILURE)",
+            "Changed   : 1 (1 direct, 0 transitive) via org.assertj:assertj-guava -> org.assertj:assertj-core",
+            "Added     : 1 [ADDED TRANSITIVE] net.bytebuddy:byte-buddy:1.12.10 (compile)",
+            "            via org.assertj:assertj-guava -> org.assertj:assertj-core -> net.bytebuddy:byte-buddy",
+            "ASM Diff  : org.assertj:assertj-core (3.22.0 -> 3.23.0) — 17 unmatched removal(s), 2260 relocated class(es)",
+        ]
+        ly = 722
+        for ln in cli_lines:
+            ctx.set_source_rgb(*C_TERM_TXT)
+            set_font(ctx, MONO, 6.85)
+            ctx.move_to(M + 12, ly)
+            ctx.show_text(ln)
+            ly += 11.8
+        ctx.show_page()
+
+        # =========================================================================
+        # PAGE 5: 04 — KEY FEATURES (+ REAL UPDATED FIREFOX SCREENSHOTS!)
+        # =========================================================================
+        draw_page_chrome(ctx, 5, "04", "Key Features", "Verified prototype results on BUMP case 0968864d08")
+
+        fw = (cw - 12) / 2
+        fh = 92
+        draw_card(ctx, M, 114, fw, fh, "Added Transitive Reporting",
+                  "Surfaces changed, added, and removed deps with scopes & paths in CLI, keyFindings, and HTML KPIs (1 changed / +1 / -0).",
+                  accent=C_TEAL, body_size=8.3, line_h=11.9)
+        draw_card(ctx, M + fw + 12, 114, fw, fh, "Relocation-Aware ASM Diff",
+                  "Separates 2,260 relocated Byte Buddy classes from 17 unmatched removals (4 Byte Buddy nested + 13 AssertJ symbols).",
+                  accent=C_AMBER, body_size=8.3, line_h=11.9)
+        draw_card(ctx, M, 216, fw, fh, "Verified Counterfactuals",
+                  "Re-resolves patched trees (VERIFIED / PATCH_NOT_EFFECTIVE), records goals (test-compile), and normalizes temp paths.",
+                  accent=C_OK_INK, body_size=8.3, line_h=11.9)
+        draw_card(ctx, M + fw + 12, 216, fw, fh, "Async Timeouts & Clean CLI",
+                  "Daemon thread drains stdout/stderr (2 MiB cap) so timeouts fire cleanly; ANSI stripped; SLF4J aligned; exit 2 on env errors.",
+                  accent=C_DARK, body_size=8.3, line_h=11.9)
+
+        y1 = draw_image_fit(ctx, IMG_TOP, M, 320, cw, 204, border=True)
+        ctx.set_source_rgb(*C_MUTED)
+        set_font(ctx, FONT, 7.5, italic=True)
+        ctx.move_to(M, y1 + 11)
+        ctx.show_text("Figure 2: Real Firefox screenshot — Updated HTML KPIs (1 changed / +1 / -0, 17 unmatched removals, 2,260 relocated classes).")
+
+        y2 = draw_image_fit(ctx, IMG_MID, M, 548, cw, 210, border=True)
+        ctx.set_source_rgb(*C_MUTED)
+        set_font(ctx, FONT, 7.5, italic=True)
+        ctx.move_to(M, y2 + 11)
+        ctx.show_text("Figure 3: Real Firefox screenshot — Hidden transitive net.bytebuddy:byte-buddy:1.12.10 path and VERIFIED counterfactual reversion.")
+        ctx.show_page()
+
+        # =========================================================================
+        # PAGE 6: 05 — SYSTEM ARCHITECTURE
+        # =========================================================================
+        draw_page_chrome(ctx, 6, "05", "System Architecture", "Modular Java 21 architecture with honest isolation")
+
+        ay = draw_image_fit(ctx, IMG_ARCH, M, 114, cw, 294, border=True)
+        ctx.set_source_rgb(*C_MUTED)
+        set_font(ctx, FONT, 8.0, italic=True)
+        ctx.move_to(M + 10, ay + 12)
+        ctx.show_text("Figure 4: BumpTrace modular architecture — inputs, AnalysisPipeline, resolver/ASM/runner modules, reports, and host boundaries.")
+
+        y = 438
+        draw_card(ctx, M, y, cw, 78, "Report UI & CLI (dev.bumptrace)",
+                  "Picocli 4.7.7 exposes doctor, diff, bytecode-diff (optional --companion), and analyze. HtmlReportWriter emits a zero-dependency, HTML-escaped report showing added/removed transitives, counterfactual verification badges, and relocated class tables.",
+                  accent=C_TEAL, body_size=8.8, line_h=12.8)
+        y += 88
+        draw_card(ctx, M, y, cw, 92, "Core Java Engine (resolver, bytecode, runner, experiment)",
+                  "MavenTreeResolver combines maven-dependency-plugin:3.8.1:tree with Eclipse Aether 1.9.27. BytecodeApiDiffer indexes newly added companion JARs for relocation matching without suppressing unmatched removals. BuildRunner drains streams asynchronously with a 2 MiB cap. CounterfactualInvestigator verifies patched trees and normalizes temp paths in failure signatures.",
+                  accent=C_DARK, body_size=8.8, line_h=12.8)
+        y += 102
+        draw_card(ctx, M, y, cw, 68, "Storage & Diagnostic Artifacts (no database required)",
+                  "Immutable Java 21 records serialize directly to formatted JSON (Jackson 2.23.1, schema v1.0) and standalone HTML, keeping the prototype self-contained and easy to inspect.",
+                  accent=C_TEAL, body_size=8.8, line_h=12.8)
+        y += 78
+        draw_card(ctx, M, y, cw, 84, "External Ecosystem & Docker Environment Constraint",
+                  "Uses Maven Central + ~/.m2 cache, OpenJDK 21 / Maven 3.9.12 subprocesses, and BUMP benchmark JSON metadata from GitHub. Docker daemon execution is unavailable in the current verification environment (unix:///var/run/docker.sock permission denied); the live benchmark ran in local isolated temporary copies (LOCAL_ISOLATED_TEMP_COPY).",
+                  accent=C_AMBER, body_size=8.8, line_h=12.8)
+        ctx.show_page()
+
+        # =========================================================================
+        # PAGE 7: 06 — TECH STACK & 19/19 TEST SUITE
+        # =========================================================================
+        draw_page_chrome(ctx, 7, "06", "Tech Stack", "Verified versions from pom.xml & 19/19 passing tests")
+
+        ts_end = draw_table(
+            ctx, M, 114,
+            [98, 166, cw - 264],
+            ["Layer", "Technology & Version", "Why Chosen"],
+            [
+                ["Language & JDK", "Java 21 (OpenJDK 21.0.13.1)", "Records, pattern matching, explicit JAVA_HOME targeting for reproducible Maven runs."],
+                ["Build System", "Apache Maven 3.9.12", "Matches the BUMP benchmark ecosystem and executes native lifecycle & Enforcer plugins."],
+                ["Dependency Graph", "Eclipse Maven Resolver 1.9.27\n+ dependency-plugin 3.8.1", "Aether resolves JARs & companion artifacts; dependency:tree preserves parent POMs & BOMs."],
+                ["Bytecode Analysis", "OW2 ASM 9.11.1", "Fast bytecode scanner separating relocated/unshaded classes from unmatched API removals."],
+                ["Logging", "SLF4J 1.7.36 (api + simple)", "Aligned with Maven Resolver 1.9.27 to eliminate StaticLoggerBinder startup warnings."],
+                ["CLI Interface", "Picocli 4.7.7", "Typed subcommands (doctor, diff, bytecode-diff, analyze) with clean exit codes (2 on env err)."],
+                ["Report Output", "Jackson 2.23.1 + HTML5/CSS3", "Deterministic JSON schema v1.0 plus portable HTML report with escaped logs."],
+                ["Testing", "JUnit Jupiter 5.12.2 + Surefire 3.5.3", "19 automated tests covering ASM relocations, tree verification, timeouts & escaping."],
+                ["Packaging", "maven-shade-plugin 3.6.0", "Builds executable JAR: target/bumptrace-0.1.0-SNAPSHOT.jar (not deployed)."],
+            ],
+            row_h=17, font_size=7.6
+        )
+
+        test_hdr_y = ts_end + 22
+        ctx.set_source_rgb(*C_DARK)
+        set_font(ctx, FONT, 10.6, bold=True)
+        ctx.move_to(M, test_hdr_y)
+        ctx.show_text("Automated Test Suite Results (mvn -B -ntp clean test package  •  19/19 Passed)")
+
+        tr_end = draw_table(
+            ctx, M, test_hdr_y + 9,
+            [192, 42, 48, 44, cw - 326],
+            ["Test Class", "Tests", "Fail", "Err", "What It Proves"],
+            [
+                ["BytecodeApiDifferTest", "3", "0", "0", "Removed ctors/methods, relocation separation (Engine), non-matching Unrelated."],
+                ["CounterfactualInvestigatorTest", "5", "0", "0", "Tree-verified CONFIRMED_CAUSE, PATCH_NOT_EFFECTIVE, path norm, guards."],
+                ["DependencyDifferTest", "2", "0", "0", "Direct vs. transitive diff, added/removed deps & [INFO] tree parser."],
+                ["FailureClassifierTest", "4", "0", "0", "Pass, javac error, Enforcer BannedDependencies, network/timeout errors."],
+                ["LocalIsolatedBuildRunnerTest", "2", "0", "0", "ANSI stripping before trim & 1s timeout firing on silent sleeping process."],
+                ["PomPatcherTest", "2", "0", "0", "Direct version pin & transitive <dependencyManagement> override."],
+                ["ReportWritersTest", "1", "0", "0", "Findings provenance, KPI/relocated HTML tables & <script> escaping."],
+                ["TOTAL (BUILD SUCCESS)", "19", "0", "0", "0 skipped  •  0 failures  •  0 errors  •  BUILD SUCCESS in 15.680 s"],
+            ],
+            row_h=16, font_size=7.45, header_bg=C_TEAL
+        )
+
+        note_y = tr_end + 16
+        rrect(ctx, M, note_y, cw, 62, 8)
+        ctx.set_source_rgb(*C_SOFT)
+        ctx.fill_preserve()
+        ctx.set_source_rgb(*C_SAGE)
+        ctx.stroke()
+        draw_wrapped(
+            ctx,
+            "Runtime AI/LLMs: None — BumpTrace itself is deterministic and makes zero LLM API calls.\nExternal sources: Maven Central (repo1.maven.org), GitHub BUMP metadata (chains-project/bump), arXiv:2401.09906, Zenodo 10041883.\nEnvironment note: Docker daemon unavailable on verification host; live run executed in LOCAL_ISOLATED_TEMP_COPY mode.",
+            M + 14, note_y + 18, cw - 28, 13.0, color=C_INK, size=8.0
+        )
+        ctx.show_page()
+
+        # =========================================================================
+        # PAGE 8: 07 — IMPACT & FUTURE SCOPE
+        # =========================================================================
+        draw_page_chrome(ctx, 8, "07", "Impact & Future Scope", "Target users, honest limitations & roadmap")
+
+        draw_card(ctx, M, 120, cw, 94, "Target users",
+                  "Java/Maven engineering teams triaging Dependabot or Renovate PRs, library maintainers auditing shading/packaging changes (like Byte Buddy unshading), and software-engineering researchers reproducing BUMP benchmark failures systematically.",
+                  accent=C_TEAL, body_size=9.2, line_h=13.8)
+
+        draw_card(ctx, M, 228, cw, 118, "Practical impact & verified evidence",
+                  "• Surfaces hidden transitive dependency additions across CLI, findings, and HTML KPI cards (1 changed / +1 / -0).\n• Eliminates relocation noise: separates 2,260 relocated Byte Buddy classes while surfacing 17 genuine unmatched removals (including 13 AssertJ constructor/method removals previously buried).\n• Verifies counterfactuals against re-resolved trees (goals=test-compile, patchVerified=true, PASS in 10,425 ms) and prevents hanging builds via deadlock-free async process timeouts.\n• Honest environment isolation: --use-docker exits cleanly with code 2 (ENVIRONMENT_ERROR).",
+                  accent=C_OK_INK, body_size=8.9, line_h=13.3)
+
+        draw_card(ctx, M, 360, cw, 152, "Known limitations (prototype — not production-ready)",
+                  "• Docker daemon unavailable: unix:///var/run/docker.sock returned permission denied in the current verification environment. The live benchmark ran in local isolated temporary copies sharing ~/.m2/repository; DockerBuildRunner shares the tested async timeout code path but was not executed against a live container.\n• Single live benchmark category: end-to-end validation covers ENFORCER_FAILURE (assertj/assertj-guava, test-compile rather than test). Compilation, test, lock, and resolution cases remain future evaluation work.\n• Counterfactual scope: reverts one VERSION_CHANGED dependency at a time; coupled multi-dependency upgrades or <exclusion> tests for added transitives are not yet automated.\n• Relocation & AST scope: companion matching covers newly added post-update JARs; classes moved to unchanged JARs or behavioral regressions without signature removals are outside current static coverage.",
+                  accent=C_AMBER, body_size=8.6, line_h=12.9)
+
+        draw_card(ctx, M, 526, cw, 138, "Future improvements",
+                  "1. Multi-category BUMP evaluation: run BumpTrace across compilation, test, lockfile, and resolution cases (e.g., simplelocalize-cli snakeyaml 1.24 → 2.0, s4u/sign-maven-plugin slf4j-api 1.7.36 → 2.0.2).\n2. Rootless container isolation: Podman or rootless Docker with pinned JDK 11/17/21 images and clean per-run Maven caches.\n3. Delta debugging & exclusions: isolate coupled multi-dependency upgrades and test <exclusion> counterfactuals for newly added transitive dependencies.\n4. Multi-module support & CI PR comments: support reactor POMs and concise GitHub Action diagnostic comments on failing dependency PRs.",
+                  accent=C_DARK, body_size=8.8, line_h=13.2)
+
+        rrect(ctx, M, 682, cw, 62, 8)
+        ctx.set_source_rgb(*C_SOFT)
+        ctx.fill_preserve()
+        ctx.set_source_rgb(*C_SAGE)
+        ctx.stroke()
+        draw_wrapped(
+            ctx,
+            "Current readiness status: Working local prototype (v0.1.0-SNAPSHOT), validated on one BUMP benchmark case with 19/19 passing unit tests. Not deployed as a hosted service and not claimed to be production-ready.",
+            M + 16, 706, cw - 32, 13.5, color=C_INK, size=8.7, bold=True
+        )
+        ctx.show_page()
+
+        # =========================================================================
+        # PAGE 9: 08 — TEAM & ROLES (SOLO — .git ignore / Prayag Lohakare / VIT Pune)
+        # =========================================================================
+        draw_page_chrome(ctx, 9, "08", "Team & Roles", "Team .git ignore  •  VIT Pune  •  Team Size: 1 (solo)")
+
+        draw_card(
+            ctx, M, 134, cw, 186,
+            "Prayag Lohakare — Team Leader (Solo Developer)",
+            "Team: .git ignore\nCollege: VIT Pune\nTeam Size: 1 (solo)\n\nOwnership & Contributions:\n• End-to-end architecture and Java 21 / Maven implementation of BumpTrace.\n• Maven Resolver / dependency:tree diffing, relocation-aware OW2 ASM bytecode analysis, counterfactual tree verification, deadlock-free async runner timeouts, and CLI/HTML/JSON reporting.\n• Automated JUnit 5 test suite (19/19 passing), live BUMP benchmark reproduction (assertj/assertj-guava 0968864d08), diagrams, and project report.",
+            accent=C_TEAL, body_size=9.5, line_h=14.6
+        )
+
+        # Compact project profile grid (clean, balanced, zero empty filler)
+        rrect(ctx, M, 344, cw, 214, 8)
+        ctx.set_source_rgb(*C_WHITE)
+        ctx.fill_preserve()
+        ctx.set_source_rgb(*C_SAGE)
+        ctx.set_line_width(0.9)
+        ctx.stroke()
+
+        ctx.set_source_rgb(*C_DARK)
+        set_font(ctx, FONT, 11.2, bold=True)
+        ctx.move_to(M + 18, 370)
+        ctx.show_text("Verified Project Snapshot")
+
+        draw_table(
+            ctx, M + 18, 384,
+            [168, cw - 204],
+            ["Attribute", "Value"],
+            [
+                ["Project", "BumpTrace (v0.1.0-SNAPSHOT prototype — not production-ready)"],
+                ["Team / Leader / Size", ".git ignore  •  Prayag Lohakare  •  1 (solo)"],
+                ["Institution", "VIT Pune"],
+                ["Core Stack", "Java 21, Apache Maven 3.9.12, Maven Resolver 1.9.27, OW2 ASM 9.11.1, SLF4J 1.7.36"],
+                ["Automated Tests", "19 / 19 passed (0 failures, 0 errors, 0 skipped)"],
+                ["Validated BUMP Case", "assertj/assertj-guava PR #98 (0968864d08) — ENFORCER_FAILURE"],
+                ["Execution Isolation", "LOCAL_ISOLATED_TEMP_COPY (Docker daemon unavailable on verification host)"],
+            ],
+            row_h=19, font_size=8.2, header_bg=C_TEAL
+        )
+        ctx.show_page()
+
+        # =========================================================================
+        # PAGE 10: THANK YOU
+        # =========================================================================
+        ctx.set_source_rgb(*C_DARK)
+        ctx.rectangle(0, 0, W, H)
+        ctx.fill()
+
+        ctx.set_source_rgb(*C_GOLD)
+        ctx.rectangle(0, 0, W, 10)
+        ctx.fill()
+
+        ctx.set_source_rgba(15 / 255, 118 / 255, 110 / 255, 0.25)
+        ctx.arc(W / 2, H / 2 - 40, 220, 0, 2 * math.pi)
+        ctx.fill()
+
+        if emblem and emblem.exists():
+            draw_image_fit(ctx, emblem, W / 2 - 46, 175, 92, 76, border=False)
+
+        tag = "OPENVERSE '26"
+        ctx.set_source_rgb(*C_GOLD)
+        set_font(ctx, FONT, 11.5, bold=True)
+        tw = ctx.text_extents(tag).width
+        ctx.move_to((W - tw) / 2, 294)
+        ctx.show_text(tag)
+
+        ty_txt = "Thank You"
+        ctx.set_source_rgb(*C_WHITE)
+        set_font(ctx, FONT, 50, bold=True)
+        tyw = ctx.text_extents(ty_txt).width
+        ctx.move_to((W - tyw) / 2, 362)
+        ctx.show_text(ty_txt)
+
+        sub_txt = "Thank you to the judges and organizers for this opportunity."
+        ctx.set_source_rgb(*C_SAGE)
+        set_font(ctx, FONT, 14)
+        sw2 = ctx.text_extents(sub_txt).width
+        ctx.move_to((W - sw2) / 2, 405)
+        ctx.show_text(sub_txt)
+
+        ctx.set_source_rgb(*C_GOLD)
+        ctx.rectangle(W / 2 - 55, 434, 110, 3.5)
+        ctx.fill()
+
+        proj = "BumpTrace  v0.1.0-SNAPSHOT"
+        ctx.set_source_rgb(*C_WHITE)
+        set_font(ctx, FONT, 17, bold=True)
+        pw = ctx.text_extents(proj).width
+        ctx.move_to((W - pw) / 2, 488)
+        ctx.show_text(proj)
+
+        team_line = ".git ignore"
+        ctx.set_source_rgb(*C_GOLD)
+        set_font(ctx, FONT, 13.5, bold=True)
+        tlw = ctx.text_extents(team_line).width
+        ctx.move_to((W - tlw) / 2, 520)
+        ctx.show_text(team_line)
+
+        ldr = "Prayag Lohakare  •  VIT Pune  •  Team Size: 1 (solo)"
+        ctx.set_source_rgb(*C_SAGE_DARK)
+        set_font(ctx, FONT, 11.5)
+        lw = ctx.text_extents(ldr).width
+        ctx.move_to((W - lw) / 2, 545)
+        ctx.show_text(ldr)
+
+        rrect(ctx, M + 24, 650, cw - 48, 108, 8)
         ctx.set_source_rgba(1, 1, 1, 0.06)
         ctx.fill_preserve()
-        ctx.set_source_rgba(199 / 255, 221 / 255, 216 / 255, 0.28)
-        ctx.set_line_width(0.8)
+        ctx.set_source_rgba(199 / 255, 221 / 255, 216 / 255, 0.25)
         ctx.stroke()
+
         ctx.set_source_rgb(*C_GOLD)
-        set_font(ctx, FONT, 8.2, bold=True)
-        ctx.move_to(M + 18, my + 22)
-        ctx.show_text(lbl)
-        ctx.set_source_rgb(*C_WHITE)
-        set_font(ctx, FONT, 14.5, bold=True)
-        ctx.move_to(M + 18, my + 43)
-        ctx.show_text(val)
-        my += 70
+        set_font(ctx, FONT, 8.8, bold=True)
+        ctx.move_to(M + 40, 672)
+        ctx.show_text("PRIMARY REFERENCES")
+        refs = (
+            "•  BUMP Benchmark Paper: Reyes et al., SANER 2024 — https://arxiv.org/abs/2401.09906\n"
+            "•  BUMP GitHub Repository: https://github.com/chains-project/bump/\n"
+            "•  BUMP Zenodo Archive: https://zenodo.org/records/10041883\n"
+            "•  Validated Case: https://github.com/assertj/assertj-guava/pull/98 (commit 0968864d08)"
+        )
+        draw_wrapped(ctx, refs, M + 40, 690, cw - 80, 14.5, color=C_SAGE, size=8.4)
 
-    ctx.set_source_rgb(*C_SAGE_DARK)
-    set_font(ctx, FONT, 9.0)
-    ctx.move_to(M, H - 36)
-    ctx.show_text("Prototype v0.1.0-SNAPSHOT  •  Java 21 + Apache Maven 3.9.12 + Eclipse Aether 1.9.27 + OW2 ASM 9.11.1  •  10 Pages")
-    ctx.show_page()
-
-    # =========================================================================
-    # PAGE 2: 01 — PROBLEM STATEMENT
-    # =========================================================================
-    draw_page_chrome(ctx, 2, "01", "Problem Statement", "Why breaking dependency PRs waste engineering time")
-
-    y = 120
-    y = draw_card(
-        ctx, M, y, cw, 118,
-        "Who is affected?",
-        "Java and Maven application developers, open-source maintainers, and CI teams relying on automated dependency bots such as Dependabot and Renovate. Every day these bots open single-line pom.xml version bumps across thousands of repositories. When a build breaks, maintainers must manually determine whether the fault lies in the direct bump, a hidden transitive dependency, a policy conflict, or the CI environment itself.",
-        accent=C_TEAL, body_size=9.5, line_h=14.2
-    )
-    y = 250
-    y = draw_card(
-        ctx, M, y, cw, 128,
-        "What happens today?",
-        "PR diffs only show the direct version string change and CI reports a binary pass/fail log. Transitive dependency shifts stay invisible. For example, in BUMP benchmark case 0968864d08 (assertj/assertj-guava PR #98), Dependabot bumped org.assertj:assertj-core from 3.22.0 to 3.23.0 — a seemingly minor update. In reality, 3.23.0 unshaded Byte Buddy and added net.bytebuddy:byte-buddy:1.12.10 as a brand-new transitive compile dependency, tripping the project's maven-enforcer-plugin bannedDependencies rule.",
-        accent=C_AMBER, body_size=9.5, line_h=14.2
-    )
-    y = 390
-    y = draw_card(
-        ctx, M, y, cw, 108,
-        "Why does it matter now?",
-        "Without controlled diagnosis, engineers waste time bisecting dependency trees by hand, reading noisy Maven stack traces, or wrongly blaming a dependency for environment errors (network timeouts, TLS issues, JDK mismatches, or Docker daemon errors). Automated updates are only sustainable when failures arrive with reproducible, evidence-backed root-cause explanations.",
-        accent=C_TEAL, body_size=9.5, line_h=14.2
-    )
-
-    # BUMP Benchmark Distribution Chart (Vector!)
-    cy = 516
-    rrect(ctx, M, cy, cw, 232, 8)
-    ctx.set_source_rgb(*C_WHITE)
-    ctx.fill_preserve()
-    ctx.set_source_rgb(*C_SAGE)
-    ctx.set_line_width(0.9)
-    ctx.stroke()
-
-    ctx.set_source_rgb(*C_DARK)
-    set_font(ctx, FONT, 9.9, bold=True)
-    ctx.move_to(M + 16, cy + 24)
-    ctx.show_text("BUMP Benchmark Failure Categories (SANER 2024  •  571 Cases / 153 Java Projects)")
-    ctx.set_source_rgb(*C_MUTED)
-    set_font(ctx, FONT, 8.2)
-    ctx.move_to(M + 16, cy + 39)
-    ctx.show_text("Source: Reyes et al., arXiv:2401.09906  •  github.com/chains-project/bump  •  zenodo.org/records/10041883")
-
-    cats = [
-        ("Compilation Failure", 243, 43, C_DARK),
-        ("Test Failure", 188, 33, C_TEAL),
-        ("Enforcer Failure (our validated case)", 121, 21, C_AMBER),
-        ("Dependency Lock Failure", 14, 2, C_MUTED),
-        ("Dependency Resolution Failure", 5, 1, C_SAGE_DARK),
-    ]
-    by = cy + 62
-    bar_x = M + 188
-    bar_max_w = cw - 270
-    for label, cnt, pct, col in cats:
-        ctx.set_source_rgb(*C_INK)
-        set_font(ctx, FONT, 8.9, bold=("Enforcer" in label))
-        ctx.move_to(M + 16, by + 13)
-        ctx.show_text(label)
-        # Track
-        rrect(ctx, bar_x, by + 2, bar_max_w, 15, 4)
-        ctx.set_source_rgb(*C_SOFT)
-        ctx.fill()
-        # Bar
-        bw = max(6, bar_max_w * (cnt / 243.0))
-        rrect(ctx, bar_x, by + 2, bw, 15, 4)
-        ctx.set_source_rgb(*col)
-        ctx.fill()
-        # Value
-        ctx.set_source_rgb(*C_DARK)
-        set_font(ctx, FONT, 8.6, bold=True)
-        ctx.move_to(bar_x + bar_max_w + 10, by + 13)
-        ctx.show_text(f"{cnt} ({pct}%)")
-        by += 28
-
-    draw_wrapped(
-        ctx,
-        "Note: Percentages match rounded values published in arXiv:2401.09906; raw counts sum to 571. BUMP's bulk Docker archive (bump.tar.gz) is ~149.9 GB; BumpTrace reproduced case 0968864d08 cleanly from its pinned GitHub commits without downloading the full archive.",
-        M + 16, cy + 209, cw - 32, 11.5, color=C_MUTED, size=7.8, italic=True
-    )
-    ctx.show_page()
-
-    # =========================================================================
-    # PAGE 3: 02 — OUR SOLUTION
-    # =========================================================================
-    draw_page_chrome(ctx, 3, "02", "Our Solution", "Evidence-first diagnosis for Maven breaking updates")
-
-    draw_card(
-        ctx, M, 120, cw, 108,
-        "Core idea",
-        "BumpTrace is a lightweight, modular Java 21 CLI prototype that diagnoses failing Maven dependency updates in one deterministic pipeline: (1) compare pre-update and breaking Maven dependency trees, (2) inspect changed JAR bytecode via OW2 ASM, (3) reproduce both builds in isolated workspace copies, (4) run controlled single-dependency reversion experiments, and (5) emit structured JSON + standalone HTML reports.",
-        accent=C_TEAL, body_size=9.5, line_h=14.2
-    )
-    draw_card(
-        ctx, M, 240, cw, 124,
-        "Key benefit (verified on real BUMP case 0968864d08)",
-        "On assertj/assertj-guava PR #98 (org.assertj:assertj-core 3.22.0 → 3.23.0), BumpTrace:\n• Reproduced pre-update PASS (8,948 ms, exit 0) vs. breaking ENFORCER_FAILURE (4,331 ms, exit 1).\n• Surfaced the hidden transitive addition: net.bytebuddy:byte-buddy:1.12.10 (compile scope, depth 2).\n• Detected via OW2 ASM why it happened: assertj-core dropped from 2,985 to 737 public classes (2,277 removed symbols, chiefly org.assertj.core.internal.bytebuddy.* from unshading Byte Buddy).\n• Confirmed org.assertj:assertj-core causally via isolated reversion (PASS, 9,988 ms, exit 0).",
-        accent=C_OK_INK, body_size=9.1, line_h=13.7, bg=C_WHITE
-    )
-    draw_card(
-        ctx, M, 376, cw, 92,
-        "What makes it different?",
-        "BumpTrace never guesses causation from static diffs alone. It enforces an evidence gate: CONFIRMED_CAUSE is emitted only when pre-update passes, breaking fails with a non-environment signature, and reverting that single candidate restores a passing build. Environment failures (timeouts, network, JDK mismatches, Docker socket denial) are strictly isolated as ENVIRONMENT_ERROR.",
-        accent=C_AMBER, body_size=9.4, line_h=14.0
-    )
-
-    # Tool comparison table
-    ctx.set_source_rgb(*C_DARK)
-    set_font(ctx, FONT, 11.2, bold=True)
-    ctx.move_to(M, 496)
-    ctx.show_text("How BumpTrace Complements Existing Java/Maven Tools")
-
-    draw_table(
-        ctx, M, 506,
-        [108, 124, 146, cw - 378],
-        ["Tool", "Primary Role", "What It Already Solves", "Gap BumpTrace Addresses"],
-        [
-            ["Dependabot /\nRenovate", "PR updater bot", "Finds newer versions; opens single-line pom.xml bump PRs.", "Reports only CI pass/fail; hides transitive additions & root cause."],
-            ["Maven Enforcer\nPlugin", "Build policy gate", "Blocks banned dependencies, convergence clashes & bad JDKs.", "No tree diff, bytecode diff, or counterfactual verification."],
-            ["japicmp /\nRevapi", "API compatibility\nanalyzer", "Flags binary/source breaks between two JAR versions.", "Static diff cannot prove causality for a specific build failure."],
-            ["OpenRewrite", "AST refactoring\nengine", "Applies migration recipes for known framework upgrades.", "Targets known recipes; not an arbitrary failure-triage tool."],
-            ["BumpTrace\n(prototype)", "Evidence-based\ndiagnostics", "Combines tree diff + ASM diff + isolated build + reversion.", "Separates env errors & proves causation experimentally."],
-        ],
-        row_h=24, font_size=8.1
-    )
-
-    # Callout strip
-    rrect(ctx, M, 738, cw, 54, 8)
-    ctx.set_source_rgb(*C_AMBER_BG)
-    ctx.fill_preserve()
-    ctx.set_source_rgb(*C_GOLD)
-    ctx.set_line_width(1.0)
-    ctx.stroke()
-    draw_wrapped(
-        ctx,
-        "Scope honesty: BumpTrace is a focused prototype demonstrating one reproducible end-to-end case plus 13 unit tests. It complements — rather than replaces — updater bots, Enforcer rules, or OpenRewrite.",
-        M + 14, 759, cw - 28, 13, color=C_AMBER, size=8.9, bold=True
-    )
-    ctx.show_page()
-
-    # =========================================================================
-    # PAGE 4: 03 — HOW IT WORKS
-    # =========================================================================
-    draw_page_chrome(ctx, 4, "03", "How It Works", "From failing PR to verified root-cause evidence")
-
-    end_y = draw_image_fit(ctx, IMG_WORKFLOW, M, 114, cw, 226, border=True)
-    ctx.set_source_rgb(*C_MUTED)
-    set_font(ctx, FONT, 8.0, italic=True)
-    ctx.move_to(M + 12, end_y + 13)
-    ctx.show_text("Figure 1: BumpTrace 6-stage diagnostic workflow with evidence-gated verdict classification (zero unverified blame).")
-
-    draw_card(
-        ctx, M, 366, cw, 92,
-        "Step 1 — User starts & environment probe",
-        "The user supplies --pre and --breaking Maven project directories (plus optional --goals, --java-home, or --use-docker). `bumptrace doctor` probes Java 21.0.13.1, Maven 3.9.12, and Docker daemon access. On this host, `unix:///var/run/docker.sock` returned permission denied, so BumpTrace transparently records LOCAL_ISOLATED_TEMP_COPY.",
-        accent=C_TEAL, body_size=9.1, line_h=13.5
-    )
-    draw_card(
-        ctx, M, 470, cw, 110,
-        "Step 2 — Resolve trees, inspect bytecode & run counterfactuals",
-        "AnalysisPipeline executes maven-dependency-plugin:3.8.1:tree on both snapshots (preserving parent POMs, BOM imports, and mediation rules), computes direct vs. transitive diffs with full provenance paths, resolves changed JARs via Eclipse Aether 1.9.27, scans removed public/protected APIs via OW2 ASM 9.11.1, reproduces both builds in clean temp copies, and patches pom.xml copies one dependency at a time via PomPatcher.",
-        accent=C_AMBER, body_size=9.1, line_h=13.5
-    )
-    draw_card(
-        ctx, M, 592, cw, 92,
-        "Step 3 — User gets structured, auditable report",
-        "JsonReportWriter exports schema v1.0 machine-readable output (report.json) for CI archiving; HtmlReportWriter produces a self-contained dashboard (report.html) with KPI cards, HTML-escaped Maven log excerpts, dependency paths, ASM symbol tables, counterfactual verdict badges, environment metadata, and explicit limitations.",
-        accent=C_DARK, body_size=9.1, line_h=13.5
-    )
-
-    # Actual CLI invocation box
-    rrect(ctx, M, 700, cw, 94, 7)
-    ctx.set_source_rgb(*C_TERM)
-    ctx.fill()
-    ctx.set_source_rgb(*C_GOLD)
-    set_font(ctx, FONT, 7.6, bold=True)
-    ctx.move_to(M + 12, 717)
-    ctx.show_text("REAL EXECUTION OUTPUT  •  assertj/assertj-guava (0968864d08)  •  ANALYZE_RC=0")
-    cli_lines = [
-        "$ java -jar target/bumptrace-0.1.0-SNAPSHOT.jar analyze --case-id 0968864d08... --goals test-compile",
-        "Verdict   : CONFIRMED_CAUSE — Controlled reversion confirmed responsibility: org.assertj:assertj-core.",
-        "Pre Build : PASS (NONE)  |  Brk Build : REPRODUCED_FAILURE (ENFORCER_FAILURE)",
-        "Changes   : 1 (1 direct, 0 transitive)  |  Added: 1 transitive (net.bytebuddy:byte-buddy:1.12.10)",
-    ]
-    ly = 735
-    for ln in cli_lines:
-        ctx.set_source_rgb(*C_TERM_TXT)
-        set_font(ctx, MONO, 7.1)
-        ctx.move_to(M + 12, ly)
-        ctx.show_text(ln)
-        ly += 13.5
-    ctx.show_page()
-
-    # =========================================================================
-    # PAGE 5: 04 — KEY FEATURES (+ REAL FIREFOX SCREENSHOTS!)
-    # =========================================================================
-    draw_page_chrome(ctx, 5, "04", "Key Features", "Demonstrated end-to-end on BUMP case 0968864d08")
-
-    # Compact 2x2 feature grid
-    fw = (cw - 12) / 2
-    fh = 90
-    draw_card(ctx, M, 114, fw, fh, "Direct & Transitive Tree Diff",
-              "Distinguishes direct bumps from hidden transitive additions with full provenance paths (e.g., assertj-guava → assertj-core → byte-buddy).",
-              accent=C_TEAL, body_size=8.4, line_h=12.0)
-    draw_card(ctx, M + fw + 12, 114, fw, fh, "OW2 ASM Bytecode API Diff",
-              "Inspects public/protected JAR surfaces via ClassReader; caught Byte Buddy unshading (2,985 → 737 classes; 2,277 removed symbols).",
-              accent=C_AMBER, body_size=8.4, line_h=12.0)
-    draw_card(ctx, M, 214, fw, fh, "Honest Failure Classification",
-              "Separates BUMP's 5 failure types from ENVIRONMENT_ERROR (network, timeout, JDK, Docker). Verified with --use-docker (exit 2).",
-              accent=C_DARK, body_size=8.4, line_h=12.0)
-    draw_card(ctx, M + fw + 12, 214, fw, fh, "Counterfactual Reversion",
-              "DOM-safe PomPatcher modifies temp copies only. Assigns CONFIRMED_CAUSE only when reverting 1 dependency restores exit 0.",
-              accent=C_OK_INK, body_size=8.4, line_h=12.0)
-
-    # Real Firefox Screenshots with clean caption spacing
-    y1 = draw_image_fit(ctx, IMG_TOP, M, 314, cw, 208, border=True)
-    ctx.set_source_rgb(*C_MUTED)
-    set_font(ctx, FONT, 7.6, italic=True)
-    ctx.move_to(M, y1 + 11)
-    ctx.show_text("Figure 2: Real Firefox screenshot — BumpTrace HTML report header, KPI cards (2,277 ASM removals), and reproduced ENFORCER_FAILURE.")
-
-    y2 = draw_image_fit(ctx, IMG_MID, M, 548, cw, 212, border=True)
-    ctx.set_source_rgb(*C_MUTED)
-    set_font(ctx, FONT, 7.6, italic=True)
-    ctx.move_to(M, y2 + 11)
-    ctx.show_text("Figure 3: Real Firefox screenshot — Hidden transitive net.bytebuddy:byte-buddy:1.12.10 path and CONFIRMED_CAUSE reversion (9,988 ms).")
-    ctx.show_page()
-
-    # =========================================================================
-    # PAGE 6: 05 — SYSTEM ARCHITECTURE
-    # =========================================================================
-    draw_page_chrome(ctx, 6, "05", "System Architecture", "Modular Java 21 architecture with honest isolation")
-
-    ay = draw_image_fit(ctx, IMG_ARCH, M, 114, cw, 298, border=True)
-    ctx.set_source_rgb(*C_MUTED)
-    set_font(ctx, FONT, 8.0, italic=True)
-    ctx.move_to(M + 10, ay + 12)
-    ctx.show_text("Figure 4: BumpTrace modular architecture — inputs, AnalysisPipeline, resolver/ASM/runner modules, reports, and host boundaries.")
-
-    y = 442
-    draw_card(ctx, M, y, cw, 78, "Report UI & CLI (dev.bumptrace)",
-              "Picocli 4.7.7 exposes four focused commands: doctor, diff, bytecode-diff, and analyze. HtmlReportWriter emits a zero-dependency, HTML-escaped report matching OpenVerse colors so no frontend server or bundler is required.",
-              accent=C_TEAL, body_size=8.9, line_h=13.0)
-    y += 88
-    draw_card(ctx, M, y, cw, 88, "Core Java Engine (resolver, bytecode, runner, experiment)",
-              "MavenTreeResolver combines maven-dependency-plugin:3.8.1:tree (for effective POM/BOM accuracy) with Eclipse Aether 1.9.27 (for JAR resolution). BytecodeApiDiffer uses OW2 ASM 9.11.1. FailureClassifier separates real failures from environment errors. PomPatcher and CounterfactualInvestigator isolate changes inside temporary workspace copies only.",
-              accent=C_DARK, body_size=8.9, line_h=13.0)
-    y += 98
-    draw_card(ctx, M, y, cw, 70, "Storage & Diagnostic Artifacts (no database required)",
-              "Immutable Java 21 records serialize directly to pretty-printed JSON (Jackson 2.23.1, schema v1.0) and standalone HTML. Eliminating external databases keeps the prototype portable, deterministic, and easy to attach to CI builds.",
-              accent=C_TEAL, body_size=8.9, line_h=13.0)
-    y += 80
-    draw_card(ctx, M, y, cw, 82, "External Services & Honest Isolation Boundaries",
-              "Uses Maven Central + ~/.m2 cache, OpenJDK 21 / Maven 3.9.12 subprocesses, and BUMP benchmark JSON metadata from GitHub. DockerBuildRunner is implemented and probed via `docker info`; on this host `unix:///var/run/docker.sock` returned permission denied, so BumpTrace honestly falls back to LOCAL_ISOLATED_TEMP_COPY.",
-              accent=C_AMBER, body_size=8.9, line_h=13.0)
-    ctx.show_page()
-
-    # =========================================================================
-    # PAGE 7: 06 — TECH STACK
-    # =========================================================================
-    draw_page_chrome(ctx, 7, "06", "Tech Stack", "Verified versions from pom.xml & local execution environment")
-
-    ts_end = draw_table(
-        ctx, M, 114,
-        [98, 166, cw - 264],
-        ["Layer", "Technology & Version", "Why Chosen"],
-        [
-            ["Language & JDK", "Java 21 (OpenJDK 21.0.13.1)", "Records, pattern matching, strong Maven ecosystem support; target cases built with explicit JAVA_HOME."],
-            ["Build System", "Apache Maven 3.9.12", "Matches the BUMP benchmark ecosystem and executes native lifecycle phases and Enforcer plugins."],
-            ["Dependency Graph", "Eclipse Maven Resolver 1.9.27\n+ dependency-plugin 3.8.1", "Aether resolves artifact JARs directly; dependency:tree handles parent POMs, BOM imports & profiles."],
-            ["Bytecode Analysis", "OW2 ASM 9.11.1", "Fast, zero-bloat bytecode scanner for public/protected classes, constructors, methods & fields."],
-            ["CLI Interface", "Picocli 4.7.7", "Clean subcommands (doctor, diff, bytecode-diff, analyze) with typed flags and built-in help."],
-            ["Report Output", "Jackson 2.23.1 + HTML5/CSS3", "Deterministic JSON schema v1.0 for automation plus portable HTML report with escaped logs."],
-            ["Testing", "JUnit Jupiter 5.12.2 + Surefire 3.5.3", "Automated unit tests including synthetic ASM-generated JAR diffs and mock counterfactuals."],
-            ["Isolation", "Temp-copy runner + Docker 29.10.2", "Honest Docker probe; gracefully falls back to copied temp dirs when daemon socket is denied."],
-            ["Packaging", "maven-shade-plugin 3.6.0", "Builds single executable JAR: target/bumptrace-0.1.0-SNAPSHOT.jar."],
-        ],
-        row_h=18, font_size=7.7
-    )
-
-    # Verified test suite summary box (positioned dynamically below top table — zero overlap!)
-    test_hdr_y = ts_end + 26
-    ctx.set_source_rgb(*C_DARK)
-    set_font(ctx, FONT, 10.8, bold=True)
-    ctx.move_to(M, test_hdr_y)
-    ctx.show_text("Verified Automated Test Suite Results (Surefire 3.5.3  •  Actual Execution)")
-
-    tr_end = draw_table(
-        ctx, M, test_hdr_y + 10,
-        [192, 46, 52, 48, cw - 338],
-        ["Test Class", "Tests", "Failures", "Errors", "What It Proves"],
-        [
-            ["BytecodeApiDifferTest", "2", "0", "0", "ASM detects removed ctor & method in generated JARs; handles missing JAR."],
-            ["CounterfactualInvestigatorTest", "2", "0", "0", "CONFIRMED_CAUSE only when revert passes; skips when baseline fails."],
-            ["DependencyDifferTest", "2", "0", "0", "Direct vs. transitive diff, added/removed deps & [INFO] tree parser."],
-            ["FailureClassifierTest", "4", "0", "0", "Pass, javac error, Enforcer BannedDependencies, network/timeout errors."],
-            ["PomPatcherTest", "2", "0", "0", "Direct version pin & transitive <dependencyManagement> override."],
-            ["ReportWritersTest", "1", "0", "0", "JSON serialization + safe HTML escaping of log output (<script>)."],
-            ["TOTAL (BUILD SUCCESS)", "13", "0", "0", "0 skipped  •  Verified via `mvn -B -ntp test package`"],
-        ],
-        row_h=17, font_size=7.6, header_bg=C_TEAL
-    )
-
-    # Data sources note positioned dynamically below test table
-    note_y = tr_end + 18
-    rrect(ctx, M, note_y, cw, 64, 8)
-    ctx.set_source_rgb(*C_SOFT)
-    ctx.fill_preserve()
-    ctx.set_source_rgb(*C_SAGE)
-    ctx.stroke()
-    draw_wrapped(
-        ctx,
-        "AI / APIs in runtime: None — BumpTrace itself is 100% deterministic and makes zero LLM API calls.\nExternal sources: Maven Central (repo1.maven.org), GitHub BUMP metadata (chains-project/bump), arXiv:2401.09906, Zenodo 10041883.\nDeployment status: Local executable shaded JAR prototype only — not deployed as a hosted service.",
-        M + 14, note_y + 18, cw - 28, 13.5, color=C_INK, size=8.1
-    )
-    ctx.show_page()
-
-    # =========================================================================
-    # PAGE 8: 07 — IMPACT & FUTURE SCOPE (+ HONEST LIMITATIONS & AI DISCLOSURE)
-    # =========================================================================
-    draw_page_chrome(ctx, 8, "07", "Impact & Future Scope", "Target users, honest limitations & AI usage disclosure")
-
-    draw_card(ctx, M, 118, cw, 92, "Target users",
-              "Java/Maven engineering teams triaging Dependabot or Renovate PRs, library maintainers auditing shading/packaging changes (like Byte Buddy unshading), and software-engineering researchers reproducing BUMP benchmark failures systematically.",
-              accent=C_TEAL, body_size=9.2, line_h=13.6)
-
-    draw_card(ctx, M, 222, cw, 110, "Practical impact & verified evidence",
-              "• Reduces guesswork by surfacing hidden transitive dependency additions and provenance paths automatically.\n• Prevents wasted debugging on infrastructure errors (verified: --use-docker exited cleanly with ENVIRONMENT_ERROR, RC=2).\n• Demonstrated end-to-end on real BUMP case 0968864d08: pre PASS (8,948 ms), breaking ENFORCER_FAILURE (4,331 ms), reversion PASS (9,988 ms), ASM caught 2,277 removed symbols from unshading Byte Buddy.",
-              accent=C_OK_INK, body_size=9.0, line_h=13.5)
-
-    draw_card(ctx, M, 344, cw, 126, "Known limitations (documented honestly)",
-              "• Docker daemon access: socket unix:///var/run/docker.sock returned permission denied on this host; isolated temp-copy Maven runner was used instead (sharing ~/.m2/repository).\n• Single-dependency counterfactuals: reverts one dependency at a time and may return NO_EFFECT / SIGNATURE_CHANGED on coupled multi-library upgrades.\n• Static bytecode scope: OW2 ASM detects removed public/protected classes, constructors, methods, and fields; behavioral/runtime regressions require test execution.\n• Single benchmark case validated live: full evaluation across all 571 BUMP cases is future work.",
-              accent=C_AMBER, body_size=8.8, line_h=13.1)
-
-    draw_card(ctx, M, 480, cw, 132, "Future improvements",
-              "1. Multi-category BUMP evaluation: run BumpTrace across compilation, test, lockfile, and resolution cases (e.g., simplelocalize-cli snakeyaml 1.24 → 2.0, s4u/sign-maven-plugin slf4j-api 1.7.36 → 2.0.2).\n2. Rootless container isolation: Podman or rootless Docker with pinned JDK 11/17/21 images and clean per-run Maven caches.\n3. Delta debugging: isolate coupled multi-dependency upgrades when single-change reversions return NO_EFFECT.\n4. CI & PR integration: GitHub Action posting concise BumpTrace evidence comments directly on failing Dependabot/Renovate PRs.",
-              accent=C_DARK, body_size=8.8, line_h=13.0)
-
-    # Concise, honest AI usage disclosure box
-    rrect(ctx, M, 628, cw, 114, 8)
-    ctx.set_source_rgb(*C_AMBER_BG)
-    ctx.fill_preserve()
-    ctx.set_source_rgb(*C_GOLD)
-    ctx.set_line_width(1.2)
-    ctx.stroke()
-
-    ctx.set_source_rgb(*C_AMBER)
-    set_font(ctx, FONT, 10.5, bold=True)
-    ctx.move_to(M + 16, 650)
-    ctx.show_text("AI Usage Disclosure")
-    draw_wrapped(
-        ctx,
-        "Google Antigravity (Gemini) was used to assist with literature/benchmark lookup, Java prototype and JUnit 5 test scaffolding, SVG diagram drafting, and DOCX/PDF formatting. Every Maven build, unit test (13/13), BUMP benchmark reproduction (assertj/assertj-guava 0968864d08), Docker unavailability check, JSON/HTML diagnostic report, and Firefox screenshot cited in this report was executed locally and verified directly from tool output. No test counts, logs, screenshots, benchmarks, team names, or deployment claims were fabricated. BumpTrace itself contains no runtime AI/LLM components.",
-        M + 16, 669, cw - 32, 13.0, color=C_INK, size=8.6
-    )
-
-    draw_wrapped(
-        ctx,
-        "PDF note: LibreOffice (soffice) is not installed on this host. BumpTrace-OpenVerse-R2-Report.docx is provided natively as an editable copy of the organizer's template; this matching 10-page PDF was rendered directly with PyCairo preserving the exact OpenVerse palette, emblem, content, diagrams, and screenshots.",
-        M, 762, cw, 11.5, color=C_MUTED, size=7.8, italic=True
-    )
-    ctx.show_page()
-
-    # =========================================================================
-    # PAGE 9: 08 — TEAM & ROLES (HONEST PLACEHOLDERS ONLY!)
-    # =========================================================================
-    draw_page_chrome(ctx, 9, "08", "Team & Roles", "Placeholders only — update before final submission")
-
-    roles = [
-        ("Team Leader — [Name TBD]",
-         "Role & Contribution: [To be filled in by team before submission — e.g., architecture, Maven Resolver / ASM integration, or report ownership.]\nGitHub / Contact: [TBD]"),
-        ("Member 2 — [Name TBD]",
-         "Role & Contribution: [To be filled in by team — remove this card if your team has fewer than 4 members.]\nGitHub / Contact: [TBD]"),
-        ("Member 3 — [Name TBD]",
-         "Role & Contribution: [To be filled in by team — remove this card if your team has fewer than 4 members.]\nGitHub / Contact: [TBD]"),
-        ("Member 4 — [Name TBD]",
-         "Role & Contribution: [To be filled in by team — remove this card if your team has fewer than 4 members.]\nGitHub / Contact: [TBD]"),
-    ]
-    ry = 128
-    for heading, body in roles:
-        draw_card(ctx, M, ry, cw, 108, heading, body, accent=C_TEAL, body_size=9.5, line_h=14.5)
-        ry += 126
-
-    # Integrity checklist card
-    rrect(ctx, M, 644, cw, 136, 8)
-    ctx.set_source_rgb(*C_SOFT)
-    ctx.fill_preserve()
-    ctx.set_source_rgb(*C_SAGE)
-    ctx.stroke()
-    ctx.set_source_rgb(*C_DARK)
-    set_font(ctx, FONT, 10.6, bold=True)
-    ctx.move_to(M + 16, 667)
-    ctx.show_text("Submission Checklist (Before Uploading to OpenVerse)")
-    draw_wrapped(
-        ctx,
-        "☐  Replace [Your Team Name — TBD], [Team Leader Name — TBD], and [Your College Name — TBD] on Cover, Team & Roles, and Thank You.\n☐  Add verified member names and actual contributions; remove unused member cards.\n☐  Re-open BumpTrace-OpenVerse-R2-Report.docx in Word/LibreOffice if desired and re-export PDF after filling team details.\n☐  Verify repository link, README.md, examples/assertj-guava-0968864d08/, and demo artifacts are included in your submission.",
-        M + 16, 688, cw - 32, 15.5, color=C_BODY, size=8.8
-    )
-    ctx.show_page()
-
-    # =========================================================================
-    # PAGE 10: THANK YOU
-    # =========================================================================
-    ctx.set_source_rgb(*C_DARK)
-    ctx.rectangle(0, 0, W, H)
-    ctx.fill()
-
-    ctx.set_source_rgb(*C_GOLD)
-    ctx.rectangle(0, 0, W, 10)
-    ctx.fill()
-
-    ctx.set_source_rgba(15 / 255, 118 / 255, 110 / 255, 0.25)
-    ctx.arc(W / 2, H / 2 - 40, 220, 0, 2 * math.pi)
-    ctx.fill()
-
-    if EMBLEM.exists():
-        draw_image_fit(ctx, EMBLEM, W / 2 - 46, 175, 92, 76, border=False)
-
-    tag = "OPENVERSE '26   •   ROUND 2"
-    ctx.set_source_rgb(*C_GOLD)
-    set_font(ctx, FONT, 11, bold=True)
-    tw = ctx.text_extents(tag).width
-    ctx.move_to((W - tw) / 2, 294)
-    ctx.show_text(tag)
-
-    ty_txt = "Thank You"
-    ctx.set_source_rgb(*C_WHITE)
-    set_font(ctx, FONT, 50, bold=True)
-    tyw = ctx.text_extents(ty_txt).width
-    ctx.move_to((W - tyw) / 2, 362)
-    ctx.show_text(ty_txt)
-
-    sub_txt = "Thank you to the judges and organizers for this opportunity."
-    ctx.set_source_rgb(*C_SAGE)
-    set_font(ctx, FONT, 14)
-    sw2 = ctx.text_extents(sub_txt).width
-    ctx.move_to((W - sw2) / 2, 405)
-    ctx.show_text(sub_txt)
-
-    ctx.set_source_rgb(*C_GOLD)
-    ctx.rectangle(W / 2 - 55, 434, 110, 3.5)
-    ctx.fill()
-
-    proj = "BumpTrace  v0.1.0-SNAPSHOT"
-    ctx.set_source_rgb(*C_WHITE)
-    set_font(ctx, FONT, 17, bold=True)
-    pw = ctx.text_extents(proj).width
-    ctx.move_to((W - pw) / 2, 488)
-    ctx.show_text(proj)
-
-    team_line = "[Your Team Name — TBD]"
-    ctx.set_source_rgb(*C_GOLD)
-    set_font(ctx, FONT, 13, bold=True)
-    tlw = ctx.text_extents(team_line).width
-    ctx.move_to((W - tlw) / 2, 520)
-    ctx.show_text(team_line)
-
-    ldr = "[Team Leader Name — TBD]  •  [Your College Name — TBD]"
-    ctx.set_source_rgb(*C_SAGE_DARK)
-    set_font(ctx, FONT, 11.5)
-    lw = ctx.text_extents(ldr).width
-    ctx.move_to((W - lw) / 2, 545)
-    ctx.show_text(ldr)
-
-    # References footer block
-    rrect(ctx, M + 24, 650, cw - 48, 108, 8)
-    ctx.set_source_rgba(1, 1, 1, 0.06)
-    ctx.fill_preserve()
-    ctx.set_source_rgba(199 / 255, 221 / 255, 216 / 255, 0.25)
-    ctx.stroke()
-
-    ctx.set_source_rgb(*C_GOLD)
-    set_font(ctx, FONT, 8.8, bold=True)
-    ctx.move_to(M + 40, 672)
-    ctx.show_text("PRIMARY REFERENCES")
-    refs = (
-        "•  BUMP Benchmark Paper: Reyes et al., SANER 2024 — https://arxiv.org/abs/2401.09906\n"
-        "•  BUMP GitHub Repository: https://github.com/chains-project/bump/\n"
-        "•  BUMP Zenodo Archive: https://zenodo.org/records/10041883\n"
-        "•  Validated Case: https://github.com/assertj/assertj-guava/pull/98 (commit 0968864d08)"
-    )
-    draw_wrapped(ctx, refs, M + 40, 690, cw - 80, 14.5, color=C_SAGE, size=8.4)
-
-    ctx.show_page()
-    surface.finish()
+        ctx.show_page()
+        surface.finish()
     print(f"Wrote {OUT_PDF} ({OUT_PDF.stat().st_size} bytes)")
 
 

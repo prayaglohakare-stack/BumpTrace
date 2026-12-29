@@ -2,12 +2,14 @@ package dev.bumptrace;
 
 import dev.bumptrace.experiment.CounterfactualInvestigator;
 import dev.bumptrace.experiment.PomPatcher;
+import dev.bumptrace.model.ArtifactCoord;
 import dev.bumptrace.model.BuildOutcome;
 import dev.bumptrace.model.BuildOutcome.FailureCategory;
 import dev.bumptrace.model.BuildOutcome.Status;
 import dev.bumptrace.model.DependencyDiff;
 import dev.bumptrace.model.DependencyDiff.ChangeKind;
 import dev.bumptrace.model.DependencyDiff.DependencyChange;
+import dev.bumptrace.model.DependencyNode;
 import dev.bumptrace.model.ExperimentResult;
 import dev.bumptrace.model.ExperimentResult.Verdict;
 import dev.bumptrace.runner.BuildRunner;
@@ -27,7 +29,7 @@ class CounterfactualInvestigatorTest {
     Path tempDir;
 
     @Test
-    void confirmsCauseOnlyWhenRevertingCandidateRestoresPass() throws IOException {
+    void confirmsCauseOnlyWhenTreeVerifiedAndReversionRestoresPass() throws IOException {
         Path project = createMinimalPomProject(tempDir.resolve("proj"));
         BuildRunner fakeRunner = new BuildRunner() {
             @Override
@@ -51,6 +53,13 @@ class CounterfactualInvestigatorTest {
             }
         };
 
+        CounterfactualInvestigator.TreeVerifier verifier = dir -> {
+            String pom = Files.readString(dir.resolve("pom.xml"));
+            String snakeVer = pom.contains("<version>1.24</version>") ? "1.24" : "2.0";
+            String otherVer = pom.contains("<version>1.0</version>") && pom.contains("other") ? "1.0" : "1.1";
+            return treeWith(snakeVer, otherVer);
+        };
+
         var pre = new BuildOutcome("pre", Status.PASS, FailureCategory.NONE, 0, 10, "", "FAKE", "21", List.of(), "", "");
         var brk = new BuildOutcome("brk", Status.REPRODUCED_FAILURE, FailureCategory.COMPILATION_FAILURE, 1, 10, "", "FAKE", "21", List.of("sig1"), "", "");
         var diff = new DependencyDiff("test", 2, 2, List.of(
@@ -62,12 +71,107 @@ class CounterfactualInvestigatorTest {
                         List.of("app", "com.example:other"), List.of("app", "com.example:other"), ChangeKind.VERSION_CHANGED)
         ), List.of(), List.of());
 
-        List<ExperimentResult> results = new CounterfactualInvestigator(fakeRunner, new PomPatcher(), 5)
+        List<ExperimentResult> results = new CounterfactualInvestigator(fakeRunner, new PomPatcher(), 5, verifier)
                 .investigate(project, pre, brk, diff, List.of("test-compile"));
 
         assertEquals(2, results.size());
         assertEquals(Verdict.CONFIRMED_CAUSE, results.get(0).verdict());
+        assertTrue(results.get(0).patchVerified());
+        assertEquals(List.of("test-compile"), results.get(0).goalsExecuted());
         assertEquals(Verdict.NO_EFFECT, results.get(1).verdict());
+    }
+
+    @Test
+    void reportsPatchNotEffectiveWhenResolvedTreeStaysAtBreakingVersion() throws IOException {
+        Path project = createMinimalPomProject(tempDir.resolve("proj_bom"));
+        BuildRunner shouldNotRun = new BuildRunner() {
+            @Override
+            public BuildOutcome runBuild(String label, Path dir, List<String> goals) {
+                throw new AssertionError("Should not run build when patched tree stays on breaking version!");
+            }
+
+            @Override
+            public String isolationMode() {
+                return "FAKE";
+            }
+        };
+        CounterfactualInvestigator.TreeVerifier bomOverridesBack = dir -> treeWith("2.0", "1.1");
+
+        var pre = new BuildOutcome("pre", Status.PASS, FailureCategory.NONE, 0, 10, "", "FAKE", "21", List.of(), "", "");
+        var brk = new BuildOutcome("brk", Status.REPRODUCED_FAILURE, FailureCategory.COMPILATION_FAILURE, 1, 10, "", "FAKE", "21", List.of("sig1"), "", "");
+        var diff = new DependencyDiff("test", 1, 1, List.of(
+                new DependencyChange("org.yaml:snakeyaml", "org.yaml", "snakeyaml", "",
+                        "1.24", "2.0", "compile", "compile", true, 1, 1, List.of(), List.of(), ChangeKind.VERSION_CHANGED)
+        ), List.of(), List.of());
+
+        var results = new CounterfactualInvestigator(shouldNotRun, new PomPatcher(), 5, bomOverridesBack)
+                .investigate(project, pre, brk, diff, List.of("validate"));
+
+        assertEquals(1, results.size());
+        assertFalse(results.get(0).patchVerified());
+        assertEquals(Verdict.PATCH_NOT_EFFECTIVE, results.get(0).verdict());
+    }
+
+    @Test
+    void downgradesPassToInconclusiveWhenTreeVerificationIsUnavailable() throws IOException {
+        Path project = createMinimalPomProject(tempDir.resolve("proj_unverified"));
+        BuildRunner passRunner = new BuildRunner() {
+            @Override
+            public BuildOutcome runBuild(String label, Path dir, List<String> goals) {
+                return new BuildOutcome(label, Status.PASS, FailureCategory.NONE, 0, 25, "mvn validate", "FAKE", "21", List.of(), "ok", "ok");
+            }
+
+            @Override
+            public String isolationMode() {
+                return "FAKE";
+            }
+        };
+
+        var pre = new BuildOutcome("pre", Status.PASS, FailureCategory.NONE, 0, 10, "", "FAKE", "21", List.of(), "", "");
+        var brk = new BuildOutcome("brk", Status.REPRODUCED_FAILURE, FailureCategory.COMPILATION_FAILURE, 1, 10, "", "FAKE", "21", List.of("sig1"), "", "");
+        var diff = new DependencyDiff("test", 1, 1, List.of(
+                new DependencyChange("org.yaml:snakeyaml", "org.yaml", "snakeyaml", "",
+                        "1.24", "2.0", "compile", "compile", true, 1, 1, List.of(), List.of(), ChangeKind.VERSION_CHANGED)
+        ), List.of(), List.of());
+
+        // Null treeVerifier -> cannot verify intervention took effect -> must NOT claim CONFIRMED_CAUSE
+        var results = new CounterfactualInvestigator(passRunner, new PomPatcher(), 5, null)
+                .investigate(project, pre, brk, diff, List.of("validate"));
+
+        assertEquals(1, results.size());
+        assertFalse(results.get(0).patchVerified());
+        assertEquals(Verdict.INCONCLUSIVE, results.get(0).verdict());
+    }
+
+    @Test
+    void normalizesTempWorkspacePathsWhenComparingSignatures() throws IOException {
+        Path project = createMinimalPomProject(tempDir.resolve("proj_norm"));
+        BuildRunner sameErrDifferentTempPath = new BuildRunner() {
+            @Override
+            public BuildOutcome runBuild(String label, Path dir, List<String> goals) {
+                return new BuildOutcome(label, Status.REPRODUCED_FAILURE, FailureCategory.COMPILATION_FAILURE,
+                        1, 25, "mvn test-compile", "FAKE", "21",
+                        List.of("/tmp/bumptrace-exp-other-99999/src/App.java:[10,4] cannot find symbol"), "fail", "fail");
+            }
+
+            @Override
+            public String isolationMode() {
+                return "FAKE";
+            }
+        };
+
+        var pre = new BuildOutcome("pre", Status.PASS, FailureCategory.NONE, 0, 10, "", "FAKE", "21", List.of(), "", "");
+        var brk = new BuildOutcome("brk", Status.REPRODUCED_FAILURE, FailureCategory.COMPILATION_FAILURE, 1, 10, "", "FAKE", "21",
+                List.of("/tmp/bumptrace-exp-breaking-12345/src/App.java:[10,4] cannot find symbol"), "", "");
+        var diff = new DependencyDiff("test", 1, 1, List.of(
+                new DependencyChange("com.example:other", "com.example", "other", "",
+                        "1.0", "1.1", "compile", "compile", true, 1, 1, List.of(), List.of(), ChangeKind.VERSION_CHANGED)
+        ), List.of(), List.of());
+
+        var results = new CounterfactualInvestigator(sameErrDifferentTempPath, new PomPatcher(), 5, d -> treeWith("2.0", "1.0"))
+                .investigate(project, pre, brk, diff, List.of("test-compile"));
+
+        assertEquals(Verdict.NO_EFFECT, results.get(0).verdict());
     }
 
     @Test
@@ -94,6 +198,17 @@ class CounterfactualInvestigatorTest {
         var results = new CounterfactualInvestigator(shouldNotRun, new PomPatcher(), 5)
                 .investigate(project, envErr, brk, diff, List.of("test-compile"));
         assertTrue(results.isEmpty());
+    }
+
+    private DependencyNode treeWith(String snakeVer, String otherVer) {
+        var rootCoord = new ArtifactCoord("io.demo", "app", "1.0", "compile", "jar", "");
+        var snake = new DependencyNode(
+                new ArtifactCoord("org.yaml", "snakeyaml", snakeVer, "compile", "jar", ""),
+                1, List.of("io.demo:app", "org.yaml:snakeyaml"), List.of());
+        var other = new DependencyNode(
+                new ArtifactCoord("com.example", "other", otherVer, "compile", "jar", ""),
+                1, List.of("io.demo:app", "com.example:other"), List.of());
+        return new DependencyNode(rootCoord, 0, List.of("io.demo:app"), List.of(snake, other));
     }
 
     private Path createMinimalPomProject(Path dir) throws IOException {

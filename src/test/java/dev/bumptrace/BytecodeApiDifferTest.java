@@ -1,6 +1,7 @@
 package dev.bumptrace;
 
 import dev.bumptrace.bytecode.BytecodeApiDiffer;
+import dev.bumptrace.bytecode.BytecodeApiDiffer.CompanionJar;
 import dev.bumptrace.model.BytecodeDiffResult;
 import dev.bumptrace.model.BytecodeDiffResult.ChangeType;
 import org.junit.jupiter.api.Test;
@@ -13,6 +14,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.jar.JarEntry;
 import java.util.jar.JarOutputStream;
 
@@ -32,7 +34,8 @@ class BytecodeApiDifferTest {
         assertEquals("ANALYZED", res.status());
         assertEquals(1, res.prePublicClasses());
         assertEquals(1, res.postPublicClasses());
-        assertEquals(2, res.changes().size());
+        assertEquals(2, res.totalChangesCount());
+        assertEquals(0, res.totalRelocatedClasses());
 
         assertTrue(res.changes().stream().anyMatch(c ->
                 c.type() == ChangeType.REMOVED_CONSTRUCTOR && c.signatureDisplay().contains("SampleParser()")));
@@ -41,37 +44,94 @@ class BytecodeApiDifferTest {
     }
 
     @Test
+    void distinguishesRelocatedUnshadedClassesFromGenuineApiRemovals() throws IOException {
+        // preJar: PublicApi (with legacy() method) + shaded internal/bytebuddy/Engine + genuinely removed Unrelated.class
+        Path preJar = tempDir.resolve("core-1.0.jar");
+        writeJar(preJar, List.of(
+                classBytes("com/example/PublicApi", List.of("kept", "legacy")),
+                classBytes("com/example/internal/bytebuddy/Engine", List.of("run")),
+                classBytes("com/example/Unrelated", List.of("gone"))
+        ));
+
+        // postJar: PublicApi (legacy() removed), internal/bytebuddy/Engine unshaded out, Unrelated.class genuinely removed
+        Path postJar = tempDir.resolve("core-2.0.jar");
+        writeJar(postJar, List.of(
+                classBytes("com/example/PublicApi", List.of("kept"))
+        ));
+
+        // companionJar: net/bytebuddy/Engine (the unshaded relocated target) + unrelated org/other/Helper
+        Path bbJar = tempDir.resolve("byte-buddy-1.0.jar");
+        writeJar(bbJar, List.of(
+                classBytes("net/bytebuddy/Engine", List.of("run")),
+                classBytes("org/other/Unrelated", List.of("different"))
+        ));
+
+        BytecodeDiffResult res = new BytecodeApiDiffer().diffJars(
+                "com.example:core", "1.0", "2.0", preJar, postJar,
+                List.of(new CompanionJar("net.bytebuddy:byte-buddy", "1.0", bbJar))
+        );
+
+        // Relocated Engine MUST be reported separately in relocatedClasses.
+        assertEquals(1, res.totalRelocatedClasses());
+        var rel = res.relocatedClasses().get(0);
+        assertEquals("com.example.internal.bytebuddy.Engine", rel.originalClass());
+        assertEquals("net.bytebuddy.Engine", rel.relocatedClass());
+        assertEquals("net.bytebuddy:byte-buddy", rel.targetArtifactGa());
+        assertTrue(rel.exactMemberMatch());
+
+        // Genuine removals MUST NOT be suppressed!
+        // 1) PublicApi.legacy() removed method
+        // 2) com.example.Unrelated removed class (must NOT falsely match org.other.Unrelated by simple name)
+        assertEquals(2, res.totalChangesCount());
+        assertTrue(res.changes().stream().anyMatch(c ->
+                c.type() == ChangeType.REMOVED_METHOD && c.signatureDisplay().contains("legacy(")));
+        assertTrue(res.changes().stream().anyMatch(c ->
+                c.type() == ChangeType.REMOVED_CLASS && c.ownerClass().equals("com.example.Unrelated")));
+    }
+
+    @Test
     void handlesMissingJarHonestly() {
         BytecodeDiffResult res = new BytecodeApiDiffer().diffJars("com.example:missing", "1.0", "2.0", null, null);
         assertEquals("UNAVAILABLE", res.status());
         assertTrue(res.changes().isEmpty());
+        assertEquals(0, res.totalRelocatedClasses());
     }
 
     private Path buildSampleJar(Path jarPath, boolean includeLegacyApi) throws IOException {
         ClassWriter cw = new ClassWriter(0);
         cw.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "com/example/SampleParser", null, "java/lang/Object", null);
-
-        // Kept constructor: SampleParser(String)
         emitEmptyCtor(cw, "(Ljava/lang/String;)V");
-
         if (includeLegacyApi) {
-            // Removed in v2: no-arg constructor and parseLegacy(String)
             emitEmptyCtor(cw, "()V");
-            MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, "parseLegacy", "(Ljava/lang/String;)V", null, null);
-            mv.visitCode();
-            mv.visitInsn(Opcodes.RETURN);
-            mv.visitMaxs(0, 2);
-            mv.visitEnd();
+            emitVoidMethod(cw, "parseLegacy", "(Ljava/lang/String;)V");
         }
         cw.visitEnd();
+        writeJar(jarPath, List.of(new NamedClass("com/example/SampleParser.class", cw.toByteArray())));
+        return jarPath;
+    }
 
+    private record NamedClass(String entryName, byte[] bytes) {}
+
+    private NamedClass classBytes(String internalName, List<String> publicMethods) {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, internalName, null, "java/lang/Object", null);
+        emitEmptyCtor(cw, "()V");
+        for (String m : publicMethods) {
+            emitVoidMethod(cw, m, "()V");
+        }
+        cw.visitEnd();
+        return new NamedClass(internalName + ".class", cw.toByteArray());
+    }
+
+    private void writeJar(Path jarPath, List<NamedClass> classes) throws IOException {
         try (OutputStream out = Files.newOutputStream(jarPath);
              JarOutputStream jos = new JarOutputStream(out)) {
-            jos.putNextEntry(new JarEntry("com/example/SampleParser.class"));
-            jos.write(cw.toByteArray());
-            jos.closeEntry();
+            for (NamedClass nc : classes) {
+                jos.putNextEntry(new JarEntry(nc.entryName()));
+                jos.write(nc.bytes());
+                jos.closeEntry();
+            }
         }
-        return jarPath;
     }
 
     private void emitEmptyCtor(ClassWriter cw, String desc) {
@@ -81,6 +141,14 @@ class BytecodeApiDifferTest {
         mv.visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
         mv.visitInsn(Opcodes.RETURN);
         mv.visitMaxs(1, 2);
+        mv.visitEnd();
+    }
+
+    private void emitVoidMethod(ClassWriter cw, String name, String desc) {
+        MethodVisitor mv = cw.visitMethod(Opcodes.ACC_PUBLIC, name, desc, null, null);
+        mv.visitCode();
+        mv.visitInsn(Opcodes.RETURN);
+        mv.visitMaxs(0, 2);
         mv.visitEnd();
     }
 }

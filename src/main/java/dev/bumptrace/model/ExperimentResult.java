@@ -11,14 +11,22 @@ public record ExperimentResult(
         String originalBreakingVersion,
         boolean direct,
         String intervention,
+        List<String> goalsExecuted,
+        boolean patchVerified,
+        String patchVerificationNote,
         BuildOutcome buildOutcome,
         Verdict verdict,
         String evidence
 ) {
+    public ExperimentResult {
+        goalsExecuted = (goalsExecuted == null) ? List.of() : List.copyOf(goalsExecuted);
+    }
+
     public enum Verdict {
         CONFIRMED_CAUSE,
         FAILURE_SIGNATURE_CHANGED,
         NO_EFFECT,
+        PATCH_NOT_EFFECTIVE,
         ENVIRONMENT_ERROR,
         INCONCLUSIVE
     }

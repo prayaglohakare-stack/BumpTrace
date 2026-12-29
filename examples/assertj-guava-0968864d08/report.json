@@ -1,6 +1,6 @@
 {
   "schemaVersion" : "1.0",
-  "generatedAt" : "2026-12-27T10:06:09.232515410Z",
+  "generatedAt" : "2026-12-29T06:06:04.582182691Z",
   "toolVersion" : "0.1.0-SNAPSHOT",
   "caseId" : "0968864d08e0fce1e5e1caaf89afddd2cc1b2569",
   "projectName" : "assertj/assertj-guava",
@@ -9,7 +9,7 @@
   "environment" : {
     "javaVersion" : "21.0.13.1",
     "javaHome" : "/usr/lib/jvm/java-21-openjdk-amd64",
-    "mavenVersion" : "[1mApache Maven 3.9.12",
+    "mavenVersion" : "Apache Maven 3.9.12",
     "dockerCliAvailable" : true,
     "dockerDaemonAccessible" : false,
     "dockerNote" : "Docker CLI present (Docker version 29.10.2, build 57d3ebd), but daemon socket returned permission denied. Falling back to isolated temp-copy Maven runner.",
@@ -21,12 +21,12 @@
     "status" : "PASS",
     "failureCategory" : "NONE",
     "exitCode" : 0,
-    "durationMs" : 8948,
+    "durationMs" : 10843,
     "command" : "mvn -B -ntp test-compile",
     "isolationMode" : "LOCAL_ISOLATED_TEMP_COPY",
     "javaVersionUsed" : "java-21-openjdk-amd64",
     "signatures" : [ ],
-    "logExcerpt" : "[INFO] \n[INFO] --- resources:3.2.0:testResources (default-testResources) @ assertj-guava ---\n[INFO] Using 'UTF-8' encoding to copy filtered resources.\n[INFO] Using 'UTF-8' encoding to copy filtered properties files.\n[INFO] Copying 1 resource\n[INFO] \n[INFO] --- compiler:3.10.1:testCompile (default-testCompile) @ assertj-guava ---\n[INFO] Changes detected - recompiling the module!\n[INFO] Compiling 87 source files to /tmp/bumptrace-exp-pre-16674127116499408293/target/test-classes\n[INFO] ------------------------------------------------------------------------\n[INFO] BUILD SUCCESS\n[INFO] ------------------------------------------------------------------------\n[INFO] Total time:  7.144 s\n[INFO] Finished at: 2026-12-27T15:35:54+05:30\n[INFO] ------------------------------------------------------------------------",
+    "logExcerpt" : "[INFO] \n[INFO] --- resources:3.2.0:testResources (default-testResources) @ assertj-guava ---\n[INFO] Using 'UTF-8' encoding to copy filtered resources.\n[INFO] Using 'UTF-8' encoding to copy filtered properties files.\n[INFO] Copying 1 resource\n[INFO] \n[INFO] --- compiler:3.10.1:testCompile (default-testCompile) @ assertj-guava ---\n[INFO] Changes detected - recompiling the module!\n[INFO] Compiling 87 source files to /tmp/bumptrace-exp-pre-7465242088040542899/target/test-classes\n[INFO] ------------------------------------------------------------------------\n[INFO] BUILD SUCCESS\n[INFO] ------------------------------------------------------------------------\n[INFO] Total time:  8.899 s\n[INFO] Finished at: 2026-12-29T11:35:43+05:30\n[INFO] ------------------------------------------------------------------------",
     "notes" : "Build succeeded cleanly."
   },
   "breakingBuild" : {
@@ -34,7 +34,7 @@
     "status" : "REPRODUCED_FAILURE",
     "failureCategory" : "ENFORCER_FAILURE",
     "exitCode" : 1,
-    "durationMs" : 4331,
+    "durationMs" : 4583,
     "command" : "mvn -B -ntp test-compile",
     "isolationMode" : "LOCAL_ISOLATED_TEMP_COPY",
     "javaVersionUsed" : "java-21-openjdk-amd64",
@@ -82,1510 +82,1614 @@
     "previousVersion" : "3.22.0",
     "newVersion" : "3.23.0",
     "status" : "ANALYZED",
-    "note" : "Showing first 250 of 2277 removed public/protected API symbols.",
+    "note" : "Inspected all public/protected non-synthetic classes, constructors, methods, and fields via OW2 ASM. Identified 2260 class(es) relocated/unshaded into post-update companion JAR(s) and reported separately.",
     "prePublicClasses" : 2985,
     "postPublicClasses" : 737,
-    "totalChangesCount" : 2277,
+    "totalChangesCount" : 17,
     "changes" : [ {
       "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.ByteBuddy",
+      "ownerClass" : "org.assertj.core.internal.bytebuddy.dynamic.loading.ClassLoadingStrategy$ForPreloadedTypes",
       "memberName" : "",
       "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.ByteBuddy"
+      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.dynamic.loading.ClassLoadingStrategy$ForPreloadedTypes"
     }, {
       "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.ByteBuddy$EnumerationImplementation",
+      "ownerClass" : "org.assertj.core.internal.bytebuddy.implementation.bind.annotation.Pipe$Binder$Redirection",
       "memberName" : "",
       "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.ByteBuddy$EnumerationImplementation"
+      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.implementation.bind.annotation.Pipe$Binder$Redirection"
     }, {
       "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.ByteBuddy$EnumerationImplementation$InitializationAppender",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.ByteBuddy$EnumerationImplementation$InitializationAppender"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.ByteBuddy$EnumerationImplementation$ValuesMethodAppender",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.ByteBuddy$EnumerationImplementation$ValuesMethodAppender"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.ByteBuddy$RecordConstructorStrategy",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.ByteBuddy$RecordConstructorStrategy"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.ByteBuddy$RecordConstructorStrategy$Appender",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.ByteBuddy$RecordConstructorStrategy$Appender"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.ByteBuddy$RecordObjectMethod",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.ByteBuddy$RecordObjectMethod"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.ClassFileVersion",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.ClassFileVersion"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.ClassFileVersion$VersionLocator",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.ClassFileVersion$VersionLocator"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.ClassFileVersion$VersionLocator$Resolved",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.ClassFileVersion$VersionLocator$Resolved"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.ClassFileVersion$VersionLocator$Resolver",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.ClassFileVersion$VersionLocator$Resolver"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.ClassFileVersion$VersionLocator$Unresolved",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.ClassFileVersion$VersionLocator$Unresolved"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.NamingStrategy",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.NamingStrategy"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.NamingStrategy$AbstractBase",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.NamingStrategy$AbstractBase"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.NamingStrategy$PrefixingRandom",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.NamingStrategy$PrefixingRandom"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.NamingStrategy$Suffixing",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.NamingStrategy$Suffixing"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.NamingStrategy$Suffixing$BaseNameResolver",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.NamingStrategy$Suffixing$BaseNameResolver"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.NamingStrategy$Suffixing$BaseNameResolver$ForFixedValue",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.NamingStrategy$Suffixing$BaseNameResolver$ForFixedValue"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.NamingStrategy$Suffixing$BaseNameResolver$ForGivenType",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.NamingStrategy$Suffixing$BaseNameResolver$ForGivenType"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.NamingStrategy$Suffixing$BaseNameResolver$ForUnnamedType",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.NamingStrategy$Suffixing$BaseNameResolver$ForUnnamedType"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.NamingStrategy$Suffixing$BaseNameResolver$WithCallerSuffix",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.NamingStrategy$Suffixing$BaseNameResolver$WithCallerSuffix"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.NamingStrategy$SuffixingRandom",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.NamingStrategy$SuffixingRandom"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.NamingStrategy$SuffixingRandom$BaseNameResolver",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.NamingStrategy$SuffixingRandom$BaseNameResolver"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.NamingStrategy$SuffixingRandom$BaseNameResolver$ForFixedValue",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.NamingStrategy$SuffixingRandom$BaseNameResolver$ForFixedValue"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.NamingStrategy$SuffixingRandom$BaseNameResolver$ForGivenType",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.NamingStrategy$SuffixingRandom$BaseNameResolver$ForGivenType"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.NamingStrategy$SuffixingRandom$BaseNameResolver$ForUnnamedType",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.NamingStrategy$SuffixingRandom$BaseNameResolver$ForUnnamedType"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.TypeCache",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.TypeCache"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.TypeCache$LookupKey",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.TypeCache$LookupKey"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.TypeCache$SimpleKey",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.TypeCache$SimpleKey"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.TypeCache$Sort",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.TypeCache$Sort"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.TypeCache$StorageKey",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.TypeCache$StorageKey"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.TypeCache$WithInlineExpunction",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.TypeCache$WithInlineExpunction"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$CircularityLock",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$CircularityLock"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$CircularityLock$Default",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$CircularityLock$Default"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$CircularityLock$Global",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$CircularityLock$Global"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$CircularityLock$Inactive",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$CircularityLock$Inactive"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$ClassFileBufferStrategy",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$ClassFileBufferStrategy"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$ClassFileBufferStrategy$Default",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$ClassFileBufferStrategy$Default"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$Delegator",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$Delegator"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$Delegator$Matchable",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$Delegator$Matchable"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$Dispatcher",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$Dispatcher"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$ExecutingTransformer",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$ExecutingTransformer"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$ExecutingTransformer$Factory",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$ExecutingTransformer$Factory"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$ExecutingTransformer$Factory$CreationAction",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$ExecutingTransformer$Factory$CreationAction"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$ExecutingTransformer$Factory$ForJava9CapableVm",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$ExecutingTransformer$Factory$ForJava9CapableVm"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$ExecutingTransformer$Factory$ForLegacyVm",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$ExecutingTransformer$Factory$ForLegacyVm"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$ExecutingTransformer$Java9CapableVmDispatcher",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$ExecutingTransformer$Java9CapableVmDispatcher"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$ExecutingTransformer$LegacyVmDispatcher",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$ExecutingTransformer$LegacyVmDispatcher"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$Ignoring",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$Ignoring"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$NativeMethodStrategy",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$NativeMethodStrategy"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$NativeMethodStrategy$Disabled",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$NativeMethodStrategy$Disabled"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$NativeMethodStrategy$ForPrefix",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$NativeMethodStrategy$ForPrefix"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$Redefining",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$Redefining"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$Redefining$WithResubmission",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$Redefining$WithResubmission"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$Transformation",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$Transformation"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$Transformation$DifferentialMatcher",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$Transformation$DifferentialMatcher"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$Transformation$SimpleMatcher",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$Transformation$SimpleMatcher"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$Transformation$TransformerIterator",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$Transformation$TransformerIterator"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$Transforming",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$Transforming"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$WarmupStrategy",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$WarmupStrategy"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$WarmupStrategy$Enabled",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$WarmupStrategy$Enabled"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$WarmupStrategy$Enabled$Dispatcher",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$WarmupStrategy$Enabled$Dispatcher"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$WarmupStrategy$NoOp",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$WarmupStrategy$NoOp"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$DescriptionStrategy",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$DescriptionStrategy"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$DescriptionStrategy$Default",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$DescriptionStrategy$Default"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$DescriptionStrategy$SuperTypeLoading",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$DescriptionStrategy$SuperTypeLoading"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$DescriptionStrategy$SuperTypeLoading$Asynchronous",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$DescriptionStrategy$SuperTypeLoading$Asynchronous"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$DescriptionStrategy$SuperTypeLoading$Asynchronous$ThreadSwitchingClassLoadingDelegate",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$DescriptionStrategy$SuperTypeLoading$Asynchronous$ThreadSwitchingClassLoadingDelegate"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$DescriptionStrategy$SuperTypeLoading$Asynchronous$ThreadSwitchingClassLoadingDelegate$NotifyingClassLoadingAction",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$DescriptionStrategy$SuperTypeLoading$Asynchronous$ThreadSwitchingClassLoadingDelegate$NotifyingClassLoadingAction"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$DescriptionStrategy$SuperTypeLoading$Asynchronous$ThreadSwitchingClassLoadingDelegate$SimpleClassLoadingAction",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$DescriptionStrategy$SuperTypeLoading$Asynchronous$ThreadSwitchingClassLoadingDelegate$SimpleClassLoadingAction"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$DescriptionStrategy$SuperTypeLoading$UnlockingClassLoadingDelegate",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$DescriptionStrategy$SuperTypeLoading$UnlockingClassLoadingDelegate"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$FallbackStrategy",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$FallbackStrategy"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$FallbackStrategy$ByThrowableType",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$FallbackStrategy$ByThrowableType"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$FallbackStrategy$Simple",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$FallbackStrategy$Simple"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Identified",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Identified"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Identified$Extendable",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Identified$Extendable"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Identified$Narrowable",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Identified$Narrowable"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Ignored",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Ignored"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$Dispatcher",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$Dispatcher"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$Minimal",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$Minimal"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$NoOp",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$NoOp"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$SelfInjection",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$SelfInjection"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$SelfInjection$Dispatcher",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$SelfInjection$Dispatcher"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$SelfInjection$Dispatcher$InjectingInitializer",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$SelfInjection$Dispatcher$InjectingInitializer"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$SelfInjection$Eager",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$SelfInjection$Eager"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$SelfInjection$Eager$Dispatcher",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$SelfInjection$Eager$Dispatcher"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$SelfInjection$Lazy",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$SelfInjection$Lazy"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$SelfInjection$Lazy$Dispatcher",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$SelfInjection$Lazy$Dispatcher"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$SelfInjection$Split",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$SelfInjection$Split"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$SelfInjection$Split$Dispatcher",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$SelfInjection$Split$Dispatcher"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InjectionStrategy",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InjectionStrategy"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InjectionStrategy$Disabled",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InjectionStrategy$Disabled"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InjectionStrategy$UsingInstrumentation",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InjectionStrategy$UsingInstrumentation"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InjectionStrategy$UsingJna",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InjectionStrategy$UsingJna"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InjectionStrategy$UsingReflection",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InjectionStrategy$UsingReflection"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InjectionStrategy$UsingUnsafe",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InjectionStrategy$UsingUnsafe"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InjectionStrategy$UsingUnsafe$OfFactory",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InjectionStrategy$UsingUnsafe$OfFactory"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InstallationListener",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InstallationListener"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InstallationListener$Adapter",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InstallationListener$Adapter"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InstallationListener$Compound",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InstallationListener$Compound"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InstallationListener$ErrorSuppressing",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InstallationListener$ErrorSuppressing"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InstallationListener$NoOp",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InstallationListener$NoOp"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InstallationListener$StreamWriting",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InstallationListener$StreamWriting"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$BridgeMethodImplementation",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$BridgeMethodImplementation"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$BridgeMethodImplementation$Appender",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$BridgeMethodImplementation$Appender"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$ConstructorImplementation",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$ConstructorImplementation"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$ConstructorImplementation$Appender",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$ConstructorImplementation$Appender"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$FactoryImplementation",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$FactoryImplementation"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$FactoryImplementation$Appender",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$FactoryImplementation$Appender"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$LambdaMethodImplementation",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$LambdaMethodImplementation"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$LambdaMethodImplementation$Appender",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$LambdaMethodImplementation$Appender"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$LambdaMethodImplementation$Appender$Dispatcher",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$LambdaMethodImplementation$Appender$Dispatcher"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$LambdaMethodImplementation$Appender$Dispatcher$UsingDirectInvocation",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$LambdaMethodImplementation$Appender$Dispatcher$UsingDirectInvocation"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$LambdaMethodImplementation$Appender$Dispatcher$UsingMethodHandle",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$LambdaMethodImplementation$Appender$Dispatcher$UsingMethodHandle"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$SerializationImplementation",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$SerializationImplementation"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaMetafactoryFactory",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaMetafactoryFactory"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaMetafactoryFactory$Loader",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaMetafactoryFactory$Loader"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaMetafactoryFactory$Loader$Unavailable",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaMetafactoryFactory$Loader$Unavailable"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaMetafactoryFactory$Loader$UsingMethodHandleLookup",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaMetafactoryFactory$Loader$UsingMethodHandleLookup"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaMetafactoryFactory$Loader$UsingUnsafe",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaMetafactoryFactory$Loader$UsingUnsafe"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Listener",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Listener"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Listener$Adapter",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Listener$Adapter"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Listener$Compound",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Listener$Compound"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Listener$Filtering",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Listener$Filtering"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Listener$ModuleReadEdgeCompleting",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Listener$ModuleReadEdgeCompleting"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Listener$NoOp",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Listener$NoOp"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Listener$StreamWriting",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Listener$StreamWriting"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Listener$WithErrorsOnly",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Listener$WithErrorsOnly"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Listener$WithTransformationsOnly",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Listener$WithTransformationsOnly"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LocationStrategy",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LocationStrategy"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LocationStrategy$Compound",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LocationStrategy$Compound"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LocationStrategy$ForClassLoader",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LocationStrategy$ForClassLoader"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LocationStrategy$NoOp",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LocationStrategy$NoOp"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LocationStrategy$Simple",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LocationStrategy$Simple"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Matchable",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Matchable"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$PoolStrategy",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$PoolStrategy"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$PoolStrategy$ClassLoading",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$PoolStrategy$ClassLoading"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$PoolStrategy$Default",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$PoolStrategy$Default"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$PoolStrategy$Eager",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$PoolStrategy$Eager"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$PoolStrategy$WithTypePoolCache",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$PoolStrategy$WithTypePoolCache"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$PoolStrategy$WithTypePoolCache$Simple",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$PoolStrategy$WithTypePoolCache$Simple"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RawMatcher",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RawMatcher"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RawMatcher$Conjunction",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RawMatcher$Conjunction"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RawMatcher$Disjunction",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RawMatcher$Disjunction"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RawMatcher$ForElementMatchers",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RawMatcher$ForElementMatchers"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RawMatcher$ForLoadState",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RawMatcher$ForLoadState"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RawMatcher$ForResolvableTypes",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RawMatcher$ForResolvableTypes"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RawMatcher$Inversion",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RawMatcher$Inversion"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RawMatcher$Trivial",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RawMatcher$Trivial"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionImmediateMatcher",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionImmediateMatcher"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionImmediateMatcher$Conjunction",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionImmediateMatcher$Conjunction"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionImmediateMatcher$Disjunction",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionImmediateMatcher$Disjunction"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionImmediateMatcher$ForElementMatchers",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionImmediateMatcher$ForElementMatchers"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionImmediateMatcher$Trivial",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionImmediateMatcher$Trivial"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionOnErrorMatcher",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionOnErrorMatcher"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionOnErrorMatcher$Conjunction",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionOnErrorMatcher$Conjunction"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionOnErrorMatcher$Disjunction",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionOnErrorMatcher$Disjunction"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionOnErrorMatcher$ForElementMatchers",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionOnErrorMatcher$ForElementMatchers"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionOnErrorMatcher$Trivial",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionOnErrorMatcher$Trivial"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$WithImplicitDiscoveryStrategy",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$WithImplicitDiscoveryStrategy"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$WithResubmissionSpecification",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$WithResubmissionSpecification"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$WithoutBatchStrategy",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$WithoutBatchStrategy"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$WithoutResubmissionSpecification",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$WithoutResubmissionSpecification"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$BatchAllocator",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$BatchAllocator"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$BatchAllocator$ForFixedSize",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$BatchAllocator$ForFixedSize"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$BatchAllocator$ForMatchedGrouping",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$BatchAllocator$ForMatchedGrouping"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$BatchAllocator$ForTotal",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$BatchAllocator$ForTotal"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$BatchAllocator$Partitioning",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$BatchAllocator$Partitioning"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$BatchAllocator$Slicing",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$BatchAllocator$Slicing"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$BatchAllocator$Slicing$SlicingIterable",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$BatchAllocator$Slicing$SlicingIterable"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$BatchAllocator$Slicing$SlicingIterable$SlicingIterator",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$BatchAllocator$Slicing$SlicingIterable$SlicingIterator"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Collector",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Collector"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Collector$ForRedefinition",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Collector$ForRedefinition"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Collector$ForRetransformation",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Collector$ForRetransformation"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Collector$PrependableIterator",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Collector$PrependableIterator"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$DiscoveryStrategy",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$DiscoveryStrategy"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$DiscoveryStrategy$Explicit",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$DiscoveryStrategy$Explicit"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$DiscoveryStrategy$Reiterating",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$DiscoveryStrategy$Reiterating"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$DiscoveryStrategy$Reiterating$ReiteratingIterable",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$DiscoveryStrategy$Reiterating$ReiteratingIterable"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$DiscoveryStrategy$Reiterating$ReiteratingIterator",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$DiscoveryStrategy$Reiterating$ReiteratingIterator"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$DiscoveryStrategy$SinglePass",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$DiscoveryStrategy$SinglePass"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Dispatcher",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Dispatcher"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$Adapter",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$Adapter"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$BatchReallocator",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$BatchReallocator"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$Compound",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$Compound"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$Compound$CompoundIterable",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$Compound$CompoundIterable"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$Compound$CompoundIterable$CompoundIterator",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$Compound$CompoundIterable$CompoundIterator"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$ErrorEscalating",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$ErrorEscalating"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$NoOp",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$NoOp"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$Pausing",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$Pausing"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$StreamWriting",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$StreamWriting"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$Yielding",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$Yielding"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionEnforcer",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionEnforcer"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionEnforcer$Disabled",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionEnforcer$Disabled"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionScheduler",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionScheduler"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionScheduler$AtFixedRate",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionScheduler$AtFixedRate"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionScheduler$Cancelable",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionScheduler$Cancelable"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionScheduler$Cancelable$ForFuture",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionScheduler$Cancelable$ForFuture"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionScheduler$Cancelable$NoOp",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionScheduler$Cancelable$NoOp"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionScheduler$NoOp",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionScheduler$NoOp"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionScheduler$WithFixedDelay",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionScheduler$WithFixedDelay"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionStrategy",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionStrategy"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionStrategy$Disabled",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionStrategy$Disabled"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionStrategy$Enabled",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionStrategy$Enabled"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionStrategy$Enabled$LookupKey",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionStrategy$Enabled$LookupKey"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionStrategy$Enabled$ResubmissionInstallationListener",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionStrategy$Enabled$ResubmissionInstallationListener"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionStrategy$Enabled$Resubmitter",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionStrategy$Enabled$Resubmitter"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionStrategy$Enabled$Resubmitter$ConcurrentHashSet",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionStrategy$Enabled$Resubmitter$ConcurrentHashSet"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionStrategy$Enabled$StorageKey",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionStrategy$Enabled$StorageKey"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionStrategy$Installation",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionStrategy$Installation"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Transformer",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Transformer"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Transformer$ForAdvice",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Transformer$ForAdvice"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Transformer$ForAdvice$Entry",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Transformer$ForAdvice$Entry"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Transformer$ForAdvice$Entry$ForSplitAdvice",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Transformer$ForAdvice$Entry$ForSplitAdvice"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Transformer$ForAdvice$Entry$ForUnifiedAdvice",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Transformer$ForAdvice$Entry$ForUnifiedAdvice"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Transformer$ForBuildPlugin",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Transformer$ForBuildPlugin"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$TransformerDecorator",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$TransformerDecorator"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$TransformerDecorator$Compound",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$TransformerDecorator$Compound"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$TransformerDecorator$NoOp",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$TransformerDecorator$NoOp"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$TypeStrategy",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$TypeStrategy"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$TypeStrategy$Default",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$TypeStrategy$Default"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$TypeStrategy$ForBuildEntryPoint",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$TypeStrategy$ForBuildEntryPoint"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.LambdaFactory",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.LambdaFactory"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.ResettableClassFileTransformer",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.ResettableClassFileTransformer"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.ResettableClassFileTransformer$AbstractBase",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.ResettableClassFileTransformer$AbstractBase"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.agent.builder.ResettableClassFileTransformer$WithDelegation",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.agent.builder.ResettableClassFileTransformer$WithDelegation"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.asm.Advice",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.asm.Advice"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.asm.Advice$AdviceVisitor",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.asm.Advice$AdviceVisitor"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.asm.Advice$AdviceVisitor$WithExitAdvice",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.asm.Advice$AdviceVisitor$WithExitAdvice"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.asm.Advice$AdviceVisitor$WithExitAdvice$WithExceptionHandling",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.asm.Advice$AdviceVisitor$WithExitAdvice$WithExceptionHandling"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.asm.Advice$AdviceVisitor$WithExitAdvice$WithoutExceptionHandling",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.asm.Advice$AdviceVisitor$WithExitAdvice$WithoutExceptionHandling"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.asm.Advice$AdviceVisitor$WithoutExitAdvice",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.asm.Advice$AdviceVisitor$WithoutExitAdvice"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.asm.Advice$AllArguments",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.asm.Advice$AllArguments"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.asm.Advice$Appender",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.asm.Advice$Appender"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.asm.Advice$Appender$EmulatingMethodVisitor",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.asm.Advice$Appender$EmulatingMethodVisitor"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.asm.Advice$Argument",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.asm.Advice$Argument"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.asm.Advice$ArgumentHandler",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.asm.Advice$ArgumentHandler"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.asm.Advice$ArgumentHandler$Factory",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.asm.Advice$ArgumentHandler$Factory"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.asm.Advice$ArgumentHandler$ForAdvice",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.asm.Advice$ArgumentHandler$ForAdvice"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.asm.Advice$ArgumentHandler$ForAdvice$Default",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.asm.Advice$ArgumentHandler$ForAdvice$Default"
-    }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.asm.Advice$ArgumentHandler$ForAdvice$Default$ForMethodEnter",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.asm.Advice$ArgumentHandler$ForAdvice$Default$ForMethodEnter"
+      "ownerClass" : "org.assertj.core.internal.bytebuddy.implementation.bind.annotation.Pipe$Binder$Redirection$ConstructorCall",
+      "memberName" : "",
+      "descriptor" : "",
+      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.implementation.bind.annotation.Pipe$Binder$Redirection$ConstructorCall"
     }, {
-      "type" : "REMOVED_CLASS",
-      "ownerClass" : "org.assertj.core.internal.bytebuddy.asm.Advice$ArgumentHandler$ForAdvice$Default$ForMethodExit",
-      "memberName" : "",
-      "descriptor" : "",
-      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.asm.Advice$ArgumentHandler$ForAdvice$Default$ForMethodExit"
+      "type" : "REMOVED_CLASS",
+      "ownerClass" : "org.assertj.core.internal.bytebuddy.implementation.bind.annotation.Pipe$Binder$Redirection$MethodCall",
+      "memberName" : "",
+      "descriptor" : "",
+      "signatureDisplay" : "class org.assertj.core.internal.bytebuddy.implementation.bind.annotation.Pipe$Binder$Redirection$MethodCall"
+    }, {
+      "type" : "REMOVED_CONSTRUCTOR",
+      "ownerClass" : "org.assertj.core.api.Fail",
+      "memberName" : "<init>",
+      "descriptor" : "()V",
+      "signatureDisplay" : "org.assertj.core.api.Fail.Fail()"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "org.assertj.core.internal.Comparables",
+      "memberName" : "assertEqualByComparison",
+      "descriptor" : "(Lorg/assertj/core/api/AssertionInfo;Ljava/lang/Comparable;Ljava/lang/Comparable;)V",
+      "signatureDisplay" : "void org.assertj.core.internal.Comparables.assertEqualByComparison(org.assertj.core.api.AssertionInfo, Comparable, Comparable)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "org.assertj.core.internal.Comparables",
+      "memberName" : "assertGreaterThan",
+      "descriptor" : "(Lorg/assertj/core/api/AssertionInfo;Ljava/lang/Comparable;Ljava/lang/Comparable;)V",
+      "signatureDisplay" : "void org.assertj.core.internal.Comparables.assertGreaterThan(org.assertj.core.api.AssertionInfo, Comparable, Comparable)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "org.assertj.core.internal.Comparables",
+      "memberName" : "assertGreaterThanOrEqualTo",
+      "descriptor" : "(Lorg/assertj/core/api/AssertionInfo;Ljava/lang/Comparable;Ljava/lang/Comparable;)V",
+      "signatureDisplay" : "void org.assertj.core.internal.Comparables.assertGreaterThanOrEqualTo(org.assertj.core.api.AssertionInfo, Comparable, Comparable)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "org.assertj.core.internal.Comparables",
+      "memberName" : "assertIsAfter",
+      "descriptor" : "(Lorg/assertj/core/api/AssertionInfo;Ljava/lang/Comparable;Ljava/lang/Comparable;)V",
+      "signatureDisplay" : "void org.assertj.core.internal.Comparables.assertIsAfter(org.assertj.core.api.AssertionInfo, Comparable, Comparable)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "org.assertj.core.internal.Comparables",
+      "memberName" : "assertIsAfterOrEqualTo",
+      "descriptor" : "(Lorg/assertj/core/api/AssertionInfo;Ljava/lang/Comparable;Ljava/lang/Comparable;)V",
+      "signatureDisplay" : "void org.assertj.core.internal.Comparables.assertIsAfterOrEqualTo(org.assertj.core.api.AssertionInfo, Comparable, Comparable)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "org.assertj.core.internal.Comparables",
+      "memberName" : "assertIsBefore",
+      "descriptor" : "(Lorg/assertj/core/api/AssertionInfo;Ljava/lang/Comparable;Ljava/lang/Comparable;)V",
+      "signatureDisplay" : "void org.assertj.core.internal.Comparables.assertIsBefore(org.assertj.core.api.AssertionInfo, Comparable, Comparable)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "org.assertj.core.internal.Comparables",
+      "memberName" : "assertIsBeforeOrEqualTo",
+      "descriptor" : "(Lorg/assertj/core/api/AssertionInfo;Ljava/lang/Comparable;Ljava/lang/Comparable;)V",
+      "signatureDisplay" : "void org.assertj.core.internal.Comparables.assertIsBeforeOrEqualTo(org.assertj.core.api.AssertionInfo, Comparable, Comparable)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "org.assertj.core.internal.Comparables",
+      "memberName" : "assertIsBetween",
+      "descriptor" : "(Lorg/assertj/core/api/AssertionInfo;Ljava/lang/Comparable;Ljava/lang/Comparable;Ljava/lang/Comparable;ZZ)V",
+      "signatureDisplay" : "void org.assertj.core.internal.Comparables.assertIsBetween(org.assertj.core.api.AssertionInfo, Comparable, Comparable, Comparable, boolean, boolean)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "org.assertj.core.internal.Comparables",
+      "memberName" : "assertLessThan",
+      "descriptor" : "(Lorg/assertj/core/api/AssertionInfo;Ljava/lang/Comparable;Ljava/lang/Comparable;)V",
+      "signatureDisplay" : "void org.assertj.core.internal.Comparables.assertLessThan(org.assertj.core.api.AssertionInfo, Comparable, Comparable)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "org.assertj.core.internal.Comparables",
+      "memberName" : "assertLessThanOrEqualTo",
+      "descriptor" : "(Lorg/assertj/core/api/AssertionInfo;Ljava/lang/Comparable;Ljava/lang/Comparable;)V",
+      "signatureDisplay" : "void org.assertj.core.internal.Comparables.assertLessThanOrEqualTo(org.assertj.core.api.AssertionInfo, Comparable, Comparable)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "org.assertj.core.internal.Comparables",
+      "memberName" : "assertNotEqualByComparison",
+      "descriptor" : "(Lorg/assertj/core/api/AssertionInfo;Ljava/lang/Comparable;Ljava/lang/Comparable;)V",
+      "signatureDisplay" : "void org.assertj.core.internal.Comparables.assertNotEqualByComparison(org.assertj.core.api.AssertionInfo, Comparable, Comparable)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "org.assertj.core.internal.Comparables",
+      "memberName" : "checkBoundsValidity",
+      "descriptor" : "(Ljava/lang/Comparable;Ljava/lang/Comparable;ZZ)V",
+      "signatureDisplay" : "void org.assertj.core.internal.Comparables.checkBoundsValidity(Comparable, Comparable, boolean, boolean)"
+    } ],
+    "totalRelocatedClasses" : 2260,
+    "relocatedClasses" : [ {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.ByteBuddy",
+      "relocatedClass" : "net.bytebuddy.ByteBuddy",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.ByteBuddy$EnumerationImplementation",
+      "relocatedClass" : "net.bytebuddy.ByteBuddy$EnumerationImplementation",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.ByteBuddy$EnumerationImplementation$InitializationAppender",
+      "relocatedClass" : "net.bytebuddy.ByteBuddy$EnumerationImplementation$InitializationAppender",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.ByteBuddy$EnumerationImplementation$ValuesMethodAppender",
+      "relocatedClass" : "net.bytebuddy.ByteBuddy$EnumerationImplementation$ValuesMethodAppender",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.ByteBuddy$RecordConstructorStrategy",
+      "relocatedClass" : "net.bytebuddy.ByteBuddy$RecordConstructorStrategy",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.ByteBuddy$RecordConstructorStrategy$Appender",
+      "relocatedClass" : "net.bytebuddy.ByteBuddy$RecordConstructorStrategy$Appender",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.ByteBuddy$RecordObjectMethod",
+      "relocatedClass" : "net.bytebuddy.ByteBuddy$RecordObjectMethod",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.ClassFileVersion",
+      "relocatedClass" : "net.bytebuddy.ClassFileVersion",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : false
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.ClassFileVersion$VersionLocator",
+      "relocatedClass" : "net.bytebuddy.ClassFileVersion$VersionLocator",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.ClassFileVersion$VersionLocator$Resolved",
+      "relocatedClass" : "net.bytebuddy.ClassFileVersion$VersionLocator$Resolved",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.ClassFileVersion$VersionLocator$Resolver",
+      "relocatedClass" : "net.bytebuddy.ClassFileVersion$VersionLocator$Resolver",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.ClassFileVersion$VersionLocator$Unresolved",
+      "relocatedClass" : "net.bytebuddy.ClassFileVersion$VersionLocator$Unresolved",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.NamingStrategy",
+      "relocatedClass" : "net.bytebuddy.NamingStrategy",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.NamingStrategy$AbstractBase",
+      "relocatedClass" : "net.bytebuddy.NamingStrategy$AbstractBase",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.NamingStrategy$PrefixingRandom",
+      "relocatedClass" : "net.bytebuddy.NamingStrategy$PrefixingRandom",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.NamingStrategy$Suffixing",
+      "relocatedClass" : "net.bytebuddy.NamingStrategy$Suffixing",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.NamingStrategy$Suffixing$BaseNameResolver",
+      "relocatedClass" : "net.bytebuddy.NamingStrategy$Suffixing$BaseNameResolver",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.NamingStrategy$Suffixing$BaseNameResolver$ForFixedValue",
+      "relocatedClass" : "net.bytebuddy.NamingStrategy$Suffixing$BaseNameResolver$ForFixedValue",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.NamingStrategy$Suffixing$BaseNameResolver$ForGivenType",
+      "relocatedClass" : "net.bytebuddy.NamingStrategy$Suffixing$BaseNameResolver$ForGivenType",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.NamingStrategy$Suffixing$BaseNameResolver$ForUnnamedType",
+      "relocatedClass" : "net.bytebuddy.NamingStrategy$Suffixing$BaseNameResolver$ForUnnamedType",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.NamingStrategy$Suffixing$BaseNameResolver$WithCallerSuffix",
+      "relocatedClass" : "net.bytebuddy.NamingStrategy$Suffixing$BaseNameResolver$WithCallerSuffix",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.NamingStrategy$SuffixingRandom",
+      "relocatedClass" : "net.bytebuddy.NamingStrategy$SuffixingRandom",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.NamingStrategy$SuffixingRandom$BaseNameResolver",
+      "relocatedClass" : "net.bytebuddy.NamingStrategy$SuffixingRandom$BaseNameResolver",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.NamingStrategy$SuffixingRandom$BaseNameResolver$ForFixedValue",
+      "relocatedClass" : "net.bytebuddy.NamingStrategy$SuffixingRandom$BaseNameResolver$ForFixedValue",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.NamingStrategy$SuffixingRandom$BaseNameResolver$ForGivenType",
+      "relocatedClass" : "net.bytebuddy.NamingStrategy$SuffixingRandom$BaseNameResolver$ForGivenType",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.NamingStrategy$SuffixingRandom$BaseNameResolver$ForUnnamedType",
+      "relocatedClass" : "net.bytebuddy.NamingStrategy$SuffixingRandom$BaseNameResolver$ForUnnamedType",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.TypeCache",
+      "relocatedClass" : "net.bytebuddy.TypeCache",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.TypeCache$LookupKey",
+      "relocatedClass" : "net.bytebuddy.TypeCache$LookupKey",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.TypeCache$SimpleKey",
+      "relocatedClass" : "net.bytebuddy.TypeCache$SimpleKey",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.TypeCache$Sort",
+      "relocatedClass" : "net.bytebuddy.TypeCache$Sort",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : false
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.TypeCache$StorageKey",
+      "relocatedClass" : "net.bytebuddy.TypeCache$StorageKey",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.TypeCache$WithInlineExpunction",
+      "relocatedClass" : "net.bytebuddy.TypeCache$WithInlineExpunction",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$CircularityLock",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$CircularityLock",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$CircularityLock$Default",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$CircularityLock$Default",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$CircularityLock$Global",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$CircularityLock$Global",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$CircularityLock$Inactive",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$CircularityLock$Inactive",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$ClassFileBufferStrategy",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$ClassFileBufferStrategy",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$ClassFileBufferStrategy$Default",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$ClassFileBufferStrategy$Default",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Default",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$Delegator",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Default$Delegator",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$Delegator$Matchable",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Default$Delegator$Matchable",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$Dispatcher",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Default$Dispatcher",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$ExecutingTransformer",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Default$ExecutingTransformer",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$ExecutingTransformer$Factory",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Default$ExecutingTransformer$Factory",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$ExecutingTransformer$Factory$CreationAction",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Default$ExecutingTransformer$Factory$CreationAction",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$ExecutingTransformer$Factory$ForJava9CapableVm",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Default$ExecutingTransformer$Factory$ForJava9CapableVm",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$ExecutingTransformer$Factory$ForLegacyVm",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Default$ExecutingTransformer$Factory$ForLegacyVm",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$ExecutingTransformer$Java9CapableVmDispatcher",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Default$ExecutingTransformer$Java9CapableVmDispatcher",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$ExecutingTransformer$LegacyVmDispatcher",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Default$ExecutingTransformer$LegacyVmDispatcher",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$Ignoring",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Default$Ignoring",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$NativeMethodStrategy",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Default$NativeMethodStrategy",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$NativeMethodStrategy$Disabled",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Default$NativeMethodStrategy$Disabled",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$NativeMethodStrategy$ForPrefix",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Default$NativeMethodStrategy$ForPrefix",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$Redefining",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Default$Redefining",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$Redefining$WithResubmission",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Default$Redefining$WithResubmission",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$Transformation",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Default$Transformation",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$Transformation$DifferentialMatcher",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Default$Transformation$DifferentialMatcher",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$Transformation$SimpleMatcher",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Default$Transformation$SimpleMatcher",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$Transformation$TransformerIterator",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Default$Transformation$TransformerIterator",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$Transforming",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Default$Transforming",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$WarmupStrategy",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Default$WarmupStrategy",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$WarmupStrategy$Enabled",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Default$WarmupStrategy$Enabled",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$WarmupStrategy$Enabled$Dispatcher",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Default$WarmupStrategy$Enabled$Dispatcher",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Default$WarmupStrategy$NoOp",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Default$WarmupStrategy$NoOp",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$DescriptionStrategy",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$DescriptionStrategy",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$DescriptionStrategy$Default",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$DescriptionStrategy$Default",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$DescriptionStrategy$SuperTypeLoading",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$DescriptionStrategy$SuperTypeLoading",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$DescriptionStrategy$SuperTypeLoading$Asynchronous",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$DescriptionStrategy$SuperTypeLoading$Asynchronous",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$DescriptionStrategy$SuperTypeLoading$Asynchronous$ThreadSwitchingClassLoadingDelegate",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$DescriptionStrategy$SuperTypeLoading$Asynchronous$ThreadSwitchingClassLoadingDelegate",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$DescriptionStrategy$SuperTypeLoading$Asynchronous$ThreadSwitchingClassLoadingDelegate$NotifyingClassLoadingAction",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$DescriptionStrategy$SuperTypeLoading$Asynchronous$ThreadSwitchingClassLoadingDelegate$NotifyingClassLoadingAction",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$DescriptionStrategy$SuperTypeLoading$Asynchronous$ThreadSwitchingClassLoadingDelegate$SimpleClassLoadingAction",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$DescriptionStrategy$SuperTypeLoading$Asynchronous$ThreadSwitchingClassLoadingDelegate$SimpleClassLoadingAction",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$DescriptionStrategy$SuperTypeLoading$UnlockingClassLoadingDelegate",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$DescriptionStrategy$SuperTypeLoading$UnlockingClassLoadingDelegate",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$FallbackStrategy",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$FallbackStrategy",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$FallbackStrategy$ByThrowableType",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$FallbackStrategy$ByThrowableType",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$FallbackStrategy$Simple",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$FallbackStrategy$Simple",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Identified",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Identified",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Identified$Extendable",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Identified$Extendable",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Identified$Narrowable",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Identified$Narrowable",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Ignored",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Ignored",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$Dispatcher",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$Dispatcher",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$Minimal",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$Minimal",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$NoOp",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$NoOp",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$SelfInjection",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$SelfInjection",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$SelfInjection$Dispatcher",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$SelfInjection$Dispatcher",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$SelfInjection$Dispatcher$InjectingInitializer",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$SelfInjection$Dispatcher$InjectingInitializer",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$SelfInjection$Eager",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$SelfInjection$Eager",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$SelfInjection$Eager$Dispatcher",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$SelfInjection$Eager$Dispatcher",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$SelfInjection$Lazy",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$SelfInjection$Lazy",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$SelfInjection$Lazy$Dispatcher",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$SelfInjection$Lazy$Dispatcher",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$SelfInjection$Split",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$SelfInjection$Split",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$SelfInjection$Split$Dispatcher",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$InitializationStrategy$SelfInjection$Split$Dispatcher",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InjectionStrategy",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$InjectionStrategy",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InjectionStrategy$Disabled",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$InjectionStrategy$Disabled",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InjectionStrategy$UsingInstrumentation",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$InjectionStrategy$UsingInstrumentation",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InjectionStrategy$UsingJna",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$InjectionStrategy$UsingJna",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InjectionStrategy$UsingReflection",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$InjectionStrategy$UsingReflection",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InjectionStrategy$UsingUnsafe",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$InjectionStrategy$UsingUnsafe",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InjectionStrategy$UsingUnsafe$OfFactory",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$InjectionStrategy$UsingUnsafe$OfFactory",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InstallationListener",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$InstallationListener",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InstallationListener$Adapter",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$InstallationListener$Adapter",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InstallationListener$Compound",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$InstallationListener$Compound",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InstallationListener$ErrorSuppressing",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$InstallationListener$ErrorSuppressing",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InstallationListener$NoOp",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$InstallationListener$NoOp",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$InstallationListener$StreamWriting",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$InstallationListener$StreamWriting",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$BridgeMethodImplementation",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$BridgeMethodImplementation",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$BridgeMethodImplementation$Appender",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$BridgeMethodImplementation$Appender",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$ConstructorImplementation",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$ConstructorImplementation",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$ConstructorImplementation$Appender",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$ConstructorImplementation$Appender",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$FactoryImplementation",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$FactoryImplementation",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$FactoryImplementation$Appender",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$FactoryImplementation$Appender",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$LambdaMethodImplementation",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$LambdaMethodImplementation",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$LambdaMethodImplementation$Appender",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$LambdaMethodImplementation$Appender",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$LambdaMethodImplementation$Appender$Dispatcher",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$LambdaMethodImplementation$Appender$Dispatcher",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$LambdaMethodImplementation$Appender$Dispatcher$UsingDirectInvocation",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$LambdaMethodImplementation$Appender$Dispatcher$UsingDirectInvocation",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$LambdaMethodImplementation$Appender$Dispatcher$UsingMethodHandle",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$LambdaMethodImplementation$Appender$Dispatcher$UsingMethodHandle",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$SerializationImplementation",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaInstanceFactory$SerializationImplementation",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaMetafactoryFactory",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaMetafactoryFactory",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaMetafactoryFactory$Loader",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaMetafactoryFactory$Loader",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaMetafactoryFactory$Loader$Unavailable",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaMetafactoryFactory$Loader$Unavailable",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaMetafactoryFactory$Loader$UsingMethodHandleLookup",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaMetafactoryFactory$Loader$UsingMethodHandleLookup",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaMetafactoryFactory$Loader$UsingUnsafe",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$LambdaInstrumentationStrategy$LambdaMetafactoryFactory$Loader$UsingUnsafe",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Listener",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Listener",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Listener$Adapter",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Listener$Adapter",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Listener$Compound",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Listener$Compound",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Listener$Filtering",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Listener$Filtering",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Listener$ModuleReadEdgeCompleting",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Listener$ModuleReadEdgeCompleting",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Listener$NoOp",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Listener$NoOp",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Listener$StreamWriting",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Listener$StreamWriting",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Listener$WithErrorsOnly",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Listener$WithErrorsOnly",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Listener$WithTransformationsOnly",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Listener$WithTransformationsOnly",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LocationStrategy",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$LocationStrategy",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LocationStrategy$Compound",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$LocationStrategy$Compound",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LocationStrategy$ForClassLoader",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$LocationStrategy$ForClassLoader",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LocationStrategy$NoOp",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$LocationStrategy$NoOp",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$LocationStrategy$Simple",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$LocationStrategy$Simple",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Matchable",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Matchable",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$PoolStrategy",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$PoolStrategy",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$PoolStrategy$ClassLoading",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$PoolStrategy$ClassLoading",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$PoolStrategy$Default",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$PoolStrategy$Default",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$PoolStrategy$Eager",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$PoolStrategy$Eager",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$PoolStrategy$WithTypePoolCache",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$PoolStrategy$WithTypePoolCache",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$PoolStrategy$WithTypePoolCache$Simple",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$PoolStrategy$WithTypePoolCache$Simple",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RawMatcher",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RawMatcher",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RawMatcher$Conjunction",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RawMatcher$Conjunction",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RawMatcher$Disjunction",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RawMatcher$Disjunction",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RawMatcher$ForElementMatchers",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RawMatcher$ForElementMatchers",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RawMatcher$ForLoadState",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RawMatcher$ForLoadState",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RawMatcher$ForResolvableTypes",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RawMatcher$ForResolvableTypes",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RawMatcher$Inversion",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RawMatcher$Inversion",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RawMatcher$Trivial",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RawMatcher$Trivial",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionImmediateMatcher",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionImmediateMatcher",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionImmediateMatcher$Conjunction",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionImmediateMatcher$Conjunction",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionImmediateMatcher$Disjunction",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionImmediateMatcher$Disjunction",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionImmediateMatcher$ForElementMatchers",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionImmediateMatcher$ForElementMatchers",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionImmediateMatcher$Trivial",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionImmediateMatcher$Trivial",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionOnErrorMatcher",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionOnErrorMatcher",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionOnErrorMatcher$Conjunction",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionOnErrorMatcher$Conjunction",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionOnErrorMatcher$Disjunction",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionOnErrorMatcher$Disjunction",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionOnErrorMatcher$ForElementMatchers",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionOnErrorMatcher$ForElementMatchers",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionOnErrorMatcher$Trivial",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$ResubmissionOnErrorMatcher$Trivial",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$WithImplicitDiscoveryStrategy",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$WithImplicitDiscoveryStrategy",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$WithResubmissionSpecification",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$WithResubmissionSpecification",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$WithoutBatchStrategy",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$WithoutBatchStrategy",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$WithoutResubmissionSpecification",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionListenable$WithoutResubmissionSpecification",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$BatchAllocator",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$BatchAllocator",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$BatchAllocator$ForFixedSize",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$BatchAllocator$ForFixedSize",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$BatchAllocator$ForMatchedGrouping",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$BatchAllocator$ForMatchedGrouping",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$BatchAllocator$ForTotal",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$BatchAllocator$ForTotal",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$BatchAllocator$Partitioning",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$BatchAllocator$Partitioning",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$BatchAllocator$Slicing",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$BatchAllocator$Slicing",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$BatchAllocator$Slicing$SlicingIterable",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$BatchAllocator$Slicing$SlicingIterable",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$BatchAllocator$Slicing$SlicingIterable$SlicingIterator",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$BatchAllocator$Slicing$SlicingIterable$SlicingIterator",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Collector",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Collector",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Collector$ForRedefinition",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Collector$ForRedefinition",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Collector$ForRetransformation",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Collector$ForRetransformation",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Collector$PrependableIterator",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Collector$PrependableIterator",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$DiscoveryStrategy",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$DiscoveryStrategy",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$DiscoveryStrategy$Explicit",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$DiscoveryStrategy$Explicit",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$DiscoveryStrategy$Reiterating",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$DiscoveryStrategy$Reiterating",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$DiscoveryStrategy$Reiterating$ReiteratingIterable",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$DiscoveryStrategy$Reiterating$ReiteratingIterable",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$DiscoveryStrategy$Reiterating$ReiteratingIterator",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$DiscoveryStrategy$Reiterating$ReiteratingIterator",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$DiscoveryStrategy$SinglePass",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$DiscoveryStrategy$SinglePass",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Dispatcher",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Dispatcher",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$Adapter",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$Adapter",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$BatchReallocator",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$BatchReallocator",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$Compound",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$Compound",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$Compound$CompoundIterable",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$Compound$CompoundIterable",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$Compound$CompoundIterable$CompoundIterator",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$Compound$CompoundIterable$CompoundIterator",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$ErrorEscalating",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$ErrorEscalating",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$NoOp",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$NoOp",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$Pausing",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$Pausing",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$StreamWriting",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$StreamWriting",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$Yielding",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$Listener$Yielding",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionEnforcer",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionEnforcer",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionEnforcer$Disabled",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionEnforcer$Disabled",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionScheduler",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionScheduler",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionScheduler$AtFixedRate",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionScheduler$AtFixedRate",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionScheduler$Cancelable",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionScheduler$Cancelable",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionScheduler$Cancelable$ForFuture",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionScheduler$Cancelable$ForFuture",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionScheduler$Cancelable$NoOp",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionScheduler$Cancelable$NoOp",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionScheduler$NoOp",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionScheduler$NoOp",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionScheduler$WithFixedDelay",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionScheduler$WithFixedDelay",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionStrategy",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionStrategy",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionStrategy$Disabled",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionStrategy$Disabled",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionStrategy$Enabled",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionStrategy$Enabled",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionStrategy$Enabled$LookupKey",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionStrategy$Enabled$LookupKey",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionStrategy$Enabled$ResubmissionInstallationListener",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionStrategy$Enabled$ResubmissionInstallationListener",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionStrategy$Enabled$Resubmitter",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionStrategy$Enabled$Resubmitter",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionStrategy$Enabled$Resubmitter$ConcurrentHashSet",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionStrategy$Enabled$Resubmitter$ConcurrentHashSet",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionStrategy$Enabled$StorageKey",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionStrategy$Enabled$StorageKey",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionStrategy$Installation",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$RedefinitionStrategy$ResubmissionStrategy$Installation",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Transformer",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Transformer",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Transformer$ForAdvice",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Transformer$ForAdvice",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Transformer$ForAdvice$Entry",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Transformer$ForAdvice$Entry",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Transformer$ForAdvice$Entry$ForSplitAdvice",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Transformer$ForAdvice$Entry$ForSplitAdvice",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Transformer$ForAdvice$Entry$ForUnifiedAdvice",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Transformer$ForAdvice$Entry$ForUnifiedAdvice",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$Transformer$ForBuildPlugin",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$Transformer$ForBuildPlugin",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$TransformerDecorator",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$TransformerDecorator",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$TransformerDecorator$Compound",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$TransformerDecorator$Compound",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$TransformerDecorator$NoOp",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$TransformerDecorator$NoOp",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$TypeStrategy",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$TypeStrategy",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$TypeStrategy$Default",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$TypeStrategy$Default",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.AgentBuilder$TypeStrategy$ForBuildEntryPoint",
+      "relocatedClass" : "net.bytebuddy.agent.builder.AgentBuilder$TypeStrategy$ForBuildEntryPoint",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.LambdaFactory",
+      "relocatedClass" : "net.bytebuddy.agent.builder.LambdaFactory",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.ResettableClassFileTransformer",
+      "relocatedClass" : "net.bytebuddy.agent.builder.ResettableClassFileTransformer",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.ResettableClassFileTransformer$AbstractBase",
+      "relocatedClass" : "net.bytebuddy.agent.builder.ResettableClassFileTransformer$AbstractBase",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.agent.builder.ResettableClassFileTransformer$WithDelegation",
+      "relocatedClass" : "net.bytebuddy.agent.builder.ResettableClassFileTransformer$WithDelegation",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.asm.Advice",
+      "relocatedClass" : "net.bytebuddy.asm.Advice",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.asm.Advice$AdviceVisitor",
+      "relocatedClass" : "net.bytebuddy.asm.Advice$AdviceVisitor",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.asm.Advice$AdviceVisitor$WithExitAdvice",
+      "relocatedClass" : "net.bytebuddy.asm.Advice$AdviceVisitor$WithExitAdvice",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.asm.Advice$AdviceVisitor$WithExitAdvice$WithExceptionHandling",
+      "relocatedClass" : "net.bytebuddy.asm.Advice$AdviceVisitor$WithExitAdvice$WithExceptionHandling",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.asm.Advice$AdviceVisitor$WithExitAdvice$WithoutExceptionHandling",
+      "relocatedClass" : "net.bytebuddy.asm.Advice$AdviceVisitor$WithExitAdvice$WithoutExceptionHandling",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.asm.Advice$AdviceVisitor$WithoutExitAdvice",
+      "relocatedClass" : "net.bytebuddy.asm.Advice$AdviceVisitor$WithoutExitAdvice",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.asm.Advice$AllArguments",
+      "relocatedClass" : "net.bytebuddy.asm.Advice$AllArguments",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.asm.Advice$Appender",
+      "relocatedClass" : "net.bytebuddy.asm.Advice$Appender",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.asm.Advice$Appender$EmulatingMethodVisitor",
+      "relocatedClass" : "net.bytebuddy.asm.Advice$Appender$EmulatingMethodVisitor",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.asm.Advice$Argument",
+      "relocatedClass" : "net.bytebuddy.asm.Advice$Argument",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.asm.Advice$ArgumentHandler",
+      "relocatedClass" : "net.bytebuddy.asm.Advice$ArgumentHandler",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.asm.Advice$ArgumentHandler$Factory",
+      "relocatedClass" : "net.bytebuddy.asm.Advice$ArgumentHandler$Factory",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.asm.Advice$ArgumentHandler$ForAdvice",
+      "relocatedClass" : "net.bytebuddy.asm.Advice$ArgumentHandler$ForAdvice",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.asm.Advice$ArgumentHandler$ForAdvice$Default",
+      "relocatedClass" : "net.bytebuddy.asm.Advice$ArgumentHandler$ForAdvice$Default",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.asm.Advice$ArgumentHandler$ForAdvice$Default$ForMethodEnter",
+      "relocatedClass" : "net.bytebuddy.asm.Advice$ArgumentHandler$ForAdvice$Default$ForMethodEnter",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
+    }, {
+      "originalClass" : "org.assertj.core.internal.bytebuddy.asm.Advice$ArgumentHandler$ForAdvice$Default$ForMethodExit",
+      "relocatedClass" : "net.bytebuddy.asm.Advice$ArgumentHandler$ForAdvice$Default$ForMethodExit",
+      "targetArtifactGa" : "net.bytebuddy:byte-buddy",
+      "targetVersion" : "1.12.10",
+      "exactMemberMatch" : true
     } ]
   } ],
   "experiments" : [ {
@@ -1594,23 +1698,26 @@
     "originalBreakingVersion" : "3.23.0",
     "direct" : true,
     "intervention" : "Pinned direct <dependency> org.assertj:assertj-core -> 3.22.0",
+    "goalsExecuted" : [ "test-compile" ],
+    "patchVerified" : true,
+    "patchVerificationNote" : "Verified resolved tree: org.assertj:assertj-core resolved to 3.22.0 (was 3.23.0).",
     "buildOutcome" : {
       "label" : "revert-assertj-core-to-3.22.0",
       "status" : "PASS",
       "failureCategory" : "NONE",
       "exitCode" : 0,
-      "durationMs" : 9988,
+      "durationMs" : 10425,
       "command" : "mvn -B -ntp test-compile",
       "isolationMode" : "LOCAL_ISOLATED_TEMP_COPY",
       "javaVersionUsed" : "java-21-openjdk-amd64",
       "signatures" : [ ],
-      "logExcerpt" : "[INFO] \n[INFO] --- resources:3.2.0:testResources (default-testResources) @ assertj-guava ---\n[INFO] Using 'UTF-8' encoding to copy filtered resources.\n[INFO] Using 'UTF-8' encoding to copy filtered properties files.\n[INFO] Copying 1 resource\n[INFO] \n[INFO] --- compiler:3.10.1:testCompile (default-testCompile) @ assertj-guava ---\n[INFO] Changes detected - recompiling the module!\n[INFO] Compiling 87 source files to /tmp/bumptrace-exp-assertj-core-6237352812293828757/target/test-classes\n[INFO] ------------------------------------------------------------------------\n[INFO] BUILD SUCCESS\n[INFO] ------------------------------------------------------------------------\n[INFO] Total time:  7.775 s\n[INFO] Finished at: 2026-12-27T15:36:09+05:30\n[INFO] ------------------------------------------------------------------------",
+      "logExcerpt" : "[INFO] \n[INFO] --- resources:3.2.0:testResources (default-testResources) @ assertj-guava ---\n[INFO] Using 'UTF-8' encoding to copy filtered resources.\n[INFO] Using 'UTF-8' encoding to copy filtered properties files.\n[INFO] Copying 1 resource\n[INFO] \n[INFO] --- compiler:3.10.1:testCompile (default-testCompile) @ assertj-guava ---\n[INFO] Changes detected - recompiling the module!\n[INFO] Compiling 87 source files to /tmp/bumptrace-exp-assertj-core-4249147884729237458/target/test-classes\n[INFO] ------------------------------------------------------------------------\n[INFO] BUILD SUCCESS\n[INFO] ------------------------------------------------------------------------\n[INFO] Total time:  8.289 s\n[INFO] Finished at: 2026-12-29T11:36:04+05:30\n[INFO] ------------------------------------------------------------------------",
       "notes" : "Build succeeded cleanly."
     },
     "verdict" : "CONFIRMED_CAUSE",
-    "evidence" : "Baseline pre-update passed, breaking build failed (ENFORCER_FAILURE), and reverting only org.assertj:assertj-core from 3.23.0 to 3.22.0 restored a passing build (exit 0)."
+    "evidence" : "Baseline pre-update passed, breaking build failed (ENFORCER_FAILURE), resolved tree verified org.assertj:assertj-core=3.22.0, and executing test-compile restored PASS (exit 0)."
   } ],
-  "summaryVerdict" : "CONFIRMED_CAUSE — Controlled reversion confirmed responsibility: org.assertj:assertj-core.",
-  "keyFindings" : [ "Dependency tree diff found 1 changed (1 direct, 0 transitive), 1 added, and 0 removed dependencies.", "Baseline build: PASS (NONE, exit 0, 8948 ms). Breaking build: REPRODUCED_FAILURE (ENFORCER_FAILURE, exit 1, 4331 ms).", "ASM bytecode diff for org.assertj:assertj-core (3.22.0 -> 3.23.0): 2277 removed public/protected API symbol(s) [ANALYZED].", "Experiment [org.assertj:assertj-core -> 3.22.0]: CONFIRMED_CAUSE (PASS, exit 0)." ],
-  "limitations" : [ "Docker daemon is not accessible on this host; builds ran in copied local temp workspaces sharing the host Maven repository (~/.m2/repository).", "Single-change reversion experiments test one dependency at a time and may not isolate coupled multi-dependency updates.", "OW2 ASM bytecode inspection reports removed public/protected classes, constructors, methods, and fields; behavioral/runtime changes without signature removals require test execution.", "Maven dependency tree resolution uses maven-dependency-plugin:tree for full parent/BOM/profile accuracy; Aether is used directly for JAR resolution and artifact-level graph queries." ]
+  "summaryVerdict" : "CONFIRMED_CAUSE — Verified reversion confirmed responsibility: org.assertj:assertj-core.",
+  "keyFindings" : [ "Dependency tree diff found 1 changed (1 direct, 0 transitive), 1 added, and 0 removed dependencies.", "Added transitive dependency: net.bytebuddy:byte-buddy:1.12.10 (compile) via org.assertj:assertj-guava -> org.assertj:assertj-core -> net.bytebuddy:byte-buddy.", "Baseline build: PASS (NONE, exit 0, 10843 ms). Breaking build: REPRODUCED_FAILURE (ENFORCER_FAILURE, exit 1, 4583 ms).", "ASM bytecode diff for org.assertj:assertj-core (3.22.0 -> 3.23.0): 17 unmatched removed public/protected API symbol(s), 2260 relocated/unshaded class(es) [ANALYZED].", "Experiment [org.assertj:assertj-core -> 3.22.0, goals=test-compile, patchVerified=true]: CONFIRMED_CAUSE (PASS, exit 0)." ],
+  "limitations" : [ "Docker daemon is not accessible on this host; builds ran in copied local temp workspaces sharing the host Maven repository (~/.m2/repository).", "Single-change reversion experiments test one dependency version at a time and may not isolate coupled multi-dependency updates or newly added transitives without exclusions.", "OW2 ASM bytecode inspection reports removed public/protected classes, constructors, methods, and fields; behavioral/runtime changes without signature removals require test execution.", "Relocation detection checks newly added post-update companion JARs; renamed/relocated classes whose package differs from known markers or moved into unchanged JARs may remain unmatched.", "Maven dependency tree resolution uses maven-dependency-plugin:tree for full parent/BOM/profile accuracy; Aether is used directly for JAR resolution." ]
 }

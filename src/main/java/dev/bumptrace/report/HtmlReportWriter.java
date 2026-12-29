@@ -167,17 +167,23 @@ public final class HtmlReportWriter {
 
         sb.append("<div class=\"verdict-banner\">Summary Verdict: ").append(esc(report.summaryVerdict())).append("</div>\n");
 
-        // KPI row
-        int totalApiChanges = report.bytecodeDiffs().stream().mapToInt(BytecodeDiffResult::totalChangesCount).sum();
+        // KPI row — surfaces changed + added + removed deps AND separates genuine ASM removals from relocated classes
+        DependencyDiff diff = report.dependencyDiff();
+        int totalApiRemovals = report.bytecodeDiffs().stream().mapToInt(BytecodeDiffResult::totalChangesCount).sum();
+        int totalRelocated = report.bytecodeDiffs().stream().mapToInt(BytecodeDiffResult::totalRelocatedClasses).sum();
         long confirmed = report.experiments().stream().filter(e -> e.verdict() == ExperimentResult.Verdict.CONFIRMED_CAUSE).count();
+        long transitiveAdded = diff.added().stream().filter(e -> !e.direct()).count();
+
+        String depVal = diff.changed().size() + " changed / +" + diff.added().size() + " / -" + diff.removed().size();
+        String depHint = diff.directChangedCount() + " direct, " + diff.transitiveChangedCount() + " transitive"
+                + (transitiveAdded > 0 ? " (" + transitiveAdded + " transitive added)" : "");
+
         sb.append("<div class=\"kpi-grid\">");
         sb.append(kpi("Pre / Breaking Build", report.preBuild().status() + " / " + report.breakingBuild().status(),
                 "Category: " + report.breakingBuild().failureCategory(), "err"));
-        sb.append(kpi("Dependency Changes", String.valueOf(report.dependencyDiff().changed().size()),
-                report.dependencyDiff().directChangedCount() + " direct, "
-                        + report.dependencyDiff().transitiveChangedCount() + " transitive", ""));
-        sb.append(kpi("ASM API Removals", String.valueOf(totalApiChanges),
-                report.bytecodeDiffs().size() + " JAR pair(s) inspected", "warn"));
+        sb.append(kpi("Dependency Changes", depVal, depHint, ""));
+        sb.append(kpi("ASM Unmatched Removals", String.valueOf(totalApiRemovals),
+                totalRelocated + " relocated/unshaded class(es) reported separately", "warn"));
         sb.append(kpi("Confirmed Causes", String.valueOf(confirmed),
                 report.experiments().size() + " counterfactual run(s)", ""));
         sb.append("</div>\n");
@@ -196,7 +202,6 @@ public final class HtmlReportWriter {
         sb.append("</div></section>\n");
 
         // Dependency Diff
-        DependencyDiff diff = report.dependencyDiff();
         sb.append("<section><h2>2. Dependency Tree Comparison (").append(esc(diff.resolverUsed())).append(")</h2>");
         sb.append("<p class=\"meta-kv\">Pre nodes: <strong>").append(diff.preTotalCount())
                 .append("</strong> &nbsp;|&nbsp; Post nodes: <strong>").append(diff.postTotalCount())
@@ -249,11 +254,15 @@ public final class HtmlReportWriter {
         if (report.experiments().isEmpty()) {
             sb.append("<p class=\"meta-kv\">No counterfactual experiments were executed (baseline or breaking build did not meet preconditions, or no version changes detected).</p>");
         } else {
-            sb.append("<table><thead><tr><th>Candidate</th><th>Intervention</th><th>Build Outcome</th><th>Verdict</th><th>Evidence</th></tr></thead><tbody>");
+            sb.append("<table><thead><tr><th>Candidate</th><th>Intervention &amp; Goals</th><th>Tree Verified</th><th>Build Outcome</th><th>Verdict</th><th>Evidence</th></tr></thead><tbody>");
             for (ExperimentResult e : report.experiments()) {
                 sb.append("<tr><td><code>").append(esc(e.candidateGa())).append("</code><br/>")
                         .append("<span class=\"meta-kv\">").append(e.direct() ? "Direct" : "Transitive").append("</span></td>")
-                        .append("<td>").append(esc(e.intervention())).append("</td>")
+                        .append("<td>").append(esc(e.intervention()))
+                        .append("<br/><span class=\"meta-kv\">Goals: <code>").append(esc(String.join(" ", e.goalsExecuted()))).append("</code></span></td>")
+                        .append("<td><span class=\"badge ").append(e.patchVerified() ? "badge-pass" : "badge-env").append("\">")
+                        .append(e.patchVerified() ? "VERIFIED" : "UNVERIFIED").append("</span>")
+                        .append("<br/><span class=\"meta-kv\">").append(esc(e.patchVerificationNote())).append("</span></td>")
                         .append("<td>").append(statusBadge(e.buildOutcome().status()))
                         .append("<br/><span class=\"meta-kv\">exit ").append(e.buildOutcome().exitCode())
                         .append(", ").append(e.buildOutcome().durationMs()).append(" ms</span></td>")
@@ -275,9 +284,11 @@ public final class HtmlReportWriter {
                         .append("</code>) &nbsp;|&nbsp; Status: <strong>").append(esc(b.status()))
                         .append("</strong> &nbsp;|&nbsp; Public classes: ").append(b.prePublicClasses())
                         .append(" &rarr; ").append(b.postPublicClasses())
-                        .append(" &nbsp;|&nbsp; Removed API symbols: <strong>").append(b.totalChangesCount())
+                        .append(" &nbsp;|&nbsp; Unmatched removals: <strong>").append(b.totalChangesCount())
+                        .append("</strong> &nbsp;|&nbsp; Relocated/unshaded: <strong>").append(b.totalRelocatedClasses())
                         .append("</strong><br/>").append(esc(b.note())).append("</p>");
                 if (!b.changes().isEmpty()) {
+                    sb.append("<p class=\"meta-kv\" style=\"margin-top:10px\"><strong>Unmatched Removed Public/Protected Symbols (").append(b.totalChangesCount()).append(")</strong></p>");
                     sb.append("<table><thead><tr><th>Type</th><th>Owner</th><th>Removed Public/Protected Symbol</th></tr></thead><tbody>");
                     int shown = Math.min(b.changes().size(), 20);
                     for (int i = 0; i < shown; i++) {
@@ -287,9 +298,27 @@ public final class HtmlReportWriter {
                                 .append("</code></td><td><code>").append(esc(ch.signatureDisplay())).append("</code></td></tr>");
                     }
                     sb.append("</tbody></table>");
-                    if (b.changes().size() > shown) {
+                    if (b.totalChangesCount() > shown) {
                         sb.append("<p class=\"meta-kv\">Showing top ").append(shown).append(" of ")
-                                .append(b.changes().size()).append(" entries; full list available in the JSON report.</p>");
+                                .append(b.totalChangesCount()).append(" unmatched entries; exported entries are in the JSON report.</p>");
+                    }
+                }
+                if (!b.relocatedClasses().isEmpty()) {
+                    sb.append("<p class=\"meta-kv\" style=\"margin-top:14px\"><strong>Relocated / Unshaded Classes Matched in Companion JARs (").append(b.totalRelocatedClasses()).append(")</strong></p>");
+                    sb.append("<table><thead><tr><th>Original Class</th><th>Relocated Class</th><th>Companion Artifact</th><th>Members</th></tr></thead><tbody>");
+                    int shown = Math.min(b.relocatedClasses().size(), 15);
+                    for (int i = 0; i < shown; i++) {
+                        var rel = b.relocatedClasses().get(i);
+                        sb.append("<tr><td><code>").append(esc(rel.originalClass())).append("</code></td>")
+                                .append("<td><code>").append(esc(rel.relocatedClass())).append("</code></td>")
+                                .append("<td><code>").append(esc(rel.targetArtifactGa())).append(":").append(esc(rel.targetVersion())).append("</code></td>")
+                                .append("<td><span class=\"badge ").append(rel.exactMemberMatch() ? "badge-pass" : "badge-info").append("\">")
+                                .append(rel.exactMemberMatch() ? "EXACT" : "PARTIAL").append("</span></td></tr>");
+                    }
+                    sb.append("</tbody></table>");
+                    if (b.totalRelocatedClasses() > shown) {
+                        sb.append("<p class=\"meta-kv\">Showing top ").append(shown).append(" of ")
+                                .append(b.totalRelocatedClasses()).append(" relocated classes; exported entries are in the JSON report.</p>");
                     }
                 }
             }
@@ -350,6 +379,7 @@ public final class HtmlReportWriter {
             case CONFIRMED_CAUSE -> "<span class=\"badge badge-pass\">CONFIRMED_CAUSE</span>";
             case FAILURE_SIGNATURE_CHANGED -> "<span class=\"badge badge-env\">SIGNATURE_CHANGED</span>";
             case NO_EFFECT -> "<span class=\"badge badge-fail\">NO_EFFECT</span>";
+            case PATCH_NOT_EFFECTIVE -> "<span class=\"badge badge-env\">PATCH_NOT_EFFECTIVE</span>";
             case ENVIRONMENT_ERROR -> "<span class=\"badge badge-env\">ENVIRONMENT_ERROR</span>";
             case INCONCLUSIVE -> "<span class=\"badge badge-info\">INCONCLUSIVE</span>";
         };

@@ -1,9 +1,11 @@
 package dev.bumptrace;
 
 import dev.bumptrace.bytecode.BytecodeApiDiffer;
+import dev.bumptrace.bytecode.BytecodeApiDiffer.CompanionJar;
 import dev.bumptrace.model.BuildOutcome;
 import dev.bumptrace.model.BytecodeDiffResult;
 import dev.bumptrace.model.DependencyDiff;
+import dev.bumptrace.model.DependencyDiff.DependencyEntry;
 import dev.bumptrace.model.DependencyNode;
 import dev.bumptrace.model.ExperimentResult.DiagnosticReport;
 import dev.bumptrace.model.ExperimentResult.EnvironmentStatus;
@@ -20,6 +22,7 @@ import picocli.CommandLine.Command;
 import picocli.CommandLine.Option;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.Callable;
@@ -84,15 +87,7 @@ public final class BumpTraceCli implements Runnable {
             DependencyNode pre = resolver.resolveProjectTree(preDir);
             DependencyNode post = resolver.resolveProjectTree(breakingDir);
             DependencyDiff diff = new DependencyDiffer().diff(pre, post, "maven-dependency-plugin:3.8.1:tree");
-            System.out.println("Changed: " + diff.changed().size()
-                    + " (" + diff.directChangedCount() + " direct, " + diff.transitiveChangedCount() + " transitive)");
-            for (var c : diff.changed()) {
-                System.out.printf("  [%s] %s: %s -> %s (depth %d->%d)%n",
-                        c.direct() ? "DIRECT" : "TRANSITIVE", c.gaKey(), c.previousVersion(), c.newVersion(),
-                        c.previousDepth(), c.newDepth());
-            }
-            System.out.println("Added  : " + diff.added().size());
-            System.out.println("Removed: " + diff.removed().size());
+            printDependencySummary(diff);
             return 0;
         }
     }
@@ -107,21 +102,35 @@ public final class BumpTraceCli implements Runnable {
         String fromVersion;
         @Option(names = "--to", required = true, description = "New version.")
         String toVersion;
+        @Option(names = "--companion", description = "Optional companion JAR coord (groupId:artifactId:version) for relocation checks.")
+        List<String> companionCoords = new ArrayList<>();
 
         @Override
         public Integer call() {
             MavenTreeResolver resolver = MavenTreeResolver.defaultResolver();
             Optional<Path> preJar = resolver.resolveJar(groupId, artifactId, "", fromVersion);
             Optional<Path> postJar = resolver.resolveJar(groupId, artifactId, "", toVersion);
+            List<CompanionJar> companions = new ArrayList<>();
+            for (String gav : companionCoords) {
+                String[] parts = gav.split(":");
+                if (parts.length == 3) {
+                    resolver.resolveJar(parts[0], parts[1], "", parts[2])
+                            .ifPresent(p -> companions.add(new CompanionJar(parts[0] + ":" + parts[1], parts[2], p)));
+                }
+            }
             BytecodeDiffResult res = new BytecodeApiDiffer().diffJars(
                     groupId + ":" + artifactId, fromVersion, toVersion,
-                    preJar.orElse(null), postJar.orElse(null));
-            System.out.println("Artifact: " + res.artifactGa() + " (" + fromVersion + " -> " + toVersion + ")");
-            System.out.println("Status  : " + res.status() + " — " + res.note());
-            System.out.println("Classes : " + res.prePublicClasses() + " -> " + res.postPublicClasses());
-            System.out.println("Removed : " + res.totalChangesCount() + " symbol(s)");
+                    preJar.orElse(null), postJar.orElse(null), companions);
+            System.out.println("Artifact  : " + res.artifactGa() + " (" + fromVersion + " -> " + toVersion + ")");
+            System.out.println("Status    : " + res.status() + " — " + res.note());
+            System.out.println("Classes   : " + res.prePublicClasses() + " -> " + res.postPublicClasses());
+            System.out.println("Unmatched : " + res.totalChangesCount() + " removed symbol(s)");
+            System.out.println("Relocated : " + res.totalRelocatedClasses() + " class(es) matched in companion JAR(s)");
             res.changes().stream().limit(25).forEach(ch ->
                     System.out.println("  [" + ch.type() + "] " + ch.signatureDisplay()));
+            res.relocatedClasses().stream().limit(10).forEach(rel ->
+                    System.out.println("  [RELOCATED -> " + rel.targetArtifactGa() + ":" + rel.targetVersion() + "] "
+                            + rel.originalClass() + " -> " + rel.relocatedClass()));
             return "ANALYZED".equals(res.status()) ? 0 : 1;
         }
     }
@@ -187,14 +196,41 @@ public final class BumpTraceCli implements Runnable {
             System.out.println("Verdict   : " + report.summaryVerdict());
             System.out.println("Pre Build : " + report.preBuild().status() + " (" + report.preBuild().failureCategory() + ")");
             System.out.println("Brk Build : " + report.breakingBuild().status() + " (" + report.breakingBuild().failureCategory() + ")");
-            System.out.println("Changes   : " + report.dependencyDiff().changed().size()
-                    + " (" + report.dependencyDiff().directChangedCount() + " direct, "
-                    + report.dependencyDiff().transitiveChangedCount() + " transitive)");
-            System.out.println("JSON      : " + jsonOut.toAbsolutePath());
-            if (htmlOut != null) {
-                System.out.println("HTML      : " + htmlOut.toAbsolutePath());
+            printDependencySummary(report.dependencyDiff());
+            for (BytecodeDiffResult b : report.bytecodeDiffs()) {
+                System.out.printf("ASM Diff  : %s (%s -> %s) — %d unmatched removal(s), %d relocated class(es)%n",
+                        b.artifactGa(), b.previousVersion(), b.newVersion(),
+                        b.totalChangesCount(), b.totalRelocatedClasses());
             }
-            return report.preBuild().status() == BuildOutcome.Status.ENVIRONMENT_ERROR ? 2 : 0;
+            System.out.println("JSON      : " + jsonOut);
+            if (htmlOut != null) {
+                System.out.println("HTML      : " + htmlOut);
+            }
+            boolean envFailure = report.preBuild().status() == BuildOutcome.Status.ENVIRONMENT_ERROR
+                    || report.breakingBuild().status() == BuildOutcome.Status.ENVIRONMENT_ERROR;
+            return envFailure ? 2 : 0;
+        }
+    }
+
+    static void printDependencySummary(DependencyDiff diff) {
+        System.out.println("Changed   : " + diff.changed().size()
+                + " (" + diff.directChangedCount() + " direct, " + diff.transitiveChangedCount() + " transitive)");
+        for (var c : diff.changed()) {
+            System.out.printf("  [%s] %s: %s -> %s (depth %d->%d) via %s%n",
+                    c.direct() ? "DIRECT" : "TRANSITIVE", c.gaKey(), c.previousVersion(), c.newVersion(),
+                    c.previousDepth(), c.newDepth(), String.join(" -> ", c.postPath()));
+        }
+        System.out.println("Added     : " + diff.added().size());
+        for (DependencyEntry e : diff.added()) {
+            System.out.printf("  [ADDED %s] %s (%s) via %s%n",
+                    e.direct() ? "DIRECT" : "TRANSITIVE", e.coord().gav(), e.coord().scope(),
+                    String.join(" -> ", e.path()));
+        }
+        System.out.println("Removed   : " + diff.removed().size());
+        for (DependencyEntry e : diff.removed()) {
+            System.out.printf("  [REMOVED %s] %s (%s) previously via %s%n",
+                    e.direct() ? "DIRECT" : "TRANSITIVE", e.coord().gav(), e.coord().scope(),
+                    String.join(" -> ", e.path()));
         }
     }
 

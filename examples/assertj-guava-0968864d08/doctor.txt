@@ -1,7 +1,7 @@
 === BumpTrace Environment Check ===
 Java Version : 21.0.13.1
 JAVA_HOME    : /usr/lib/jvm/java-21-openjdk-amd64
-Maven        : [1mApache Maven 3.9.12
+Maven        : Apache Maven 3.9.12
 OS           : Linux 7.0.0-48-generic (amd64)
 Docker CLI   : true
 Docker Daemon: false

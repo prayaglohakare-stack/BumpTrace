@@ -1,6 +1,7 @@
 package dev.bumptrace.service;
 
 import dev.bumptrace.bytecode.BytecodeApiDiffer;
+import dev.bumptrace.bytecode.BytecodeApiDiffer.CompanionJar;
 import dev.bumptrace.experiment.CounterfactualInvestigator;
 import dev.bumptrace.experiment.PomPatcher;
 import dev.bumptrace.model.BuildOutcome;
@@ -8,6 +9,7 @@ import dev.bumptrace.model.BytecodeDiffResult;
 import dev.bumptrace.model.DependencyDiff;
 import dev.bumptrace.model.DependencyDiff.ChangeKind;
 import dev.bumptrace.model.DependencyDiff.DependencyChange;
+import dev.bumptrace.model.DependencyDiff.DependencyEntry;
 import dev.bumptrace.model.DependencyNode;
 import dev.bumptrace.model.ExperimentResult;
 import dev.bumptrace.model.ExperimentResult.DiagnosticReport;
@@ -46,7 +48,8 @@ public final class AnalysisPipeline {
         this.differ = differ;
         this.bytecodeDiffer = bytecodeDiffer;
         this.buildRunner = buildRunner;
-        this.investigator = new CounterfactualInvestigator(buildRunner, new PomPatcher(), maxExperiments);
+        this.investigator = new CounterfactualInvestigator(
+                buildRunner, new PomPatcher(), maxExperiments, treeResolver::resolveProjectTree);
     }
 
     public DiagnosticReport run(String caseId,
@@ -64,7 +67,10 @@ public final class AnalysisPipeline {
         DependencyNode postTree = treeResolver.resolveProjectTree(breakingDir);
         DependencyDiff depDiff = differ.diff(preTree, postTree, "maven-dependency-plugin:3.8.1:tree + aether-jar-resolver");
 
-        // 2. Inspect bytecode API changes for changed dependency JARs via Maven Resolver + OW2 ASM
+        // 2. Resolve newly added post-update JARs as relocation companions so unshaded classes aren't falsely flagged as removed
+        List<CompanionJar> companionJars = resolveAddedCompanionJars(depDiff);
+
+        // 3. Inspect bytecode API changes for changed dependency JARs via Maven Resolver + OW2 ASM
         List<BytecodeDiffResult> bytecodeDiffs = new ArrayList<>();
         List<DependencyChange> versionChanges = depDiff.changed().stream()
                 .filter(c -> c.kind() == ChangeKind.VERSION_CHANGED)
@@ -75,11 +81,11 @@ public final class AnalysisPipeline {
             Optional<Path> postJar = treeResolver.resolveJar(c.groupId(), c.artifactId(), c.classifier(), c.newVersion());
             bytecodeDiffs.add(bytecodeDiffer.diffJars(
                     c.gaKey(), c.previousVersion(), c.newVersion(),
-                    preJar.orElse(null), postJar.orElse(null)
+                    preJar.orElse(null), postJar.orElse(null), companionJars
             ));
         }
 
-        // 3. Reproduce baseline pre-update and breaking-update builds in clean workspace copies
+        // 4. Reproduce baseline pre-update and breaking-update builds in clean workspace copies
         Path preCopy = CounterfactualInvestigator.copyWorkspace(preDir, "pre");
         Path breakingCopy = CounterfactualInvestigator.copyWorkspace(breakingDir, "breaking");
         BuildOutcome preOutcome;
@@ -92,11 +98,11 @@ public final class AnalysisPipeline {
             CounterfactualInvestigator.deleteQuietly(breakingCopy);
         }
 
-        // 4. Run controlled counterfactual reversion experiments (only if pre=PASS and breaking=REPRODUCED_FAILURE)
+        // 5. Run controlled counterfactual reversion experiments (only if pre=PASS and breaking=REPRODUCED_FAILURE)
         List<ExperimentResult> experiments = investigator.investigate(
                 breakingDir, preOutcome, breakingOutcome, depDiff, mavenGoals);
 
-        // 5. Summarize findings strictly supported by collected evidence
+        // 6. Summarize findings strictly supported by collected evidence
         List<String> findings = buildFindings(preOutcome, breakingOutcome, depDiff, bytecodeDiffs, experiments);
         String summaryVerdict = summarizeVerdict(preOutcome, breakingOutcome, experiments);
         List<String> limitations = buildLimitations(env);
@@ -121,6 +127,19 @@ public final class AnalysisPipeline {
         );
     }
 
+    private List<CompanionJar> resolveAddedCompanionJars(DependencyDiff depDiff) {
+        List<CompanionJar> companions = new ArrayList<>();
+        for (DependencyEntry entry : depDiff.added()) {
+            var coord = entry.coord();
+            if (!"jar".equals(coord.type())) {
+                continue;
+            }
+            Optional<Path> jar = treeResolver.resolveJar(coord.groupId(), coord.artifactId(), coord.classifier(), coord.version());
+            jar.ifPresent(path -> companions.add(new CompanionJar(coord.gaKey(), coord.version(), path)));
+        }
+        return companions;
+    }
+
     private static String summarizeVerdict(BuildOutcome pre, BuildOutcome breaking, List<ExperimentResult> experiments) {
         if (pre.status() == BuildOutcome.Status.ENVIRONMENT_ERROR
                 || breaking.status() == BuildOutcome.Status.ENVIRONMENT_ERROR) {
@@ -137,31 +156,43 @@ public final class AnalysisPipeline {
                 .map(ExperimentResult::candidateGa)
                 .toList();
         if (!confirmed.isEmpty()) {
-            return "CONFIRMED_CAUSE — Controlled reversion confirmed responsibility: " + String.join(", ", confirmed) + ".";
+            return "CONFIRMED_CAUSE — Verified reversion confirmed responsibility: " + String.join(", ", confirmed) + ".";
         }
         return "REPRODUCED_BUT_UNCONFIRMED — Breaking failure (" + breaking.failureCategory()
-                + ") reproduced, but no single reversion restored a green build.";
+                + ") reproduced, but no verified single reversion restored a green build.";
     }
 
-    private static List<String> buildFindings(BuildOutcome pre,
-                                              BuildOutcome breaking,
-                                              DependencyDiff diff,
-                                              List<BytecodeDiffResult> bytecodeDiffs,
-                                              List<ExperimentResult> experiments) {
+    public static List<String> buildFindings(BuildOutcome pre,
+                                             BuildOutcome breaking,
+                                             DependencyDiff diff,
+                                             List<BytecodeDiffResult> bytecodeDiffs,
+                                             List<ExperimentResult> experiments) {
         List<String> out = new ArrayList<>();
         out.add("Dependency tree diff found " + diff.changed().size() + " changed ("
                 + diff.directChangedCount() + " direct, " + diff.transitiveChangedCount() + " transitive), "
                 + diff.added().size() + " added, and " + diff.removed().size() + " removed dependencies.");
+        for (DependencyEntry e : diff.added()) {
+            out.add("Added " + (e.direct() ? "direct" : "transitive") + " dependency: "
+                    + e.coord().gav() + " (" + e.coord().scope() + ") via " + String.join(" -> ", e.path()) + ".");
+        }
+        for (DependencyEntry e : diff.removed()) {
+            out.add("Removed " + (e.direct() ? "direct" : "transitive") + " dependency: "
+                    + e.coord().gav() + " (" + e.coord().scope() + ") previously via " + String.join(" -> ", e.path()) + ".");
+        }
         out.add("Baseline build: " + pre.status() + " (" + pre.failureCategory() + ", exit " + pre.exitCode()
                 + ", " + pre.durationMs() + " ms). Breaking build: " + breaking.status()
                 + " (" + breaking.failureCategory() + ", exit " + breaking.exitCode()
                 + ", " + breaking.durationMs() + " ms).");
         for (BytecodeDiffResult b : bytecodeDiffs) {
-            out.add("ASM bytecode diff for " + b.artifactGa() + " (" + b.previousVersion() + " -> " + b.newVersion()
-                    + "): " + b.totalChangesCount() + " removed public/protected API symbol(s) [" + b.status() + "].");
+            String msg = "ASM bytecode diff for " + b.artifactGa() + " (" + b.previousVersion() + " -> " + b.newVersion()
+                    + "): " + b.totalChangesCount() + " unmatched removed public/protected API symbol(s), "
+                    + b.totalRelocatedClasses() + " relocated/unshaded class(es) [" + b.status() + "].";
+            out.add(msg);
         }
         for (ExperimentResult e : experiments) {
-            out.add("Experiment [" + e.candidateGa() + " -> " + e.testedVersion() + "]: "
+            out.add("Experiment [" + e.candidateGa() + " -> " + e.testedVersion()
+                    + ", goals=" + String.join(" ", e.goalsExecuted())
+                    + ", patchVerified=" + e.patchVerified() + "]: "
                     + e.verdict() + " (" + e.buildOutcome().status() + ", exit " + e.buildOutcome().exitCode() + ").");
         }
         return out;
@@ -172,9 +203,10 @@ public final class AnalysisPipeline {
         if (!env.dockerDaemonAccessible()) {
             lims.add("Docker daemon is not accessible on this host; builds ran in copied local temp workspaces sharing the host Maven repository (~/.m2/repository).");
         }
-        lims.add("Single-change reversion experiments test one dependency at a time and may not isolate coupled multi-dependency updates.");
+        lims.add("Single-change reversion experiments test one dependency version at a time and may not isolate coupled multi-dependency updates or newly added transitives without exclusions.");
         lims.add("OW2 ASM bytecode inspection reports removed public/protected classes, constructors, methods, and fields; behavioral/runtime changes without signature removals require test execution.");
-        lims.add("Maven dependency tree resolution uses maven-dependency-plugin:tree for full parent/BOM/profile accuracy; Aether is used directly for JAR resolution and artifact-level graph queries.");
+        lims.add("Relocation detection checks newly added post-update companion JARs; renamed/relocated classes whose package differs from known markers or moved into unchanged JARs may remain unmatched.");
+        lims.add("Maven dependency tree resolution uses maven-dependency-plugin:tree for full parent/BOM/profile accuracy; Aether is used directly for JAR resolution.");
         return lims;
     }
 }

@@ -4,19 +4,15 @@ import dev.bumptrace.model.BuildOutcome;
 import dev.bumptrace.model.BuildOutcome.FailureCategory;
 import dev.bumptrace.model.BuildOutcome.Status;
 
-import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 /**
  * Runs Maven in a clean copied workspace directory with explicit JAVA_HOME, batch flags,
- * timeout enforcement, and structured log classification.
+ * deadlock-free async output draining, timeout enforcement, and structured log classification.
  */
 public final class LocalIsolatedBuildRunner implements BuildRunner {
 
@@ -70,20 +66,11 @@ public final class LocalIsolatedBuildRunner implements BuildRunner {
             }
 
             Process process = pb.start();
-            StringBuilder output = new StringBuilder();
-            try (BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
-                String line;
-                while ((line = reader.readLine()) != null) {
-                    output.append(line).append('\n');
-                }
-            }
-
-            boolean finished = process.waitFor(timeoutSeconds, TimeUnit.SECONDS);
+            BuildRunner.ProcessResult res = BuildRunner.executeWithTimeout(process, timeoutSeconds);
             long elapsed = System.currentTimeMillis() - start;
-            if (!finished) {
-                process.destroyForcibly();
-                FailureClassifier.Classification c = classifier.classify(-1, true, output.toString());
+
+            if (!res.finished()) {
+                FailureClassifier.Classification c = classifier.classify(-1, true, res.output());
                 return new BuildOutcome(
                         label, c.status(), c.category(), -1, elapsed,
                         cmdDisplay, isolationMode(), javaVer,
@@ -92,13 +79,12 @@ public final class LocalIsolatedBuildRunner implements BuildRunner {
                 );
             }
 
-            int exitCode = process.exitValue();
-            FailureClassifier.Classification c = classifier.classify(exitCode, false, output.toString());
+            FailureClassifier.Classification c = classifier.classify(res.exitCode(), false, res.output());
             return new BuildOutcome(
-                    label, c.status(), c.category(), exitCode, elapsed,
+                    label, c.status(), c.category(), res.exitCode(), elapsed,
                     cmdDisplay, isolationMode(), javaVer,
                     c.signatures(), c.excerpt(),
-                    exitCode == 0 ? "Build succeeded cleanly." : "Build exited with code " + exitCode + "."
+                    res.exitCode() == 0 ? "Build succeeded cleanly." : "Build exited with code " + res.exitCode() + "."
             );
         } catch (IOException | InterruptedException e) {
             if (e instanceof InterruptedException) {

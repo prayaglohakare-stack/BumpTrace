@@ -70,23 +70,19 @@ public final class DockerBuildRunner implements BuildRunner {
             ProcessBuilder pb = new ProcessBuilder(cmd);
             pb.redirectErrorStream(true);
             Process process = pb.start();
-            byte[] bytes = process.getInputStream().readAllBytes();
-            boolean finished = process.waitFor(timeoutSeconds, java.util.concurrent.TimeUnit.SECONDS);
-            String out = new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
+            BuildRunner.ProcessResult res = BuildRunner.executeWithTimeout(process, timeoutSeconds);
             long elapsed = System.currentTimeMillis() - start;
-            if (!finished) {
-                process.destroyForcibly();
-                var c = classifier.classify(-1, true, out);
+            if (!res.finished()) {
+                var c = classifier.classify(-1, true, res.output());
                 return new BuildOutcome(label, c.status(), c.category(), -1, elapsed,
                         String.join(" ", cmd), isolationMode(), "container:" + dockerImage,
                         c.signatures(), c.excerpt(), "Docker build timed out.");
             }
-            int code = process.exitValue();
-            var c = classifier.classify(code, false, out);
-            return new BuildOutcome(label, c.status(), c.category(), code, elapsed,
+            var c = classifier.classify(res.exitCode(), false, res.output());
+            return new BuildOutcome(label, c.status(), c.category(), res.exitCode(), elapsed,
                     String.join(" ", cmd), isolationMode(), "container:" + dockerImage,
                     c.signatures(), c.excerpt(),
-                    code == 0 ? "Docker build succeeded." : "Docker build exited with code " + code + ".");
+                    res.exitCode() == 0 ? "Docker build succeeded." : "Docker build exited with code " + res.exitCode() + ".");
         } catch (Exception e) {
             return new BuildOutcome(label, Status.ENVIRONMENT_ERROR, FailureCategory.ENVIRONMENT_ERROR,
                     -1, System.currentTimeMillis() - start,
