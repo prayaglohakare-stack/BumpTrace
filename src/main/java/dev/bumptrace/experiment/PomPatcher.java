@@ -27,7 +27,8 @@ public final class PomPatcher {
 
     public enum PatchMode {
         DIRECT_VERSION_PIN,
-        DEPENDENCY_MANAGEMENT_OVERRIDE
+        DEPENDENCY_MANAGEMENT_OVERRIDE,
+        EXCLUSION_ADDED
     }
 
     public record PatchResult(PatchMode mode, String description) {}
@@ -73,6 +74,81 @@ public final class PomPatcher {
             }
 
             throw new IOException("Could not patch pom.xml for " + groupId + ":" + artifactId);
+        } catch (IOException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IOException("Failed to parse or transform pom.xml: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Adds an `<exclusion>` for an added transitive dependency (`excludedGroupId:excludedArtifactId`)
+     * under the direct `<dependency>` (`directGroupId:directArtifactId`) that introduces it.
+     */
+    public PatchResult addExclusion(Path pomPath,
+                                    String directGroupId,
+                                    String directArtifactId,
+                                    String excludedGroupId,
+                                    String excludedArtifactId) throws IOException {
+        try {
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+            factory.setNamespaceAware(false);
+
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            Document doc;
+            try (InputStream in = Files.newInputStream(pomPath)) {
+                doc = builder.parse(in);
+            }
+            Element project = doc.getDocumentElement();
+            Element deps = findDirectChild(project, "dependencies");
+            if (deps == null) {
+                throw new IOException("No <dependencies> section found in pom.xml to exclude "
+                        + excludedGroupId + ":" + excludedArtifactId + " from "
+                        + directGroupId + ":" + directArtifactId);
+            }
+
+            Element targetDep = null;
+            for (Element dep : childElements(deps, "dependency")) {
+                if (matchesCoord(dep, directGroupId, directArtifactId)) {
+                    targetDep = dep;
+                    break;
+                }
+            }
+            if (targetDep == null) {
+                throw new IOException("Direct dependency " + directGroupId + ":" + directArtifactId
+                        + " not declared in <dependencies> of pom.xml; cannot insert <exclusion> for "
+                        + excludedGroupId + ":" + excludedArtifactId);
+            }
+
+            Element exclusions = findDirectChild(targetDep, "exclusions");
+            if (exclusions == null) {
+                exclusions = doc.createElement("exclusions");
+                targetDep.appendChild(exclusions);
+            }
+            for (Element ex : childElements(exclusions, "exclusion")) {
+                if (matchesCoord(ex, excludedGroupId, excludedArtifactId)) {
+                    return new PatchResult(
+                            PatchMode.EXCLUSION_ADDED,
+                            "<exclusion> " + excludedGroupId + ":" + excludedArtifactId
+                                    + " already present under direct <dependency> "
+                                    + directGroupId + ":" + directArtifactId
+                    );
+                }
+            }
+
+            Element ex = doc.createElement("exclusion");
+            appendTextElement(doc, ex, "groupId", excludedGroupId);
+            appendTextElement(doc, ex, "artifactId", excludedArtifactId);
+            exclusions.appendChild(ex);
+
+            writeDocument(doc, pomPath);
+            return new PatchResult(
+                    PatchMode.EXCLUSION_ADDED,
+                    "Added <exclusion> " + excludedGroupId + ":" + excludedArtifactId
+                            + " under direct <dependency> " + directGroupId + ":" + directArtifactId
+            );
         } catch (IOException e) {
             throw e;
         } catch (Exception e) {

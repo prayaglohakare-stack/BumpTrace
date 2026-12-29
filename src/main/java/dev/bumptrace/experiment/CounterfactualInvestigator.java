@@ -5,7 +5,10 @@ import dev.bumptrace.model.BuildOutcome.Status;
 import dev.bumptrace.model.DependencyDiff;
 import dev.bumptrace.model.DependencyDiff.ChangeKind;
 import dev.bumptrace.model.DependencyDiff.DependencyChange;
+import dev.bumptrace.model.DependencyDiff.DependencyEntry;
 import dev.bumptrace.model.DependencyNode;
+import dev.bumptrace.model.ExclusionExperimentResult;
+import dev.bumptrace.model.ExclusionExperimentResult.ExclusionVerdict;
 import dev.bumptrace.model.ExperimentResult;
 import dev.bumptrace.model.ExperimentResult.Verdict;
 import dev.bumptrace.runner.BuildRunner;
@@ -199,9 +202,183 @@ public final class CounterfactualInvestigator {
         return results;
     }
 
+    /**
+     * For each added transitive dependency, excludes it from the direct dependency
+     * that introduces it in a fresh temporary copy, verifies via dependency:tree that it
+     * is absent, and executes the same Maven goals.
+     *
+     * Reported separately from version reversion: a TRIGGER_LOCATED pass means the
+     * exclusion removed the build failure trigger — NOT that excluding it is a safe fix.
+     */
+    public List<ExclusionExperimentResult> investigateExclusions(Path breakingProjectDir,
+                                                                   BuildOutcome preOutcome,
+                                                                   BuildOutcome breakingOutcome,
+                                                                   DependencyDiff diff,
+                                                                   List<String> mavenGoals) {
+        List<ExclusionExperimentResult> results = new ArrayList<>();
+        if (preOutcome.status() != Status.PASS || breakingOutcome.status() != Status.REPRODUCED_FAILURE) {
+            return results;
+        }
+
+        List<DependencyEntry> candidates = diff.added().stream()
+                .filter(e -> !e.direct() && e.path().size() >= 3)
+                .limit(maxExperiments)
+                .toList();
+
+        for (DependencyEntry candidate : candidates) {
+            String excludedGa = candidate.coord().gaKey();
+            String excludedVersion = candidate.coord().version();
+            String directGa = candidate.path().get(1);
+            String[] directParts = directGa.split(":");
+            if (directParts.length < 2) {
+                BuildOutcome skipped = new BuildOutcome(
+                        "exclude-" + candidate.coord().artifactId(),
+                        Status.INCONCLUSIVE,
+                        BuildOutcome.FailureCategory.NONE,
+                        -1, 0, "", buildRunner.isolationMode(), "",
+                        List.of("INVALID_INTRODUCING_DIRECT_GA"),
+                        "", "Could not parse introducing direct dependency coordinate: " + directGa
+                );
+                results.add(new ExclusionExperimentResult(
+                        excludedGa, excludedVersion, directGa, candidate.path(),
+                        "Skipped: malformed introducing direct coordinate",
+                        mavenGoals, false, "Tree verification not reached.", skipped,
+                        ExclusionVerdict.INCONCLUSIVE,
+                        "Could not identify direct dependency from provenance path: " + String.join(" -> ", candidate.path())
+                ));
+                continue;
+            }
+
+            Path tempWorkspace = null;
+            try {
+                tempWorkspace = copyWorkspace(breakingProjectDir, "excl-" + candidate.coord().artifactId());
+                Path pomPath = tempWorkspace.resolve("pom.xml");
+                PomPatcher.PatchResult patch = pomPatcher.addExclusion(
+                        pomPath,
+                        directParts[0],
+                        directParts[1],
+                        candidate.coord().groupId(),
+                        candidate.coord().artifactId()
+                );
+
+                VerificationCheck verification = verifyExclusionTree(tempWorkspace, candidate);
+                if (verification.state == VerificationState.NOT_EFFECTIVE) {
+                    BuildOutcome skipped = new BuildOutcome(
+                            "exclude-" + candidate.coord().artifactId() + "-from-" + directParts[1],
+                            Status.INCONCLUSIVE,
+                            BuildOutcome.FailureCategory.NONE,
+                            -1, 0, "", buildRunner.isolationMode(), "",
+                            List.of("PATCH_NOT_EFFECTIVE"),
+                            "", verification.note
+                    );
+                    results.add(new ExclusionExperimentResult(
+                            excludedGa, excludedVersion, directGa, candidate.path(),
+                            patch.description(),
+                            mavenGoals, false, verification.note, skipped,
+                            ExclusionVerdict.PATCH_NOT_EFFECTIVE,
+                            "Exclusion patch did not remove " + excludedGa + " from resolved Maven tree; skipped build. " + verification.note
+                    ));
+                    continue;
+                }
+
+                String label = "exclude-" + candidate.coord().artifactId() + "-from-" + directParts[1];
+                BuildOutcome expOutcome = buildRunner.runBuild(label, tempWorkspace, mavenGoals);
+                boolean verified = verification.state == VerificationState.VERIFIED;
+
+                ExclusionVerdict verdict;
+                String evidence;
+                if (expOutcome.status() == Status.PASS) {
+                    if (verified) {
+                        verdict = ExclusionVerdict.TRIGGER_LOCATED;
+                        evidence = "Trigger located (not a safe fix): excluding " + excludedGa + " from " + directGa
+                                + " removed it from the resolved Maven tree and " + String.join(" ", mavenGoals)
+                                + " passed (exit 0). Separate resolvers (e.g., OSGi bnd-resolver) or runtime callers"
+                                + " may still require this artifact.";
+                    } else {
+                        verdict = ExclusionVerdict.INCONCLUSIVE;
+                        evidence = "Excluding " + excludedGa + " from " + directGa + " passed (exit 0), but the patched"
+                                + " dependency tree could not be verified (" + verification.note
+                                + "); downgraded from TRIGGER_LOCATED to INCONCLUSIVE.";
+                    }
+                } else if (expOutcome.status() == Status.ENVIRONMENT_ERROR) {
+                    verdict = ExclusionVerdict.ENVIRONMENT_ERROR;
+                    evidence = "Exclusion experiment hit an environment error: "
+                            + String.join("; ", expOutcome.signatures());
+                } else if (expOutcome.status() == Status.REPRODUCED_FAILURE) {
+                    verdict = ExclusionVerdict.STILL_FAILING;
+                    boolean sameSig = expOutcome.failureCategory() == breakingOutcome.failureCategory()
+                            && sameSignatures(breakingOutcome.signatures(), expOutcome.signatures());
+                    evidence = "Excluding " + excludedGa + " from " + directGa
+                            + " removed it from the resolved Maven tree, but the build still failed ("
+                            + expOutcome.failureCategory() + ", "
+                            + (sameSig ? "same normalized signature" : "changed from " + breakingOutcome.failureCategory() + " or different signature")
+                            + ").";
+                } else {
+                    verdict = ExclusionVerdict.INCONCLUSIVE;
+                    evidence = "Exclusion experiment ended with inconclusive status: " + expOutcome.notes();
+                }
+
+                results.add(new ExclusionExperimentResult(
+                        excludedGa, excludedVersion, directGa, candidate.path(),
+                        patch.description(), mavenGoals, verified, verification.note,
+                        expOutcome, verdict, evidence
+                ));
+            } catch (IOException e) {
+                BuildOutcome err = new BuildOutcome(
+                        "exclude-" + candidate.coord().artifactId(),
+                        Status.INCONCLUSIVE,
+                        BuildOutcome.FailureCategory.NONE,
+                        -1, 0, "", buildRunner.isolationMode(), "",
+                        List.of(e.getClass().getSimpleName() + ": " + e.getMessage()),
+                        "", "Failed to prepare or patch temporary-copy exclusion workspace."
+                );
+                results.add(new ExclusionExperimentResult(
+                        excludedGa, excludedVersion, directGa, candidate.path(),
+                        "Failed before build execution",
+                        mavenGoals, false, "Tree verification not reached because workspace patching failed.",
+                        err, ExclusionVerdict.INCONCLUSIVE,
+                        "Could not isolate or patch pom.xml for exclusion: " + e.getMessage()
+                ));
+            } finally {
+                deleteQuietly(tempWorkspace);
+            }
+        }
+        return results;
+    }
+
     private enum VerificationState { VERIFIED, NOT_EFFECTIVE, UNAVAILABLE }
 
     private record VerificationCheck(VerificationState state, String note) {}
+
+    private VerificationCheck verifyExclusionTree(Path tempWorkspace, DependencyEntry candidate) {
+        if (treeVerifier == null) {
+            return new VerificationCheck(VerificationState.UNAVAILABLE, "No post-patch tree verifier configured.");
+        }
+        String excludedGa = candidate.coord().gaKey();
+        try {
+            DependencyNode patchedTree = treeVerifier.resolveTree(tempWorkspace);
+            Optional<DependencyNode> stillPresent = patchedTree.flatten().stream()
+                    .filter(n -> n.coord().gaKey().equals(excludedGa))
+                    .findFirst();
+            if (stillPresent.isPresent()) {
+                return new VerificationCheck(
+                        VerificationState.NOT_EFFECTIVE,
+                        "Excluded dependency " + excludedGa + " still resolved to "
+                                + stillPresent.get().coord().version() + " via "
+                                + String.join(" -> ", stillPresent.get().path()) + "."
+                );
+            }
+            return new VerificationCheck(
+                    VerificationState.VERIFIED,
+                    "Verified resolved tree: " + excludedGa + " is absent after exclusion."
+            );
+        } catch (Exception e) {
+            return new VerificationCheck(
+                    VerificationState.UNAVAILABLE,
+                    "Failed to resolve patched dependency tree: " + e.getMessage()
+            );
+        }
+    }
 
     private VerificationCheck verifyPatchedTree(Path tempWorkspace, DependencyChange candidate) {
         if (treeVerifier == null) {

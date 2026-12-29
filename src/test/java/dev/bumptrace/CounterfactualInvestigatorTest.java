@@ -9,7 +9,10 @@ import dev.bumptrace.model.BuildOutcome.Status;
 import dev.bumptrace.model.DependencyDiff;
 import dev.bumptrace.model.DependencyDiff.ChangeKind;
 import dev.bumptrace.model.DependencyDiff.DependencyChange;
+import dev.bumptrace.model.DependencyDiff.DependencyEntry;
 import dev.bumptrace.model.DependencyNode;
+import dev.bumptrace.model.ExclusionExperimentResult;
+import dev.bumptrace.model.ExclusionExperimentResult.ExclusionVerdict;
 import dev.bumptrace.model.ExperimentResult;
 import dev.bumptrace.model.ExperimentResult.Verdict;
 import dev.bumptrace.runner.BuildRunner;
@@ -215,6 +218,170 @@ class CounterfactualInvestigatorTest {
         var results = new CounterfactualInvestigator(shouldNotRun, new PomPatcher(), 5)
                 .investigate(project, envErr, brk, diff, List.of("test-compile"));
         assertTrue(results.isEmpty());
+    }
+
+    @Test
+    void exclusionLocatesTriggerWhenTreeVerifiedAbsentAndBuildPasses() throws IOException {
+        Path project = createAssertjLikePom(tempDir.resolve("excl_pass"));
+        BuildRunner runner = new BuildRunner() {
+            @Override
+            public BuildOutcome runBuild(String label, Path dir, List<String> goals) {
+                try {
+                    String pom = Files.readString(dir.resolve("pom.xml"));
+                    assertTrue(pom.contains("<artifactId>byte-buddy</artifactId>"));
+                    return new BuildOutcome(label, Status.PASS, FailureCategory.NONE,
+                            0, 100, "mvn verify", "FAKE", "21", List.of(), "ok", "ok");
+                } catch (IOException e) {
+                    throw new RuntimeException(e);
+                }
+            }
+
+            @Override
+            public String isolationMode() {
+                return "FAKE";
+            }
+        };
+        CounterfactualInvestigator.TreeVerifier absentAfterExclusion = dir -> treeWithoutByteBuddy();
+        var pre = new BuildOutcome("pre", Status.PASS, FailureCategory.NONE, 0, 10, "", "FAKE", "21", List.of(), "", "");
+        var brk = new BuildOutcome("brk", Status.REPRODUCED_FAILURE, FailureCategory.ENFORCER_FAILURE, 1, 10, "", "FAKE", "21", List.of("banned"), "", "");
+        var diff = diffWithAddedByteBuddy();
+
+        List<ExclusionExperimentResult> res = new CounterfactualInvestigator(runner, new PomPatcher(), 5, absentAfterExclusion)
+                .investigateExclusions(project, pre, brk, diff, List.of("verify"));
+
+        assertEquals(1, res.size());
+        assertEquals(ExclusionVerdict.TRIGGER_LOCATED, res.get(0).verdict());
+        assertTrue(res.get(0).patchVerified());
+        assertEquals("org.assertj:assertj-core", res.get(0).introducingDirectGa());
+        assertEquals(List.of("verify"), res.get(0).goalsExecuted());
+        assertTrue(res.get(0).evidence().toLowerCase().contains("not a safe fix"));
+    }
+
+    @Test
+    void exclusionReportsPatchNotEffectiveWhenArtifactRemainsInTree() throws IOException {
+        Path project = createAssertjLikePom(tempDir.resolve("excl_noop"));
+        BuildRunner shouldNotRun = new BuildRunner() {
+            @Override
+            public BuildOutcome runBuild(String label, Path dir, List<String> goals) {
+                throw new AssertionError("Should not run build when exclusion did not remove artifact from tree!");
+            }
+
+            @Override
+            public String isolationMode() {
+                return "FAKE";
+            }
+        };
+        CounterfactualInvestigator.TreeVerifier stillPresent = dir -> treeWithByteBuddy();
+        var pre = new BuildOutcome("pre", Status.PASS, FailureCategory.NONE, 0, 10, "", "FAKE", "21", List.of(), "", "");
+        var brk = new BuildOutcome("brk", Status.REPRODUCED_FAILURE, FailureCategory.ENFORCER_FAILURE, 1, 10, "", "FAKE", "21", List.of("banned"), "", "");
+        var diff = diffWithAddedByteBuddy();
+
+        List<ExclusionExperimentResult> res = new CounterfactualInvestigator(shouldNotRun, new PomPatcher(), 5, stillPresent)
+                .investigateExclusions(project, pre, brk, diff, List.of("verify"));
+
+        assertEquals(1, res.size());
+        assertFalse(res.get(0).patchVerified());
+        assertEquals(ExclusionVerdict.PATCH_NOT_EFFECTIVE, res.get(0).verdict());
+    }
+
+    @Test
+    void exclusionReportsStillFailingWhenBuildFailsAfterArtifactRemoved() throws IOException {
+        Path project = createAssertjLikePom(tempDir.resolve("excl_fail"));
+        BuildRunner stillFails = new BuildRunner() {
+            @Override
+            public BuildOutcome runBuild(String label, Path dir, List<String> goals) {
+                return new BuildOutcome(label, Status.REPRODUCED_FAILURE, FailureCategory.COMPILATION_FAILURE,
+                        1, 100, "mvn verify", "FAKE", "21", List.of("NoClassDefFoundError"), "fail", "fail");
+            }
+
+            @Override
+            public String isolationMode() {
+                return "FAKE";
+            }
+        };
+        var pre = new BuildOutcome("pre", Status.PASS, FailureCategory.NONE, 0, 10, "", "FAKE", "21", List.of(), "", "");
+        var brk = new BuildOutcome("brk", Status.REPRODUCED_FAILURE, FailureCategory.ENFORCER_FAILURE, 1, 10, "", "FAKE", "21", List.of("banned"), "", "");
+        var diff = diffWithAddedByteBuddy();
+
+        List<ExclusionExperimentResult> res = new CounterfactualInvestigator(stillFails, new PomPatcher(), 5, d -> treeWithoutByteBuddy())
+                .investigateExclusions(project, pre, brk, diff, List.of("verify"));
+
+        assertEquals(1, res.size());
+        assertTrue(res.get(0).patchVerified());
+        assertEquals(ExclusionVerdict.STILL_FAILING, res.get(0).verdict());
+    }
+
+    @Test
+    void exclusionDowngradesPassToInconclusiveWithoutTreeVerification() throws IOException {
+        Path project = createAssertjLikePom(tempDir.resolve("excl_unverified"));
+        BuildRunner passRunner = new BuildRunner() {
+            @Override
+            public BuildOutcome runBuild(String label, Path dir, List<String> goals) {
+                return new BuildOutcome(label, Status.PASS, FailureCategory.NONE, 0, 50, "mvn verify", "FAKE", "21", List.of(), "ok", "ok");
+            }
+
+            @Override
+            public String isolationMode() {
+                return "FAKE";
+            }
+        };
+        var pre = new BuildOutcome("pre", Status.PASS, FailureCategory.NONE, 0, 10, "", "FAKE", "21", List.of(), "", "");
+        var brk = new BuildOutcome("brk", Status.REPRODUCED_FAILURE, FailureCategory.ENFORCER_FAILURE, 1, 10, "", "FAKE", "21", List.of("banned"), "", "");
+
+        List<ExclusionExperimentResult> res = new CounterfactualInvestigator(passRunner, new PomPatcher(), 5, null)
+                .investigateExclusions(project, pre, brk, diffWithAddedByteBuddy(), List.of("verify"));
+
+        assertEquals(1, res.size());
+        assertFalse(res.get(0).patchVerified());
+        assertEquals(ExclusionVerdict.INCONCLUSIVE, res.get(0).verdict());
+    }
+
+    private DependencyDiff diffWithAddedByteBuddy() {
+        var added = new DependencyEntry(
+                new ArtifactCoord("net.bytebuddy", "byte-buddy", "1.12.10", "compile", "jar", ""),
+                false, 2,
+                List.of("org.assertj:assertj-guava", "org.assertj:assertj-core", "net.bytebuddy:byte-buddy")
+        );
+        return new DependencyDiff("test", 1, 2, List.of(), List.of(added), List.of());
+    }
+
+    private DependencyNode treeWithoutByteBuddy() {
+        var root = new ArtifactCoord("org.assertj", "assertj-guava", "3.4.1-SNAPSHOT", "compile", "jar", "");
+        var core = new DependencyNode(
+                new ArtifactCoord("org.assertj", "assertj-core", "3.23.0", "compile", "jar", ""),
+                1, List.of("org.assertj:assertj-guava", "org.assertj:assertj-core"), List.of());
+        return new DependencyNode(root, 0, List.of("org.assertj:assertj-guava"), List.of(core));
+    }
+
+    private DependencyNode treeWithByteBuddy() {
+        var root = new ArtifactCoord("org.assertj", "assertj-guava", "3.4.1-SNAPSHOT", "compile", "jar", "");
+        var bb = new DependencyNode(
+                new ArtifactCoord("net.bytebuddy", "byte-buddy", "1.12.10", "compile", "jar", ""),
+                2, List.of("org.assertj:assertj-guava", "org.assertj:assertj-core", "net.bytebuddy:byte-buddy"), List.of());
+        var core = new DependencyNode(
+                new ArtifactCoord("org.assertj", "assertj-core", "3.23.0", "compile", "jar", ""),
+                1, List.of("org.assertj:assertj-guava", "org.assertj:assertj-core"), List.of(bb));
+        return new DependencyNode(root, 0, List.of("org.assertj:assertj-guava"), List.of(core));
+    }
+
+    private Path createAssertjLikePom(Path dir) throws IOException {
+        Files.createDirectories(dir);
+        Files.writeString(dir.resolve("pom.xml"), """
+                <project>
+                  <modelVersion>4.0.0</modelVersion>
+                  <groupId>org.assertj</groupId>
+                  <artifactId>assertj-guava</artifactId>
+                  <version>3.4.1-SNAPSHOT</version>
+                  <dependencies>
+                    <dependency>
+                      <groupId>org.assertj</groupId>
+                      <artifactId>assertj-core</artifactId>
+                      <version>3.23.0</version>
+                    </dependency>
+                  </dependencies>
+                </project>
+                """);
+        return dir;
     }
 
     private DependencyNode treeWith(String snakeVer, String otherVer) {

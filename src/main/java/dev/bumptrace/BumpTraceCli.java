@@ -204,6 +204,17 @@ public final class BumpTraceCli implements Runnable {
                         b.totalMovedToSuperclass() > 0 ? ", " + b.totalMovedToSuperclass() + " moved to superclass" : "",
                         b.totalBridgeMatched() > 0 ? ", " + b.totalBridgeMatched() + " bridge-matched" : "");
             }
+            for (var e : report.experiments()) {
+                System.out.printf("Revert    : %s -> %s [%s, treeVerified=%s, exit=%d]%n",
+                        e.candidateGa(), e.testedVersion(), e.verdict(), e.patchVerified(), e.buildOutcome().exitCode());
+            }
+            for (var ex : report.exclusionExperiments()) {
+                System.out.printf("Exclusion : exclude %s from %s [%s, treeVerified=%s, exit=%d]%s%n",
+                        ex.excludedGa(), ex.introducingDirectGa(), ex.verdict(), ex.patchVerified(),
+                        ex.buildOutcome().exitCode(),
+                        ex.verdict() == dev.bumptrace.model.ExclusionExperimentResult.ExclusionVerdict.TRIGGER_LOCATED
+                                ? " (trigger located, NOT a safe fix)" : "");
+            }
             System.out.println("JSON      : " + jsonOut);
             if (htmlOut != null) {
                 System.out.println("HTML      : " + htmlOut);

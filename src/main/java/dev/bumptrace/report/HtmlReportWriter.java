@@ -3,6 +3,7 @@ package dev.bumptrace.report;
 import dev.bumptrace.model.BuildOutcome;
 import dev.bumptrace.model.BytecodeDiffResult;
 import dev.bumptrace.model.DependencyDiff;
+import dev.bumptrace.model.ExclusionExperimentResult;
 import dev.bumptrace.model.ExperimentResult;
 import dev.bumptrace.model.ExperimentResult.DiagnosticReport;
 
@@ -249,10 +250,10 @@ public final class HtmlReportWriter {
         }
         sb.append("</section>\n");
 
-        // Counterfactual Experiments
-        sb.append("<section><h2>3. Controlled Counterfactual Experiments</h2>");
+        // Counterfactual Experiments (Version Reversion)
+        sb.append("<section><h2>3. Controlled Version-Reversion Experiments</h2>");
         if (report.experiments().isEmpty()) {
-            sb.append("<p class=\"meta-kv\">No counterfactual experiments were executed (baseline or breaking build did not meet preconditions, or no version changes detected).</p>");
+            sb.append("<p class=\"meta-kv\">No version-reversion experiments were executed (baseline or breaking build did not meet preconditions, or no version changes detected).</p>");
         } else {
             sb.append("<table><thead><tr><th>Candidate</th><th>Intervention &amp; Goals</th><th>Tree Verified</th><th>Build Outcome</th><th>Verdict</th><th>Evidence</th></tr></thead><tbody>");
             for (ExperimentResult e : report.experiments()) {
@@ -268,6 +269,32 @@ public final class HtmlReportWriter {
                         .append(", ").append(e.buildOutcome().durationMs()).append(" ms</span></td>")
                         .append("<td>").append(verdictBadge(e.verdict())).append("</td>")
                         .append("<td>").append(esc(e.evidence())).append("</td></tr>");
+            }
+            sb.append("</tbody></table>");
+        }
+        sb.append("</section>\n");
+
+        // Added Transitive Exclusion Experiments (Separate from Version Reversion)
+        sb.append("<section><h2>3b. Added Transitive Exclusion Experiments (Separate from Version Reversion)</h2>");
+        sb.append("<p class=\"meta-kv\"><strong>Interpretation:</strong> A <code>TRIGGER_LOCATED</code> pass means excluding the added transitive dependency removed the build failure trigger — it does <strong>not</strong> mean excluding it is a safe fix. Separate resolvers (e.g., OSGi <code>bnd-resolver</code>) or runtime callers may still require the artifact.</p>");
+        if (report.exclusionExperiments().isEmpty()) {
+            sb.append("<p class=\"meta-kv\">No transitive exclusion experiments were executed (no added transitive dependencies, or build preconditions were not met).</p>");
+        } else {
+            sb.append("<table><thead><tr><th>Excluded Transitive</th><th>Introducing Direct Dep &amp; Intervention</th><th>Tree Verified Absent</th><th>Build Outcome</th><th>Verdict</th><th>Evidence</th></tr></thead><tbody>");
+            for (ExclusionExperimentResult ex : report.exclusionExperiments()) {
+                sb.append("<tr><td><code>").append(esc(ex.excludedGa())).append(":").append(esc(ex.excludedVersion())).append("</code><br/>")
+                        .append("<span class=\"meta-kv\">Path: <code>").append(esc(String.join(" → ", ex.provenancePath()))).append("</code></span></td>")
+                        .append("<td><code>").append(esc(ex.introducingDirectGa())).append("</code><br/>")
+                        .append(esc(ex.intervention()))
+                        .append("<br/><span class=\"meta-kv\">Goals: <code>").append(esc(String.join(" ", ex.goalsExecuted()))).append("</code></span></td>")
+                        .append("<td><span class=\"badge ").append(ex.patchVerified() ? "badge-pass" : "badge-env").append("\">")
+                        .append(ex.patchVerified() ? "ABSENT" : "NOT VERIFIED").append("</span>")
+                        .append("<br/><span class=\"meta-kv\">").append(esc(ex.patchVerificationNote())).append("</span></td>")
+                        .append("<td>").append(statusBadge(ex.buildOutcome().status()))
+                        .append("<br/><span class=\"meta-kv\">exit ").append(ex.buildOutcome().exitCode())
+                        .append(", ").append(ex.buildOutcome().durationMs()).append(" ms</span></td>")
+                        .append("<td>").append(exclusionVerdictBadge(ex.verdict())).append("</td>")
+                        .append("<td>").append(esc(ex.evidence())).append("</td></tr>");
             }
             sb.append("</tbody></table>");
         }
@@ -381,6 +408,16 @@ public final class HtmlReportWriter {
             case CONFIRMED_CAUSE -> "<span class=\"badge badge-pass\">CONFIRMED_CAUSE</span>";
             case FAILURE_SIGNATURE_CHANGED -> "<span class=\"badge badge-env\">SIGNATURE_CHANGED</span>";
             case NO_EFFECT -> "<span class=\"badge badge-fail\">NO_EFFECT</span>";
+            case PATCH_NOT_EFFECTIVE -> "<span class=\"badge badge-env\">PATCH_NOT_EFFECTIVE</span>";
+            case ENVIRONMENT_ERROR -> "<span class=\"badge badge-env\">ENVIRONMENT_ERROR</span>";
+            case INCONCLUSIVE -> "<span class=\"badge badge-info\">INCONCLUSIVE</span>";
+        };
+    }
+
+    private static String exclusionVerdictBadge(ExclusionExperimentResult.ExclusionVerdict verdict) {
+        return switch (verdict) {
+            case TRIGGER_LOCATED -> "<span class=\"badge badge-env\">TRIGGER_LOCATED (not a safe fix)</span>";
+            case STILL_FAILING -> "<span class=\"badge badge-fail\">STILL_FAILING</span>";
             case PATCH_NOT_EFFECTIVE -> "<span class=\"badge badge-env\">PATCH_NOT_EFFECTIVE</span>";
             case ENVIRONMENT_ERROR -> "<span class=\"badge badge-env\">ENVIRONMENT_ERROR</span>";
             case INCONCLUSIVE -> "<span class=\"badge badge-info\">INCONCLUSIVE</span>";

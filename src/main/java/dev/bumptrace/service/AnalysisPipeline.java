@@ -11,6 +11,7 @@ import dev.bumptrace.model.DependencyDiff.ChangeKind;
 import dev.bumptrace.model.DependencyDiff.DependencyChange;
 import dev.bumptrace.model.DependencyDiff.DependencyEntry;
 import dev.bumptrace.model.DependencyNode;
+import dev.bumptrace.model.ExclusionExperimentResult;
 import dev.bumptrace.model.ExperimentResult;
 import dev.bumptrace.model.ExperimentResult.DiagnosticReport;
 import dev.bumptrace.model.ExperimentResult.EnvironmentStatus;
@@ -98,12 +99,14 @@ public final class AnalysisPipeline {
             CounterfactualInvestigator.deleteQuietly(breakingCopy);
         }
 
-        // 5. Run controlled counterfactual reversion experiments (only if pre=PASS and breaking=REPRODUCED_FAILURE)
+        // 5. Run controlled counterfactual reversion experiments and separate transitive exclusion experiments
         List<ExperimentResult> experiments = investigator.investigate(
+                breakingDir, preOutcome, breakingOutcome, depDiff, mavenGoals);
+        List<ExclusionExperimentResult> exclusionExperiments = investigator.investigateExclusions(
                 breakingDir, preOutcome, breakingOutcome, depDiff, mavenGoals);
 
         // 6. Summarize findings strictly supported by collected evidence
-        List<String> findings = buildFindings(preOutcome, breakingOutcome, depDiff, bytecodeDiffs, experiments);
+        List<String> findings = buildFindings(preOutcome, breakingOutcome, depDiff, bytecodeDiffs, experiments, exclusionExperiments);
         String summaryVerdict = summarizeVerdict(preOutcome, breakingOutcome, experiments);
         List<String> limitations = buildLimitations(env);
 
@@ -121,6 +124,7 @@ public final class AnalysisPipeline {
                 depDiff,
                 bytecodeDiffs,
                 experiments,
+                exclusionExperiments,
                 summaryVerdict,
                 findings,
                 limitations
@@ -167,6 +171,15 @@ public final class AnalysisPipeline {
                                              DependencyDiff diff,
                                              List<BytecodeDiffResult> bytecodeDiffs,
                                              List<ExperimentResult> experiments) {
+        return buildFindings(pre, breaking, diff, bytecodeDiffs, experiments, List.of());
+    }
+
+    public static List<String> buildFindings(BuildOutcome pre,
+                                             BuildOutcome breaking,
+                                             DependencyDiff diff,
+                                             List<BytecodeDiffResult> bytecodeDiffs,
+                                             List<ExperimentResult> experiments,
+                                             List<ExclusionExperimentResult> exclusionExperiments) {
         List<String> out = new ArrayList<>();
         out.add("Dependency tree diff found " + diff.changed().size() + " changed ("
                 + diff.directChangedCount() + " direct, " + diff.transitiveChangedCount() + " transitive), "
@@ -198,6 +211,15 @@ public final class AnalysisPipeline {
                     + ", patchVerified=" + e.patchVerified() + "]: "
                     + e.verdict() + " (" + e.buildOutcome().status() + ", exit " + e.buildOutcome().exitCode() + ").");
         }
+        for (ExclusionExperimentResult ex : exclusionExperiments) {
+            String note = ex.verdict() == ExclusionExperimentResult.ExclusionVerdict.TRIGGER_LOCATED
+                    ? " — trigger located, NOT a safe fix" : "";
+            out.add("Exclusion experiment [exclude " + ex.excludedGa() + " from " + ex.introducingDirectGa()
+                    + ", goals=" + String.join(" ", ex.goalsExecuted())
+                    + ", patchVerified=" + ex.patchVerified() + "]: "
+                    + ex.verdict() + " (" + ex.buildOutcome().status() + ", exit " + ex.buildOutcome().exitCode() + ")"
+                    + note + ".");
+        }
         return out;
     }
 
@@ -207,6 +229,7 @@ public final class AnalysisPipeline {
             lims.add("Docker daemon is not accessible on this host; builds ran via local temporary-copy execution sharing ~/.m2/repository (not containerized isolation).");
         }
         lims.add("Single-change reversion experiments test one VERSION_CHANGED dependency at a time; delta debugging for coupled updates is not implemented.");
+        lims.add("Added transitive exclusion experiments locate build-failure triggers only; a TRIGGER_LOCATED pass does NOT mean excluding the dependency is a safe fix (separate resolvers such as OSGi bnd-resolver or runtime callers may still need it).");
         lims.add("ASM bytecode findings report unmatched signatures where descriptor, visibility, or external-superclass changes may not represent definitive breaking API removals.");
         lims.add("Relocation detection checks newly added post-update companion JARs; renamed classes or classes moved into unchanged JARs may remain unmatched.");
         lims.add("Only one BUMP benchmark case has been experimentally validated end-to-end; Maven dependency tree resolution uses maven-dependency-plugin:tree.");

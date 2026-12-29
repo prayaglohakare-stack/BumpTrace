@@ -8,6 +8,8 @@ import dev.bumptrace.model.BytecodeDiffResult;
 import dev.bumptrace.model.BytecodeDiffResult.RelocatedClass;
 import dev.bumptrace.model.DependencyDiff;
 import dev.bumptrace.model.DependencyDiff.DependencyEntry;
+import dev.bumptrace.model.ExclusionExperimentResult;
+import dev.bumptrace.model.ExclusionExperimentResult.ExclusionVerdict;
 import dev.bumptrace.model.ExperimentResult.DiagnosticReport;
 import dev.bumptrace.model.ExperimentResult.EnvironmentStatus;
 import dev.bumptrace.report.HtmlReportWriter;
@@ -45,21 +47,33 @@ class ReportWritersTest {
                         "net.bytebuddy.ByteBuddy",
                         "net.bytebuddy:byte-buddy", "1.12.10", true))
         );
-        List<String> findings = AnalysisPipeline.buildFindings(pre, brk, diff, List.of(bc), List.of());
+        var excl = new ExclusionExperimentResult(
+                "net.bytebuddy:byte-buddy", "1.12.10", "org.assertj:assertj-core",
+                List.of("org.assertj:assertj-guava", "org.assertj:assertj-core", "net.bytebuddy:byte-buddy"),
+                "Added <exclusion> net.bytebuddy:byte-buddy under direct <dependency> org.assertj:assertj-core",
+                List.of("verify"), true, "Verified resolved tree: net.bytebuddy:byte-buddy is absent after exclusion.",
+                pre, ExclusionVerdict.TRIGGER_LOCATED,
+                "Trigger located (not a safe fix): excluding net.bytebuddy:byte-buddy passed verify."
+        );
+        List<String> findings = AnalysisPipeline.buildFindings(pre, brk, diff, List.of(bc), List.of(), List.of(excl));
         var report = new DiagnosticReport(
                 "1.0", "2026-12-29T06:00:00Z", "0.1.0-SNAPSHOT",
                 "case-1", "demo-proj", "abc", "def", env, pre, brk,
-                diff, List.of(bc), List.of(), "CONFIRMED_CAUSE", findings, List.of("Limitation 1")
+                diff, List.of(bc), List.of(), List.of(excl), "CONFIRMED_CAUSE", findings, List.of("Limitation 1")
         );
 
         assertTrue(findings.stream().anyMatch(f ->
                 f.contains("net.bytebuddy:byte-buddy:1.12.10") && f.contains("org.assertj:assertj-guava -> org.assertj:assertj-core -> net.bytebuddy:byte-buddy")));
         assertTrue(findings.stream().anyMatch(f ->
                 f.contains("0 unmatched signature(s)") && f.contains("1 relocated/unshaded class(es)")));
+        assertTrue(findings.stream().anyMatch(f ->
+                f.contains("Exclusion experiment") && f.contains("TRIGGER_LOCATED") && f.contains("NOT a safe fix")));
 
         String json = new JsonReportWriter().toJson(report);
         assertTrue(json.contains("\"caseId\" : \"case-1\""));
         assertTrue(json.contains("\"totalRelocatedClasses\" : 1"));
+        assertTrue(json.contains("\"exclusionExperiments\""));
+        assertTrue(json.contains("\"TRIGGER_LOCATED\""));
 
         String html = new HtmlReportWriter().render(report);
         assertTrue(html.contains("demo-proj"));
@@ -68,5 +82,7 @@ class ReportWritersTest {
         assertTrue(html.contains("0 changed / +1 / -0"));
         assertTrue(html.contains("1 relocated/unshaded class(es) reported separately"));
         assertTrue(html.contains("Relocated / Unshaded Classes Matched in Companion JARs"));
+        assertTrue(html.contains("Added Transitive Exclusion Experiments (Separate from Version Reversion)"));
+        assertTrue(html.contains("TRIGGER_LOCATED (not a safe fix)"));
     }
 }
