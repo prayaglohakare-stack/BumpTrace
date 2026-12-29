@@ -129,24 +129,30 @@ On startup, the server prints a **random 256-bit local API token** once to stdou
 
 ---
 
-## Validated BUMP Benchmark Cases (`3` `CONFIRMED_CAUSE` + `1` `REPRODUCED_BUT_UNCONFIRMED`)
+## Validated BUMP Benchmark Cases (`5` `CONFIRMED_CAUSE` + `2` `REPRODUCED_BUT_UNCONFIRMED`)
 
-Out of **571** BUMP dataset records (**7** attempted total across Phases 1–6), BumpTrace currently has:
-- **`3` `CONFIRMED_CAUSE` cases** across `ENFORCER_FAILURE`, `COMPILATION_FAILURE`, and `TEST_FAILURE` (`--goals verify --repeat-confirmations 2`).
-- **`1` additional reproduced & correctly classified `DEPENDENCY_LOCK_FAILURE` case** (`REPRODUCED_BUT_UNCONFIRMED` — BumpTrace does not yet perform lockfile-aware dependency diffing or counterfactual patching of `.dependency-lock/pom.xml`).
+Out of **571** BUMP dataset records (**8** attempted total across Phases 1–7; `1` unavailable GitHub repo `artipie/http` PR #552), BumpTrace has reproduced **all 5 BUMP failure categories** end-to-end (`--goals verify --repeat-confirmations 2`). The `58` JUnit 5 unit tests and synthetic fixtures are **not** counted as benchmark cases, and these selected cases are **not** a general accuracy percentage.
 
-The `58` JUnit 5 unit tests and synthetic fixtures are **not** counted as benchmark cases.
+### `CONFIRMED_CAUSE` (`5` cases, all `2/2` repeat confirmations)
 
-| Case | BUMP Category | Observed | Update | ASM Diff | Verdict | Confirm | Artifacts |
-|---|---|---|---|---|---|---|---|
-| `assertj/assertj-guava` PR #98 (`0968864d08`) | `ENFORCER_FAILURE` | `ENFORCER_FAILURE` | `assertj-core` `3.22.0 → 3.23.0` | `20` unmatched, `2,260` relocated | **`CONFIRMED_CAUSE`** *(exclusion `TRIGGER_LOCATED`, not safe fix)* | `2/2` | [`examples/assertj-guava-0968864d08/`](examples/assertj-guava-0968864d08/) |
-| `simplelocalize/simplelocalize-cli` PR #74 (`0a11c04038`) | `COMPILATION_FAILURE` | `COMPILATION_FAILURE` | `snakeyaml` `1.24 → 2.0` | `52` unmatched, `10` moved to superclass | **`CONFIRMED_CAUSE`** | `2/2` | [`examples/simplelocalize-cli-0a11c04038/`](examples/simplelocalize-cli-0a11c04038/) |
-| `feedzai/pdb` PR #364 (`04c07b066b`) | `TEST_FAILURE` | `TEST_FAILURE` | `slf4j-api` `1.7.36 → 2.0.4` | `12` unmatched | **`CONFIRMED_CAUSE`** | `2/2` | [`examples/pdb-04c07b066b/`](examples/pdb-04c07b066b/) |
-| `vandmo/dependency-lock-maven-plugin` PR #69 (`5d2262cc6f`) | `DEPENDENCY_LOCK_FAILURE` | `DEPENDENCY_LOCK_FAILURE` | `guava` `31.1-jre → 32.0.0-jre` *(in `.dependency-lock/pom.xml` only)* | n/a (root POM unchanged) | **`REPRODUCED_BUT_UNCONFIRMED`** | n/a (`0` root tree diffs) | [`examples/dependency-lock-5d2262cc6f/`](examples/dependency-lock-5d2262cc6f/) |
+| Case | Category | Update | JDK Tested (BUMP) | ASM Diff | Artifacts |
+|---|---|---|---|---|---|
+| `assertj/assertj-guava` PR #98 (`0968864d08`) | `ENFORCER_FAILURE` | `assertj-core` `3.22.0 → 3.23.0` | OpenJDK `21` (`11`) | `20` unmatched, `2,260` relocated *(exclusion `TRIGGER_LOCATED`, not safe fix)* | [`examples/assertj-guava-0968864d08/`](examples/assertj-guava-0968864d08/) |
+| `simplelocalize/simplelocalize-cli` PR #74 (`0a11c04038`) | `COMPILATION_FAILURE` | `snakeyaml` `1.24 → 2.0` | OpenJDK `21` (`11`) | `52` unmatched, `10` moved to superclass | [`examples/simplelocalize-cli-0a11c04038/`](examples/simplelocalize-cli-0a11c04038/) |
+| `feedzai/pdb` PR #364 (`04c07b066b`) | `TEST_FAILURE` | `slf4j-api` `1.7.36 → 2.0.4` | OpenJDK `21` (`11`) | `12` unmatched | [`examples/pdb-04c07b066b/`](examples/pdb-04c07b066b/) |
+| `jcabi/jcabi-http` PR #408 (`bd46a7fe95`) | `TEST_FAILURE` | `jackson-databind` `2.14.1 → 2.15.2` | Temurin `11.0.33.1` (`11`) | `42` unmatched | [`examples/jcabi-http-bd46a7fe95/`](examples/jcabi-http-bd46a7fe95/) |
+| `funkemunky/Kauri` PR #56 (`919c808279`) | `DEPENDENCY_RESOLUTION_FAILURE` | `cc.funkemunky.utils:lombok` `1.18.0 → 1.18.24` | Temurin `11.0.33.1` (`11`) | `UNAVAILABLE` *(custom repo / missing `1.18.24`)* | [`examples/kauri-919c808279/`](examples/kauri-919c808279/) |
 
-Attempted but **not** validated on OpenJDK 21 (honestly recorded in [`docs/research/phase1-bump-research.md`](docs/research/phase1-bump-research.md)): `damianszczepanik/cucumber-reporting` (`12684ee6cf`, baseline failed with JMockit `Unsupported class file major version 65`), `jcabi/jcabi-http` (`bd46a7fe95`, baseline failed with Lombok `JCTree$JCImport.qualid`), and `artipie/http` (`60c05d7f41`, GitHub `Repository not found`).
+### `REPRODUCED_BUT_UNCONFIRMED` (`2` cases, accurately classified)
 
-> **JDK note:** BUMP originally reproduced all three validated cases on **Java 11**. No JDK 11 is installed on this host, so target builds ran on **OpenJDK `21.0.13.1`** via `--java-home /usr/lib/jvm/java-21-openjdk-amd64`.
+| Case | Category | Update | JDK Tested (BUMP) | Why Unconfirmed | Artifacts |
+|---|---|---|---|---|---|
+| `vandmo/dependency-lock-maven-plugin` PR #69 (`5d2262cc6f`) | `DEPENDENCY_LOCK_FAILURE` | `guava` `31.1-jre → 32.0.0-jre` *(in `.dependency-lock/pom.xml` only)* | OpenJDK `21` (`11`) | Root `pom.xml` unchanged; lockfile diffing/patching not implemented | [`examples/dependency-lock-5d2262cc6f/`](examples/dependency-lock-5d2262cc6f/) |
+| `damianszczepanik/cucumber-reporting` PR #1098 (`12684ee6cf`) | `TEST_FAILURE` | `commons-io` `2.7 → 2.11.0` | Temurin `11.0.33.1` (`11`) | Flaky repeat confirmation (`1/2 passed`); `CONFIRMED_CAUSE` properly withheld | [`examples/cucumber-reporting-12684ee6cf/`](examples/cucumber-reporting-12684ee6cf/) |
+
+*(Multi-module note on `Kauri`: Maven reactor overwrote the single `dependency:tree` `-DoutputFile`, so provenance reflected the last module `Detections` rather than all 3 modules. Reversion still patched root `pom.xml` cleanly and verified `1.18.0`.)*
+
+> **JDK note:** BUMP originally reproduced all seven cases on **Java 11**. Three cases ran on OpenJDK `21.0.13.1`, and three JDK-11-sensitive cases (`jcabi-http`, `Kauri`, `cucumber-reporting`) were re-evaluated on SHA-256-verified user-local Temurin JDK `11.0.33.1+1` via `--java-home`.
 
 ```bash
 # Clone shallow worktrees into any scratch directory of your choice
@@ -216,7 +222,7 @@ Regenerated benchmark outputs (`report.json`, `report.html`, `cli-output.txt`, `
 ## Known Limitations
 
 1. **Docker execution untested end-to-end:** `DockerBuildRunner` shares the tested `BuildRunner.executeWithTimeout(...)` implementation, but could not be run against a live container because `unix:///var/run/docker.sock` returned `permission denied` on the verification host.
-2. **Benchmark coverage (`3` `CONFIRMED_CAUSE` + `1` `REPRODUCED_BUT_UNCONFIRMED`):** Live end-to-end causal confirmation covers `ENFORCER_FAILURE` (`assertj/assertj-guava` PR #98), `COMPILATION_FAILURE` (`simplelocalize/simplelocalize-cli` PR #74), and `TEST_FAILURE` (`feedzai/pdb` PR #364). `DEPENDENCY_LOCK_FAILURE` (`vandmo/dependency-lock-maven-plugin` PR #69) reproduced and classified accurately, but remained `REPRODUCED_BUT_UNCONFIRMED` because BumpTrace does not yet perform lockfile-aware diffing or counterfactual patching of `.dependency-lock/pom.xml`. Live `DEPENDENCY_RESOLUTION_FAILURE` BUMP validation remains future evaluation work.
+2. **Benchmark coverage (`5` `CONFIRMED_CAUSE` + `2` `REPRODUCED_BUT_UNCONFIRMED`):** All five BUMP failure categories have been reproduced end-to-end across selected cases (`8` attempted; `1` unavailable GitHub repo `artipie/http`). These selected cases are **not** a statistically representative accuracy evaluation. `DEPENDENCY_LOCK_FAILURE` remains `REPRODUCED_BUT_UNCONFIRMED` (no lockfile-aware diff/patch), and `cucumber-reporting` remained `REPRODUCED_BUT_UNCONFIRMED` (flaky `1/2` confirmation).
 3. **No delta debugging:** Version-reversion experiments revert one `VERSION_CHANGED` dependency at a time. **Delta debugging for coupled multi-dependency upgrades is not implemented** and remains future work. Automated added-transitive `<exclusion>` experiments locate triggers only and do not guarantee runtime safety or OSGi resolution compatibility.
 4. **Bytecode comparison limits:** OW2 ASM `BytecodeApiDiffer` separates relocated classes (from newly added companion JARs), public/protected bridge-method matches, and non-constructor superclass moves inside `postApi`. It still does not inspect external superclass JARs, distinguish intentional visibility narrowing from deletion, or detect behavioral/runtime regressions; remaining items are labeled as **unmatched signatures**, not definitive breaking API removals.
 5. **Multi-module & secondary paths:** `DependencyDiffer` retains the shallowest occurrence per `groupId:artifactId[:classifier]`; multi-module reactor diffs are not yet supported.

@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BumpTrace Report —jcabi/jcabi-http — bd46a7fe95a386f4def45dcc8c6c18ba2d9a5920</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #F7F8FA;
+      --surface: #FFFFFF;
+      --surface-subtle: #F2F4F7;
+      --text-primary: #182230;
+      --text-secondary: #667085;
+      --accent: #4361EE;
+      --accent-soft: #EEF2FF;
+      --accent-border: #C7D2FE;
+      --border: #EAECF0;
+      --border-strong: #D0D5DD;
+      --success: #16845B;
+      --success-bg: #ECFDF3;
+      --success-border: #ABEFC6;
+      --failure: #D64545;
+      --failure-bg: #FEF3F2;
+      --failure-border: #FECDCA;
+      --warning: #B7791F;
+      --warning-bg: #FFFAEB;
+      --warning-border: #FEDF89;
+      --font-serif: 'Instrument Serif', Georgia, Cambria, serif;
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+      --radius-pill: 999px;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text-primary);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+    .mono { font-family: var(--font-mono); overflow-wrap: anywhere; }
+    code { font-family: var(--font-mono); font-size: 0.86em; background: var(--surface-subtle); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+    .report-nav {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(247, 248, 250, 0.94);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1120px; margin: 0 auto; padding: 11px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .nav-brand {
+      display: inline-flex; align-items: center; gap: 9px;
+      font-weight: 700; font-size: 14px; letter-spacing: -0.02em;
+      color: var(--text-primary); text-decoration: none; white-space: nowrap;
+    }
+    .nav-mark {
+      width: 24px; height: 24px; border-radius: 6px;
+      background: var(--text-primary); display: grid; place-items: center; flex-shrink: 0;
+    }
+    .nav-links {
+      display: flex; align-items: center; gap: 18px;
+      overflow-x: auto; scrollbar-width: none; font-size: 13px; font-weight: 500;
+    }
+    .nav-links::-webkit-scrollbar { display: none; }
+    .nav-links a { color: var(--text-secondary); text-decoration: none; white-space: nowrap; transition: color 0.16s ease; }
+    .nav-links a:hover { color: var(--text-primary); }
+    .container { max-width: 1120px; margin: 0 auto; padding: 32px 24px 64px; }
+    .section { margin-top: 28px; scroll-margin-top: 72px; }
+    .section-head { margin-bottom: 14px; }
+    .section-title {
+      margin: 0; font-family: var(--font-serif); font-weight: 400;
+      font-size: clamp(1.65rem, 2.8vw, 2.1rem); line-height: 1.12;
+      letter-spacing: -0.015em; color: var(--text-primary);
+    }
+    .section-sub { margin: 4px 0 0; font-size: 13.5px; color: var(--text-secondary); }
+    .panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 22px 24px;
+    }
+    .inv-header {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 26px 28px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 18px;
+    }
+    .inv-title {
+      margin: 6px 0 10px; font-family: var(--font-serif); font-weight: 400;
+      font-size: clamp(2.1rem, 4.2vw, 3rem); line-height: 1.05;
+      letter-spacing: -0.02em; color: var(--text-primary); overflow-wrap: anywhere;
+    }
+    .inv-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-secondary); }
+    .inv-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; font-size: 12px; color: var(--text-secondary); text-align: right; }
+    @media (max-width: 720px) {
+      .inv-right { align-items: flex-start; text-align: left; }
+      .container { padding: 20px 16px 48px; }
+      .inv-header, .panel { padding: 18px; }
+    }
+    .chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-family: var(--font-mono); font-size: 11.5px;
+      padding: 3px 9px; border-radius: var(--radius-sm);
+      background: var(--surface-subtle); border: 1px solid var(--border);
+      color: var(--text-primary); max-width: 100%; overflow-wrap: anywhere;
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 3px 10px; border-radius: var(--radius-pill);
+      font-size: 11.5px; font-weight: 600; letter-spacing: 0.01em;
+      border: 1px solid transparent; white-space: nowrap;
+    }
+    .badge-pass { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+    .badge-fail { background: var(--failure-bg); color: var(--failure); border-color: var(--failure-border); }
+    .badge-warn { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+    .badge-accent { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+    .badge-neutral { background: var(--surface-subtle); color: var(--text-secondary); border-color: var(--border); }
+    .exec-panel {
+      position: relative; overflow: hidden;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 24px 26px;
+      border-top: 3px solid var(--accent);
+    }
+    .exec-panel.is-fail { border-top-color: var(--failure); }
+    .exec-panel.is-warn { border-top-color: var(--warning); }
+    .exec-panel.is-pass { border-top-color: var(--success); }
+    .exec-panel::before {
+      content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+      transition: opacity 0.28s ease;
+      background: radial-gradient(460px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(67, 97, 238, 0.06), transparent 64%);
+    }
+    .exec-panel:hover::before { opacity: 1; }
+    .exec-panel > * { position: relative; }
+    .exec-kicker {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+      font-size: 12px; font-weight: 700; letter-spacing: 0.04em;
+      color: var(--text-primary); margin-bottom: 8px;
+    }
+    .exec-headline {
+      margin: 0 0 8px; font-size: clamp(1.2rem, 2.2vw, 1.5rem);
+      font-weight: 600; letter-spacing: -0.015em; color: var(--text-primary);
+    }
+    .exec-copy { margin: 0; font-size: 14.5px; color: var(--text-secondary); max-width: 78ch; }
+    .exec-metrics {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px; margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--border);
+    }
+    .metric { min-width: 0; }
+    .metric-label { font-size: 11.5px; color: var(--text-secondary); margin-bottom: 4px; }
+    .metric-val { font-size: 15px; font-weight: 600; color: var(--text-primary); overflow-wrap: anywhere; }
+    .metric-hint { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+    /* Provenance tree */
+    .prov-list { display: flex; flex-direction: column; gap: 18px; }
+    .prov-tree {
+      font-family: var(--font-mono); font-size: 12.5px;
+      overflow-x: auto; padding-bottom: 4px;
+    }
+    .prov-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 6px 0; position: relative; min-width: max-content;
+    }
+    .prov-branch {
+      display: inline-block; width: 18px; height: 14px; flex-shrink: 0;
+      border-left: 1.5px solid var(--border-strong); border-bottom: 1.5px solid var(--border-strong);
+      border-bottom-left-radius: 5px; transform: translateY(-4px);
+    }
+    .prov-node {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 12px; border-radius: var(--radius-sm);
+      background: var(--bg); border: 1px solid var(--border); color: var(--text-primary);
+    }
+    .prov-node.root { background: var(--surface); border-color: var(--border-strong); font-weight: 600; }
+    .prov-node.changed { background: var(--accent-soft); border-color: var(--accent-border); }
+    .prov-node.added { background: var(--warning-bg); border-color: var(--warning-border); color: var(--text-primary); font-weight: 600; }
+    .prov-node.removed { background: var(--surface-subtle); border-style: dashed; color: var(--text-secondary); text-decoration: line-through; }
+    .prov-node.outcome { background: var(--failure-bg); border-color: var(--failure-border); color: var(--failure); font-weight: 600; }
+    .prov-meta { font-family: var(--font-sans); font-size: 12px; color: var(--text-secondary); }
+    /* Build comparison */
+    .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    @media (max-width: 780px) { .two-col { grid-template-columns: 1fr; } }
+    .build-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 20px 22px;
+    }
+    .build-card-head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 14px;
+    }
+    .build-card-head h3 { margin: 0; font-size: 15.5px; font-weight: 600; }
+    .kv-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 14px; font-size: 13px; margin-bottom: 14px;
+    }
+    .kv-label { font-size: 11.5px; color: var(--text-secondary); }
+    .kv-val { font-family: var(--font-mono); font-size: 12.5px; color: var(--text-primary); font-weight: 500; overflow-wrap: anywhere; }
+    .dur-track { height: 6px; border-radius: var(--radius-pill); background: var(--surface-subtle); overflow: hidden; margin: 10px 0 6px; }
+    .dur-bar { height: 100%; border-radius: var(--radius-pill); background: var(--accent); }
+    .dur-bar.pass { background: var(--success); }
+    .dur-bar.fail { background: var(--failure); }
+    .dur-bar.warn { background: var(--warning); }
+    .cmd-line { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-secondary); background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 7px 10px; overflow-x: auto; white-space: nowrap; }
+    /* Experiment cards */
+    .exp-block-title {
+      margin: 0 0 8px; font-size: 14.5px; font-weight: 600; color: var(--text-primary);
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    }
+    .callout-note {
+      background: var(--warning-bg); border: 1px solid var(--warning-border);
+      border-left: 3px solid var(--warning); border-radius: var(--radius-md);
+      padding: 11px 14px; font-size: 13px; color: #78350F; margin-bottom: 12px;
+    }
+    .exp-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 18px 20px; margin-bottom: 12px;
+    }
+    .exp-card:last-child { margin-bottom: 0; }
+    .exp-head {
+      display: flex; flex-wrap: nowrap; align-items: flex-start; justify-content: space-between;
+      gap: 12px; margin-bottom: 10px;
+    }
+    .exp-head > div { min-width: 0; flex: 1; }
+    @media (max-width: 520px) { .exp-head { flex-wrap: wrap; } }
+    .exp-target { font-family: var(--font-mono); font-size: 13px; font-weight: 600; color: var(--text-primary); overflow-wrap: anywhere; }
+    .exp-sub { font-size: 12.5px; color: var(--text-secondary); margin-top: 2px; }
+    .exp-facts {
+      display: flex; flex-wrap: wrap; gap: 8px 18px;
+      padding: 10px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+      font-size: 12.5px; color: var(--text-secondary); margin-bottom: 10px;
+    }
+    .exp-facts strong { color: var(--text-primary); font-weight: 600; }
+    .exp-evidence { margin: 0; font-size: 13.5px; color: var(--text-primary); }
+    /* Bytecode summary */
+    .bc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 14px 0 12px; }
+    .bc-stat {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 12px 14px;
+    }
+    .bc-stat .num { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; color: var(--text-primary); font-family: var(--font-mono); }
+    .bc-stat .lbl { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+    /* Expandable Evidence Explorer */
+    details.evidence-item {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-md); margin-bottom: 10px; overflow: hidden;
+    }
+    details.evidence-item summary {
+      cursor: pointer; list-style: none; padding: 14px 18px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      font-size: 14px; font-weight: 600; color: var(--text-primary);
+      transition: background 0.16s ease;
+    }
+    details.evidence-item summary::-webkit-details-marker { display: none; }
+    details.evidence-item summary:hover { background: var(--bg); }
+    details.evidence-item summary::after {
+      content: '+'; font-family: var(--font-mono); font-size: 16px; color: var(--text-secondary); flex-shrink: 0;
+    }
+    details.evidence-item[open] summary { border-bottom: 1px solid var(--border); background: var(--bg); }
+    details.evidence-item[open] summary::after { content: '−'; }
+    .evidence-body { padding: 16px 18px; }
+    .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 540px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--bg); color: var(--text-secondary); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    pre.log-box {
+      margin: 8px 0 0; padding: 13px 15px; border-radius: var(--radius-sm);
+      background: #141C24; color: #E4EAF0;
+      font-family: var(--font-mono); font-size: 11.5px; line-height: 1.5;
+      overflow-x: auto; max-height: 280px; white-space: pre;
+    }
+    .log-block + .log-block { margin-top: 16px; }
+    .log-label { font-size: 12.5px; font-weight: 600; color: var(--text-primary); }
+    ul.clean { margin: 8px 0 0 18px; padding: 0; font-size: 13.5px; color: var(--text-secondary); }
+    ul.clean li { margin-bottom: 6px; }
+    .limits-panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-left: 3px solid var(--warning); border-radius: var(--radius-lg); padding: 20px 24px;
+    }
+    .limits-panel ul { margin: 0 0 0 18px; padding: 0; font-size: 13.5px; color: var(--text-secondary); }
+    .limits-panel li { margin-bottom: 7px; }
+    .limits-panel li:last-child { margin-bottom: 0; }
+    .empty-state { font-size: 13.5px; color: var(--text-secondary); margin: 0; }
+    .report-footer {
+      max-width: 1120px; margin: 0 auto; padding: 22px 24px 40px;
+      border-top: 1px solid var(--border); font-size: 12.5px; color: var(--text-secondary);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .fade-in { animation: fadeIn 0.45s var(--ease-out) both; }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .fade-in { animation: none; }
+      .exec-panel::before { display: none; }
+    }
+  </style>
+</head>
+<body>
+<header class="report-nav"><div class="nav-inner"><a class="nav-brand" href="#top" aria-label="BumpTrace report top"><span class="nav-mark" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M3 3v10h10" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7" cy="8" r="1.8" fill="#4361EE"/><circle cx="12" cy="4" r="1.8" fill="#FFFFFF"/><path d="M8.3 6.9l2.4-2" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/></svg></span>BumpTrace</a><nav class="nav-links" aria-label="Report sections"><a href="#finding">Finding</a><a href="#provenance">Provenance</a><a href="#builds">Builds</a><a href="#experiments">Experiments</a><a href="#bytecode">Bytecode</a><a href="#evidence">Evidence</a><a href="#limitations">Limitations</a></nav></div></header>
+<main class="container">
+<section id="top" class="inv-header fade-in"><div><div class="inv-meta"><span>jcabi/jcabi-http</span><span>&middot;</span><span class="badge badge-fail">REPRODUCED</span></div><h1 class="inv-title">jcabi/jcabi-http</h1><div class="inv-meta"><span class="chip">Case: bd46a7fe95a386f4def45dcc8c6c18ba2d9a5920</span><span class="chip">846661ce04 &rarr; bd46a7fe95</span></div></div><div class="inv-right"><div>BumpTrace <span class="mono">v0.1.0-SNAPSHOT</span></div><div>Schema <span class="mono">v1.0</span></div><div>Generated <span class="mono">2026-12-29T12:36:03.355631413Z</span></div><div>Mode <span class="mono">LOCAL_ISOLATED_TEMP_COPY</span></div></div></section>
+<section id="finding" class="section"><div class="exec-panel is-fail fade-in"><div class="exec-kicker"><span class="badge badge-fail">BREAKING UPDATE REPRODUCED</span><span class="chip">TEST_FAILURE</span></div><h2 class="exec-headline">CONFIRMED_CAUSE — Verified reversion confirmed responsibility: com.fasterxml.jackson.core:jackson-databind.</h2><p class="exec-copy">The pre-update build passed, while the updated build failed with Test failure (exit 1). Changed direct dependency com.fasterxml.jackson.core:jackson-databind moved from 2.14.1 to 2.15.2. Verified version reversion restored a passing build.</p><div class="exec-metrics"><div class="metric"><div class="metric-label">Baseline / Breaking</div><div class="metric-val">PASS / REPRODUCED_FAILURE</div><div class="metric-hint">Failure: TEST_FAILURE</div></div><div class="metric"><div class="metric-label">Dependency changes</div><div class="metric-val">1 changed / +0 / -0</div><div class="metric-hint">From resolved Maven trees</div></div><div class="metric"><div class="metric-label">Version reversion</div><div class="metric-val">CONFIRMED_CAUSE</div><div class="metric-hint">com.fasterxml.jackson.core:jackson-databind</div></div><div class="metric"><div class="metric-label">Exclusion probe</div><div class="metric-val">Not executed</div><div class="metric-hint">0 exclusion experiment(s)</div></div></div></div></section>
+<section id="provenance" class="section"><div class="section-head"><h2 class="section-title">Dependency provenance</h2><p class="section-sub">Generated directly from the resolved Maven dependency graph (<code>maven-dependency-plugin:3.8.1:tree + aether-jar-resolver</code>).</p></div><div class="panel"><div class="prov-list"><div class="prov-tree" role="group" aria-label="Dependency provenance path"><div class="prov-row" style="padding-left:0px"><span class="prov-node root">com.jcabi:jcabi-http</span></div><div class="prov-row" style="padding-left:0px"><span class="prov-branch" aria-hidden="true"></span><span class="prov-node changed">com.fasterxml.jackson.core:jackson-databind</span><span class="prov-meta">2.14.1 → 2.15.2 (direct)</span></div><div class="prov-row" style="padding-left:24px"><span class="prov-branch" aria-hidden="true"></span><span class="prov-node outcome">Test failure</span><span class="prov-meta">observed build failure category</span></div></div></div></div></section>
+<section id="builds" class="section"><div class="section-head"><h2 class="section-title">Build comparison</h2><p class="section-sub">Baseline and breaking builds executed in fresh temporary copies of the project.</p></div><div class="two-col"><article class="build-card"><div class="build-card-head"><h3>Pre-update build</h3><span class="badge badge-pass">PASS</span></div><div class="kv-grid"><div><div class="kv-label">Category</div><div class="kv-val">NONE</div></div><div><div class="kv-label">Exit code</div><div class="kv-val">0</div></div><div><div class="kv-label">Duration</div><div class="kv-val">48,738 ms</div></div><div><div class="kv-label">JDK</div><div class="kv-val">jdk-11.0.33.1+1</div></div></div><div class="dur-track" aria-hidden="true"><div class="dur-bar pass" style="width:100%"></div></div><div class="cmd-line" title="Executed command">/usr/bin/mvn -B -ntp verify</div></article><article class="build-card"><div class="build-card-head"><h3>Breaking update build</h3><span class="badge badge-fail">REPRODUCED_FAILURE</span></div><div class="kv-grid"><div><div class="kv-label">Category</div><div class="kv-val">TEST_FAILURE</div></div><div><div class="kv-label">Exit code</div><div class="kv-val">1</div></div><div><div class="kv-label">Duration</div><div class="kv-val">28,209 ms</div></div><div><div class="kv-label">JDK</div><div class="kv-val">jdk-11.0.33.1+1</div></div></div><div class="dur-track" aria-hidden="true"><div class="dur-bar fail" style="width:58%"></div></div><div class="cmd-line" title="Executed command">/usr/bin/mvn -B -ntp verify</div><p class="exp-sub" style="margin-top:10px">10 extracted failure signature(s) available in the Evidence explorer below.</p></article></div></section>
+<section id="experiments" class="section"><div class="section-head"><h2 class="section-title">Experimental verification</h2><p class="section-sub">Version reversion and transitive exclusion experiments are executed and reported separately. Every patched POM is re-verified with <code>dependency:tree</code> before running Maven goals.</p></div><div class="two-col"><div><h3 class="exp-block-title">Version reversion experiments <span class="badge badge-neutral">1</span></h3><article class="exp-card"><div class="exp-head"><div><div class="exp-target">com.fasterxml.jackson.core:jackson-databind</div><div class="exp-sub">Pinned direct &lt;dependency&gt; com.fasterxml.jackson.core:jackson-databind -&gt; 2.14.1</div></div><span class="badge badge-pass">CONFIRMED_CAUSE</span></div><div class="exp-facts"><span>Layer: <strong>Direct</strong></span><span>Tree verified: <strong>Verified</strong></span><span>Goals: <strong>verify</strong></span><span>Build: <strong>PASS (exit 0, 50,939 ms)</strong></span></div><p class="exp-evidence">Baseline pre-update passed, breaking build failed (TEST_FAILURE), resolved tree verified com.fasterxml.jackson.core:jackson-databind=2.14.1, and executing verify restored PASS (exit 0) [attempts: 2/2 passed].</p></article></div><div><h3 class="exp-block-title">Added transitive exclusion experiments <span class="badge badge-neutral">0</span></h3><div class="callout-note"><strong>Trigger, not safe fix:</strong> A <code>TRIGGER_LOCATED</code> result means excluding the added transitive artifact satisfied the Maven build. Separate resolvers (such as OSGi <code>bnd-resolver</code>) or runtime callers may still require it.</div><div class="panel"><p class="empty-state">No transitive exclusion experiments were executed (no added transitive dependencies or build preconditions were not met).</p></div></div></div></section>
+<section id="bytecode" class="section"><div class="section-head"><h2 class="section-title">Bytecode analysis</h2><p class="section-sub">Public and protected JAR surface comparison via OW2 ASM. Unmatched signatures are not labeled as confirmed API deletions without caller or source verification.</p></div><article class="panel" style="margin-bottom:14px"><div class="exp-head"><div><div class="exp-target">com.fasterxml.jackson.core:jackson-databind <span style="font-weight:400;color:var(--text-secondary)">(2.14.1 &rarr; 2.15.2)</span></div><div class="exp-sub">Unmatched signatures reflect bytecode descriptors/visibility not matched in post JAR.</div></div><span class="badge badge-neutral">ANALYZED</span></div><div class="bc-grid"><div class="bc-stat"><div class="num">598 → 605</div><div class="lbl">Public classes (pre → post)</div></div><div class="bc-stat"><div class="num">556</div><div class="lbl">Matched / retained est.</div></div><div class="bc-stat"><div class="num">0</div><div class="lbl">Relocated / unshaded</div></div><div class="bc-stat"><div class="num">0</div><div class="lbl">Superclass / bridge matched</div></div><div class="bc-stat"><div class="num">42</div><div class="lbl">Unmatched signatures</div></div></div><p class="exp-sub">Note: "Unmatched signatures" may include visibility narrowing, generic type-bound erasure changes, or methods moved to external superclasses. Full signature lists appear in the Evidence explorer.</p></article></section>
+<section id="evidence" class="section"><div class="section-head"><h2 class="section-title">Evidence explorer</h2><p class="section-sub">Expand any section to inspect full dependency tables, experiment outputs, build logs, and bytecode entries.</p></div><details class="evidence-item"><summary>Dependency tree differences (1 changed, 0 added, 0 removed)</summary><div class="evidence-body"><p class="exp-sub" style="margin:0 0 12px">Pre nodes: <strong>86</strong> &middot; Post nodes: <strong>86</strong> &middot; Resolver: <code>maven-dependency-plugin:3.8.1:tree + aether-jar-resolver</code></p><p class="log-label">Changed dependencies</p><div class="table-wrap"><table><thead><tr><th>Dependency</th><th>Layer</th><th>Version / Scope</th><th>Depth</th><th>Path</th></tr></thead><tbody><tr><td><code>com.fasterxml.jackson.core:jackson-databind</code></td><td>Direct</td><td><code>2.14.1</code> &rarr; <code>2.15.2</code></td><td>1 &rarr; 1</td><td><code>com.jcabi:jcabi-http → com.fasterxml.jackson.core:jackson-databind</code></td></tr></tbody></table></div></div></details><details class="evidence-item"><summary>Build logs &amp; extracted failure signatures</summary><div class="evidence-body"><div class="log-block"><div class="log-label">Pre-update baseline &mdash; PASS (exit 0)</div><pre class="log-box">[INFO] 
+[INFO] 
+[INFO] --- antrun:3.1.0:run (jcabi-xcop) @ jcabi-http ---
+[INFO] Executing tasks
+[WARNING]      [echo] XCOP is not available in PATH
+[INFO] Executed tasks
+[INFO] 
+[INFO] --- failsafe:3.0.0-M7:verify (default) @ jcabi-http ---
+[WARNING]  Parameter &#39;encoding&#39; (user property &#39;encoding&#39;) is deprecated: since of 2.20.1
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  46.172 s
+[INFO] Finished at: 2026-12-29T18:03:54+05:30
+[INFO] ------------------------------------------------------------------------</pre></div><div class="log-block"><div class="log-label">Breaking update &mdash; REPRODUCED_FAILURE (exit 1)</div><ul class="clean"><li><code>Tests run: 9, Failures: 5, Errors: 4, Skipped: 0, Time elapsed: 0.379 s &lt;&lt;&lt; FAILURE! - in com.jcabi.http.response.JacksonResponseTest</code></li><li><code>com.jcabi.http.response.JacksonResponseTest.canParseUnquotedControlCharacters  Time elapsed: 0.319 s  &lt;&lt;&lt; ERROR!</code></li><li><code>com.jcabi.http.response.JacksonResponseTest.invalidJsonObjectErrorIsLeftToJackson  Time elapsed: 0.011 s  &lt;&lt;&lt; FAILURE!</code></li><li><code>com.jcabi.http.response.JacksonResponseTest.invalidJsonErrorHandlingIsLeftToJackson  Time elapsed: 0.002 s  &lt;&lt;&lt; FAILURE!</code></li><li><code>com.jcabi.http.response.JacksonResponseTest.invalidJsonArrayErrorHandlingIsLeftToJackson  Time elapsed: 0.002 s  &lt;&lt;&lt; FAILURE!</code></li><li><code>com.jcabi.http.response.JacksonResponseTest.canReadJsonDocument  Time elapsed: 0.003 s  &lt;&lt;&lt; ERROR!</code></li><li><code>com.jcabi.http.response.JacksonResponseTest.canReadAsArrayIfOne  Time elapsed: 0.003 s  &lt;&lt;&lt; ERROR!</code></li><li><code>com.jcabi.http.response.JacksonResponseTest.canReadAsObjectIfOne  Time elapsed: 0.002 s  &lt;&lt;&lt; ERROR!</code></li><li><code>com.jcabi.http.response.JacksonResponseTest.cannotReadJsonAsObjectIfNotOne  Time elapsed: 0.002 s  &lt;&lt;&lt; FAILURE!</code></li><li><code>com.jcabi.http.response.JacksonResponseTest.cannotReadJsonAsArrayIfNotOne  Time elapsed: 0.003 s  &lt;&lt;&lt; FAILURE!</code></li></ul><pre class="log-box">[ERROR] Tests run: 9, Failures: 5, Errors: 4, Skipped: 0, Time elapsed: 0.379 s &lt;&lt;&lt; FAILURE! - in com.jcabi.http.response.JacksonResponseTest
+[ERROR] com.jcabi.http.response.JacksonResponseTest.canParseUnquotedControlCharacters  Time elapsed: 0.319 s  &lt;&lt;&lt; ERROR!
+[ERROR] com.jcabi.http.response.JacksonResponseTest.invalidJsonObjectErrorIsLeftToJackson  Time elapsed: 0.011 s  &lt;&lt;&lt; FAILURE!
+[ERROR] com.jcabi.http.response.JacksonResponseTest.invalidJsonErrorHandlingIsLeftToJackson  Time elapsed: 0.002 s  &lt;&lt;&lt; FAILURE!
+[ERROR] com.jcabi.http.response.JacksonResponseTest.invalidJsonArrayErrorHandlingIsLeftToJackson  Time elapsed: 0.002 s  &lt;&lt;&lt; FAILURE!
+[ERROR] com.jcabi.http.response.JacksonResponseTest.canReadJsonDocument  Time elapsed: 0.003 s  &lt;&lt;&lt; ERROR!
+[ERROR] com.jcabi.http.response.JacksonResponseTest.canReadAsArrayIfOne  Time elapsed: 0.003 s  &lt;&lt;&lt; ERROR!
+[ERROR] com.jcabi.http.response.JacksonResponseTest.canReadAsObjectIfOne  Time elapsed: 0.002 s  &lt;&lt;&lt; ERROR!
+[ERROR] com.jcabi.http.response.JacksonResponseTest.cannotReadJsonAsObjectIfNotOne  Time elapsed: 0.002 s  &lt;&lt;&lt; FAILURE!
+[ERROR] com.jcabi.http.response.JacksonResponseTest.cannotReadJsonAsArrayIfNotOne  Time elapsed: 0.003 s  &lt;&lt;&lt; FAILURE!
+[ERROR] Failures: 
+[ERROR]   JacksonResponseTest.cannotReadJsonAsArrayIfNotOne:152 Unexpected exception type thrown, expected: &lt;java.io.IOException&gt; but was: &lt;java.lang.NoClassDefFoundError&gt;
+[ERROR]   JacksonResponseTest.cannotReadJsonAsObjectIfNotOne:228 Unexpected exception type thrown, expected: &lt;java.io.IOException&gt; but was: &lt;java.lang.NoClassDefFoundError&gt;
+[ERROR]   JacksonResponseTest.invalidJsonArrayErrorHandlingIsLeftToJackson:126 Unexpected exception type thrown, expected: &lt;java.io.IOException&gt; but was: &lt;java.lang.NoClassDefFoundError&gt;
+[ERROR]   JacksonResponseTest.invalidJsonErrorHandlingIsLeftToJackson:97 Unexpected exception type thrown, expected: &lt;java.io.IOException&gt; but was: &lt;java.lang.NoClassDefFoundError&gt;
+[ERROR]   JacksonResponseTest.invalidJsonObjectErrorIsLeftToJackson:200 Unexpected exception type thrown, expected: &lt;java.io.IOException&gt; but was: &lt;java.lang.NoClassDefFoundError&gt;
+[ERROR] Errors: 
+[ERROR]   JacksonResponseTest.canParseUnquotedControlCharacters:79 » NoClassDefFound com/fasterxml/jackson/core/exc/StreamConstraintsException
+[ERROR]   JacksonResponseTest.canReadAsArrayIfOne:179 » NoClassDefFound com/fasterxml/jackson/core/exc/StreamConstraintsException
+[ERROR]   JacksonResponseTest.canReadAsObjectIfOne:255 » NoClassDefFound com/fasterxml/jackson/core/exc/StreamConstraintsException
+[ERROR]   JacksonResponseTest.canReadJsonDocument:59 » NoClassDefFound com/fasterxml/jackson/core/exc/StreamConstraintsException
+[ERROR] Tests run: 148, Failures: 5, Errors: 4, Skipped: 0
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.0.0-M7:test (default-test) on project jcabi-http: There are test failures.
+[ERROR] 
+[ERROR] Please refer to /tmp/bumptrace-exp-breaking-7233061343242533434/target/surefire-reports for the individual test results.
+[ERROR] Please refer to dump files (if any exist) [date].dump, [date]-jvmRun[N].dump and [date].dumpstream.
+[ERROR] -&gt; [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException</pre></div></div></details><details class="evidence-item"><summary>Experiment verification logs (1)</summary><div class="evidence-body"><div class="log-block"><div class="log-label">Reversion: <code>com.fasterxml.jackson.core:jackson-databind → 2.14.1</code> — CONFIRMED_CAUSE</div><p class="exp-sub">Tree verification: Verified resolved tree: com.fasterxml.jackson.core:jackson-databind resolved to 2.14.1 (was 2.15.2).</p><pre class="log-box">[INFO] 
+[INFO] 
+[INFO] --- antrun:3.1.0:run (jcabi-xcop) @ jcabi-http ---
+[INFO] Executing tasks
+[WARNING]      [echo] XCOP is not available in PATH
+[INFO] Executed tasks
+[INFO] 
+[INFO] --- failsafe:3.0.0-M7:verify (default) @ jcabi-http ---
+[WARNING]  Parameter &#39;encoding&#39; (user property &#39;encoding&#39;) is deprecated: since of 2.20.1
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  48.394 s
+[INFO] Finished at: 2026-12-29T18:05:20+05:30
+[INFO] ------------------------------------------------------------------------</pre></div></div></details><details class="evidence-item"><summary>Bytecode signature details (42 unmatched, 0 relocated)</summary><div class="evidence-body"><p class="log-label">com.fasterxml.jackson.core:jackson-databind (<code>2.14.1</code> &rarr; <code>2.15.2</code>)</p><p class="exp-sub">Unmatched signatures (showing 25 of 42)</p><div class="table-wrap"><table><thead><tr><th>Type</th><th>Owner</th><th>Signature</th></tr></thead><tbody><tr><td><span class="badge badge-warn">REMOVED_CONSTRUCTOR</span></td><td><code>com.fasterxml.jackson.databind.util.EnumResolver</code></td><td><code>com.fasterxml.jackson.databind.util.EnumResolver.EnumResolver(Class, Enum[], java.util.HashMap, Enum)</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_METHOD</span></td><td><code>com.fasterxml.jackson.databind.AnnotationIntrospector</code></td><td><code>Class com.fasterxml.jackson.databind.AnnotationIntrospector.findDeserializationContentType(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.databind.JavaType)</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_METHOD</span></td><td><code>com.fasterxml.jackson.databind.AnnotationIntrospector</code></td><td><code>Class com.fasterxml.jackson.databind.AnnotationIntrospector.findDeserializationKeyType(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.databind.JavaType)</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_METHOD</span></td><td><code>com.fasterxml.jackson.databind.AnnotationIntrospector</code></td><td><code>Class com.fasterxml.jackson.databind.AnnotationIntrospector.findDeserializationType(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.databind.JavaType)</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_METHOD</span></td><td><code>com.fasterxml.jackson.databind.AnnotationIntrospector</code></td><td><code>Class com.fasterxml.jackson.databind.AnnotationIntrospector.findSerializationContentType(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.databind.JavaType)</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_METHOD</span></td><td><code>com.fasterxml.jackson.databind.AnnotationIntrospector</code></td><td><code>Class com.fasterxml.jackson.databind.AnnotationIntrospector.findSerializationKeyType(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.databind.JavaType)</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_METHOD</span></td><td><code>com.fasterxml.jackson.databind.AnnotationIntrospector</code></td><td><code>Class com.fasterxml.jackson.databind.AnnotationIntrospector.findSerializationType(com.fasterxml.jackson.databind.introspect.Annotated)</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_METHOD</span></td><td><code>com.fasterxml.jackson.databind.AnnotationIntrospector</code></td><td><code>com.fasterxml.jackson.annotation.JsonInclude$Include com.fasterxml.jackson.databind.AnnotationIntrospector.findSerializationInclusion(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.annotation.JsonInclude$Include)</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_METHOD</span></td><td><code>com.fasterxml.jackson.databind.AnnotationIntrospector</code></td><td><code>com.fasterxml.jackson.annotation.JsonInclude$Include com.fasterxml.jackson.databind.AnnotationIntrospector.findSerializationInclusionForContent(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.annotation.JsonInclude$Include)</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_METHOD</span></td><td><code>com.fasterxml.jackson.databind.deser.BasicDeserializerFactory</code></td><td><code>com.fasterxml.jackson.databind.util.EnumResolver com.fasterxml.jackson.databind.deser.BasicDeserializerFactory.constructEnumResolver(Class, com.fasterxml.jackson.databind.DeserializationConfig, com.fasterxml.jackson.databind.introspect.AnnotatedMember)</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_METHOD</span></td><td><code>com.fasterxml.jackson.databind.introspect.AnnotationIntrospectorPair</code></td><td><code>Class com.fasterxml.jackson.databind.introspect.AnnotationIntrospectorPair.findDeserializationContentType(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.databind.JavaType)</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_METHOD</span></td><td><code>com.fasterxml.jackson.databind.introspect.AnnotationIntrospectorPair</code></td><td><code>Class com.fasterxml.jackson.databind.introspect.AnnotationIntrospectorPair.findDeserializationKeyType(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.databind.JavaType)</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_METHOD</span></td><td><code>com.fasterxml.jackson.databind.introspect.AnnotationIntrospectorPair</code></td><td><code>Class com.fasterxml.jackson.databind.introspect.AnnotationIntrospectorPair.findDeserializationType(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.databind.JavaType)</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_METHOD</span></td><td><code>com.fasterxml.jackson.databind.introspect.AnnotationIntrospectorPair</code></td><td><code>Class com.fasterxml.jackson.databind.introspect.AnnotationIntrospectorPair.findSerializationContentType(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.databind.JavaType)</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_METHOD</span></td><td><code>com.fasterxml.jackson.databind.introspect.AnnotationIntrospectorPair</code></td><td><code>Class com.fasterxml.jackson.databind.introspect.AnnotationIntrospectorPair.findSerializationKeyType(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.databind.JavaType)</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_METHOD</span></td><td><code>com.fasterxml.jackson.databind.introspect.AnnotationIntrospectorPair</code></td><td><code>Class com.fasterxml.jackson.databind.introspect.AnnotationIntrospectorPair.findSerializationType(com.fasterxml.jackson.databind.introspect.Annotated)</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_METHOD</span></td><td><code>com.fasterxml.jackson.databind.introspect.AnnotationIntrospectorPair</code></td><td><code>com.fasterxml.jackson.annotation.JsonInclude$Include com.fasterxml.jackson.databind.introspect.AnnotationIntrospectorPair.findSerializationInclusion(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.annotation.JsonInclude$Include)</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_METHOD</span></td><td><code>com.fasterxml.jackson.databind.introspect.AnnotationIntrospectorPair</code></td><td><code>com.fasterxml.jackson.annotation.JsonInclude$Include com.fasterxml.jackson.databind.introspect.AnnotationIntrospectorPair.findSerializationInclusionForContent(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.annotation.JsonInclude$Include)</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_METHOD</span></td><td><code>com.fasterxml.jackson.databind.introspect.JacksonAnnotationIntrospector</code></td><td><code>Class com.fasterxml.jackson.databind.introspect.JacksonAnnotationIntrospector.findDeserializationContentType(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.databind.JavaType)</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_METHOD</span></td><td><code>com.fasterxml.jackson.databind.introspect.JacksonAnnotationIntrospector</code></td><td><code>Class com.fasterxml.jackson.databind.introspect.JacksonAnnotationIntrospector.findDeserializationKeyType(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.databind.JavaType)</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_METHOD</span></td><td><code>com.fasterxml.jackson.databind.introspect.JacksonAnnotationIntrospector</code></td><td><code>Class com.fasterxml.jackson.databind.introspect.JacksonAnnotationIntrospector.findDeserializationType(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.databind.JavaType)</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_METHOD</span></td><td><code>com.fasterxml.jackson.databind.introspect.JacksonAnnotationIntrospector</code></td><td><code>Class com.fasterxml.jackson.databind.introspect.JacksonAnnotationIntrospector.findSerializationContentType(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.databind.JavaType)</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_METHOD</span></td><td><code>com.fasterxml.jackson.databind.introspect.JacksonAnnotationIntrospector</code></td><td><code>Class com.fasterxml.jackson.databind.introspect.JacksonAnnotationIntrospector.findSerializationKeyType(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.databind.JavaType)</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_METHOD</span></td><td><code>com.fasterxml.jackson.databind.introspect.JacksonAnnotationIntrospector</code></td><td><code>Class com.fasterxml.jackson.databind.introspect.JacksonAnnotationIntrospector.findSerializationType(com.fasterxml.jackson.databind.introspect.Annotated)</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_METHOD</span></td><td><code>com.fasterxml.jackson.databind.type.PlaceholderForType</code></td><td><code>boolean com.fasterxml.jackson.databind.type.PlaceholderForType.equals(Object)</code></td></tr></tbody></table></div></div></details><details class="evidence-item"><summary>Supporting findings &amp; execution environment</summary><div class="evidence-body"><div class="log-label">Key findings</div><ul class="clean"><li>Dependency tree diff found 1 changed (1 direct, 0 transitive), 0 added, and 0 removed dependencies.</li><li>Baseline build: PASS (NONE, exit 0, 48738 ms). Breaking build: REPRODUCED_FAILURE (TEST_FAILURE, exit 1, 28209 ms).</li><li>ASM bytecode diff for com.fasterxml.jackson.core:jackson-databind (2.14.1 -&gt; 2.15.2): 42 unmatched signature(s), 0 relocated/unshaded class(es) [ANALYZED].</li><li>Experiment [com.fasterxml.jackson.core:jackson-databind -&gt; 2.14.1, goals=verify, patchVerified=true]: CONFIRMED_CAUSE (PASS, exit 0).</li></ul><div class="log-label" style="margin-top:16px">Environment</div><div class="kv-grid" style="margin-top:8px"><div><div class="kv-label">Java</div><div class="kv-val">21.0.13.1</div></div><div><div class="kv-label">Maven</div><div class="kv-val">Apache Maven 3.9.12</div></div><div><div class="kv-label">OS</div><div class="kv-val">Linux 7.0.0-56-generic (amd64)</div></div><div><div class="kv-label">Execution mode</div><div class="kv-val">LOCAL_ISOLATED_TEMP_COPY</div></div></div><p class="exp-sub"><strong>Docker status:</strong> Docker CLI present (Docker version 29.10.2, build 57d3ebd), but daemon socket returned permission denied. Falling back to local temporary-copy Maven runner.</p></div></details></section>
+<section id="limitations" class="section"><div class="section-head"><h2 class="section-title">Limitations</h2><p class="section-sub">Known boundaries and unverified claims for this diagnostic run.</p></div><div class="limits-panel"><ul><li>Docker daemon is not accessible on this host; builds ran via local temporary-copy execution sharing ~/.m2/repository (not containerized isolation).</li><li>Single-change reversion experiments test one VERSION_CHANGED dependency at a time; delta debugging for coupled updates is not implemented.</li><li>Added transitive exclusion experiments locate build-failure triggers only; a TRIGGER_LOCATED pass does NOT mean excluding the dependency is a safe fix (separate resolvers such as OSGi bnd-resolver or runtime callers may still need it).</li><li>ASM bytecode findings report unmatched signatures where descriptor, visibility, or external-superclass changes may not represent definitive breaking API removals.</li><li>Relocation detection checks newly added post-update companion JARs; renamed classes or classes moved into unchanged JARs may remain unmatched.</li></ul></div></section>
+</main>
+<footer class="report-footer"><div>Generated by <strong>BumpTrace</strong> <span class="mono">v0.1.0-SNAPSHOT</span> &middot; Self-contained HTML report (no backend required)</div><div>Case <span class="mono">bd46a7fe95a386f4def45dcc8c6c18ba2d9a5920</span></div></footer>
+<script>
+  (function () {
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduce) {
+      document.querySelectorAll('.exec-panel').forEach(function (card) {
+        card.addEventListener('pointermove', function (e) {
+          var r = card.getBoundingClientRect();
+          card.style.setProperty('--spot-x', (e.clientX - r.left) + 'px');
+          card.style.setProperty('--spot-y', (e.clientY - r.top) + 'px');
+        });
+      });
+    }
+  })();
+</script>
+</body>
+</html>

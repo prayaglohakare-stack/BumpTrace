@@ -1,0 +1,12 @@
+=== BumpTrace Diagnostic Summary ===
+Verdict   : REPRODUCED_BUT_UNCONFIRMED — Breaking failure (TEST_FAILURE) reproduced, but no verified single reversion restored a green build.
+Pre Build : PASS (NONE)
+Brk Build : REPRODUCED_FAILURE (TEST_FAILURE)
+Changed   : 1 (1 direct, 0 transitive)
+  [DIRECT] commons-io:commons-io: 2.7 -> 2.11.0 (depth 1->1) via net.masterthought:cucumber-reporting -> commons-io:commons-io
+Added     : 0
+Removed   : 0
+ASM Diff  : commons-io:commons-io (2.7 -> 2.11.0) — 4 unmatched signature(s), 0 relocated class(es), 4 moved to superclass
+Revert    : commons-io:commons-io -> 2.7 [INCONCLUSIVE, treeVerified=true, exit=1]
+JSON      : /tmp/p7-cr/out/report.json
+HTML      : /tmp/p7-cr/out/report.html

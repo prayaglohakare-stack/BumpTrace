@@ -136,3 +136,39 @@ In Phase 5, we scanned all **571** JSON records in `chains-project/bump` `data/b
   - Pre (`a279fe3b`): `exit 1` — `lombok:1.18.0` resolved, **but** compilation failed on JDK 21 (`NoSuchFieldError: JCTree$JCImport.qualid`, Lombok vs. `javac` 21 incompatibility).
   - Breaking (`919c8082`): `exit 1` — `DEPENDENCY_RESOLUTION_FAILURE` reproduced (`Could not find artifact cc.funkemunky.utils:lombok:jar:1.18.24 in funkemunky-releases / jitpack.io / central`).
 - **Honest status:** **Invalidated / `INCONCLUSIVE` on OpenJDK 21** because the pre-update baseline failed under JDK 21 (BUMP originally used Java 11). BumpTrace was not claimed to diagnose it, and it is **not** counted as a validated benchmark case.
+
+---
+
+## 7. Phase 7 — Java 11 Re-Evaluation of Previously Invalidated Candidates
+
+Installed user-local **Eclipse Temurin JDK `11.0.33.1+1`** (`OpenJDK11U-jdk_x64_linux_hotspot_11.0.33.1_1.tar.gz`) under `$HOME/.local/jdk/jdk-11.0.33.1+1` without modifying system Java, global `JAVA_HOME`, or CI:
+- **Published & verified SHA-256:** `3119b6dd17543e8e61fd0186f9325414bf2601270bf1edf8a314b9a51c5fb89d` (exact match).
+- All target builds executed with `--java-home "$HOME/.local/jdk/jdk-11.0.33.1+1"` while BumpTrace itself ran on OpenJDK `21.0.13.1`.
+
+### Results on Temurin Java 11
+
+1. **`damianszczepanik/cucumber-reporting` PR #1098 (`12684ee6cf`, `commons-io` `2.7 → 2.11.0`, `TEST_FAILURE`):**
+   - Pre (`3a51ded9c1`): `PASS` (`exit 0`, `47.389 s`) | Breaking (`12684ee6cf`): `REPRODUCED_FAILURE` (`TEST_FAILURE`, `exit 1`, `25.327 s`)
+   - Reversion `-> 2.7`: **`INCONCLUSIVE` (`treeVerified=true`, `[attempts: 1/2 passed]`)** — attempt 2 failed under `maven-surefire-plugin:2.18.1:test`; `CONFIRMED_CAUSE` properly withheld.
+   - Final verdict: **`REPRODUCED_BUT_UNCONFIRMED`** | Artifacts: `examples/cucumber-reporting-12684ee6cf/`.
+   - ASM Diff: `4` unmatched signature(s), `4` moved to superclass.
+
+2. **`jcabi/jcabi-http` PR #408 (`bd46a7fe95`, `jackson-databind` `2.14.1 → 2.15.2`, `TEST_FAILURE`):**
+   - Pre (`846661ce04`): `PASS` (`exit 0`, `02:17 min`) | Breaking (`bd46a7fe95`): `REPRODUCED_FAILURE` (`TEST_FAILURE`, `exit 1`, `23.740 s`, `NoClassDefFound com/fasterxml/jackson/core/exc/StreamConstraintsException`)
+   - Reversion `-> 2.14.1`: **`CONFIRMED_CAUSE` (`treeVerified=true`, `[attempts: 2/2 passed]`)**
+   - Artifacts: `examples/jcabi-http-bd46a7fe95/`.
+   - ASM Diff: `42` unmatched signature(s), `0` relocated.
+
+3. **`funkemunky/Kauri` PR #56 (`919c808279`, `cc.funkemunky.utils:lombok` `1.18.0 → 1.18.24`, `DEPENDENCY_RESOLUTION_FAILURE`):**
+   - Pre (`a279fe3bca`): `PASS` (`exit 0`, all 3 modules `API`, `Impl`, `Detections` built in `27.277 s`) | Breaking (`919c808279`): `REPRODUCED_FAILURE` (`DEPENDENCY_RESOLUTION_FAILURE`, `exit 1`, `0.510 s`)
+   - Reversion `-> 1.18.0`: **`CONFIRMED_CAUSE` (`treeVerified=true`, `[attempts: 2/2 passed]`)**
+   - Artifacts: `examples/kauri-919c808279/`.
+   - **Limitations documented:** ASM diff is `UNAVAILABLE` (Aether queries Maven Central only; `1.18.24` does not exist in any repo). In this 3-module reactor, Maven overwrote the single `dependency:tree` `-DoutputFile`, so provenance reflected only the last module (`Detections`).
+
+### Cumulative Benchmark Accounting (Out of `571` BUMP Records)
+
+- **Attempted:** **`8`** distinct candidates
+- **`CONFIRMED_CAUSE` (`2/2`):** **`5`** (`assertj-guava`, `simplelocalize-cli`, `feedzai/pdb`, `jcabi-http`, `Kauri`)
+- **`REPRODUCED_BUT_UNCONFIRMED`:** **`2`** (`dependency-lock-maven-plugin`, `cucumber-reporting`)
+- **Unavailable on GitHub:** **`1`** (`artipie/http` PR #552)
+- **Automated JUnit 5 unit tests (counted separately):** `58` passing (`0` failures, `0` errors, `0` skipped)

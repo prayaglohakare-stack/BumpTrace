@@ -1,0 +1,364 @@
+{
+  "schemaVersion" : "1.0",
+  "generatedAt" : "2026-12-29T12:36:03.355631413Z",
+  "toolVersion" : "0.1.0-SNAPSHOT",
+  "caseId" : "bd46a7fe95a386f4def45dcc8c6c18ba2d9a5920",
+  "projectName" : "jcabi/jcabi-http",
+  "preRef" : "846661ce04",
+  "breakingRef" : "bd46a7fe95",
+  "environment" : {
+    "javaVersion" : "21.0.13.1",
+    "javaHome" : "/usr/lib/jvm/java-21-openjdk-amd64",
+    "mavenVersion" : "Apache Maven 3.9.12",
+    "dockerCliAvailable" : true,
+    "dockerDaemonAccessible" : false,
+    "dockerNote" : "Docker CLI present (Docker version 29.10.2, build 57d3ebd), but daemon socket returned permission denied. Falling back to local temporary-copy Maven runner.",
+    "activeIsolationMode" : "LOCAL_ISOLATED_TEMP_COPY",
+    "osInfo" : "Linux 7.0.0-56-generic (amd64)"
+  },
+  "preBuild" : {
+    "label" : "pre-update",
+    "status" : "PASS",
+    "failureCategory" : "NONE",
+    "exitCode" : 0,
+    "durationMs" : 48738,
+    "command" : "/usr/bin/mvn -B -ntp verify",
+    "isolationMode" : "LOCAL_ISOLATED_TEMP_COPY",
+    "javaVersionUsed" : "jdk-11.0.33.1+1",
+    "signatures" : [ ],
+    "logExcerpt" : "[INFO] \n[INFO] \n[INFO] --- antrun:3.1.0:run (jcabi-xcop) @ jcabi-http ---\n[INFO] Executing tasks\n[WARNING]      [echo] XCOP is not available in PATH\n[INFO] Executed tasks\n[INFO] \n[INFO] --- failsafe:3.0.0-M7:verify (default) @ jcabi-http ---\n[WARNING]  Parameter 'encoding' (user property 'encoding') is deprecated: since of 2.20.1\n[INFO] ------------------------------------------------------------------------\n[INFO] BUILD SUCCESS\n[INFO] ------------------------------------------------------------------------\n[INFO] Total time:  46.172 s\n[INFO] Finished at: 2026-12-29T18:03:54+05:30\n[INFO] ------------------------------------------------------------------------",
+    "notes" : "Build succeeded cleanly."
+  },
+  "breakingBuild" : {
+    "label" : "breaking-update",
+    "status" : "REPRODUCED_FAILURE",
+    "failureCategory" : "TEST_FAILURE",
+    "exitCode" : 1,
+    "durationMs" : 28209,
+    "command" : "/usr/bin/mvn -B -ntp verify",
+    "isolationMode" : "LOCAL_ISOLATED_TEMP_COPY",
+    "javaVersionUsed" : "jdk-11.0.33.1+1",
+    "signatures" : [ "Tests run: 9, Failures: 5, Errors: 4, Skipped: 0, Time elapsed: 0.379 s <<< FAILURE! - in com.jcabi.http.response.JacksonResponseTest", "com.jcabi.http.response.JacksonResponseTest.canParseUnquotedControlCharacters  Time elapsed: 0.319 s  <<< ERROR!", "com.jcabi.http.response.JacksonResponseTest.invalidJsonObjectErrorIsLeftToJackson  Time elapsed: 0.011 s  <<< FAILURE!", "com.jcabi.http.response.JacksonResponseTest.invalidJsonErrorHandlingIsLeftToJackson  Time elapsed: 0.002 s  <<< FAILURE!", "com.jcabi.http.response.JacksonResponseTest.invalidJsonArrayErrorHandlingIsLeftToJackson  Time elapsed: 0.002 s  <<< FAILURE!", "com.jcabi.http.response.JacksonResponseTest.canReadJsonDocument  Time elapsed: 0.003 s  <<< ERROR!", "com.jcabi.http.response.JacksonResponseTest.canReadAsArrayIfOne  Time elapsed: 0.003 s  <<< ERROR!", "com.jcabi.http.response.JacksonResponseTest.canReadAsObjectIfOne  Time elapsed: 0.002 s  <<< ERROR!", "com.jcabi.http.response.JacksonResponseTest.cannotReadJsonAsObjectIfNotOne  Time elapsed: 0.002 s  <<< FAILURE!", "com.jcabi.http.response.JacksonResponseTest.cannotReadJsonAsArrayIfNotOne  Time elapsed: 0.003 s  <<< FAILURE!" ],
+    "logExcerpt" : "[ERROR] Tests run: 9, Failures: 5, Errors: 4, Skipped: 0, Time elapsed: 0.379 s <<< FAILURE! - in com.jcabi.http.response.JacksonResponseTest\n[ERROR] com.jcabi.http.response.JacksonResponseTest.canParseUnquotedControlCharacters  Time elapsed: 0.319 s  <<< ERROR!\n[ERROR] com.jcabi.http.response.JacksonResponseTest.invalidJsonObjectErrorIsLeftToJackson  Time elapsed: 0.011 s  <<< FAILURE!\n[ERROR] com.jcabi.http.response.JacksonResponseTest.invalidJsonErrorHandlingIsLeftToJackson  Time elapsed: 0.002 s  <<< FAILURE!\n[ERROR] com.jcabi.http.response.JacksonResponseTest.invalidJsonArrayErrorHandlingIsLeftToJackson  Time elapsed: 0.002 s  <<< FAILURE!\n[ERROR] com.jcabi.http.response.JacksonResponseTest.canReadJsonDocument  Time elapsed: 0.003 s  <<< ERROR!\n[ERROR] com.jcabi.http.response.JacksonResponseTest.canReadAsArrayIfOne  Time elapsed: 0.003 s  <<< ERROR!\n[ERROR] com.jcabi.http.response.JacksonResponseTest.canReadAsObjectIfOne  Time elapsed: 0.002 s  <<< ERROR!\n[ERROR] com.jcabi.http.response.JacksonResponseTest.cannotReadJsonAsObjectIfNotOne  Time elapsed: 0.002 s  <<< FAILURE!\n[ERROR] com.jcabi.http.response.JacksonResponseTest.cannotReadJsonAsArrayIfNotOne  Time elapsed: 0.003 s  <<< FAILURE!\n[ERROR] Failures: \n[ERROR]   JacksonResponseTest.cannotReadJsonAsArrayIfNotOne:152 Unexpected exception type thrown, expected: <java.io.IOException> but was: <java.lang.NoClassDefFoundError>\n[ERROR]   JacksonResponseTest.cannotReadJsonAsObjectIfNotOne:228 Unexpected exception type thrown, expected: <java.io.IOException> but was: <java.lang.NoClassDefFoundError>\n[ERROR]   JacksonResponseTest.invalidJsonArrayErrorHandlingIsLeftToJackson:126 Unexpected exception type thrown, expected: <java.io.IOException> but was: <java.lang.NoClassDefFoundError>\n[ERROR]   JacksonResponseTest.invalidJsonErrorHandlingIsLeftToJackson:97 Unexpected exception type thrown, expected: <java.io.IOException> but was: <java.lang.NoClassDefFoundError>\n[ERROR]   JacksonResponseTest.invalidJsonObjectErrorIsLeftToJackson:200 Unexpected exception type thrown, expected: <java.io.IOException> but was: <java.lang.NoClassDefFoundError>\n[ERROR] Errors: \n[ERROR]   JacksonResponseTest.canParseUnquotedControlCharacters:79 » NoClassDefFound com/fasterxml/jackson/core/exc/StreamConstraintsException\n[ERROR]   JacksonResponseTest.canReadAsArrayIfOne:179 » NoClassDefFound com/fasterxml/jackson/core/exc/StreamConstraintsException\n[ERROR]   JacksonResponseTest.canReadAsObjectIfOne:255 » NoClassDefFound com/fasterxml/jackson/core/exc/StreamConstraintsException\n[ERROR]   JacksonResponseTest.canReadJsonDocument:59 » NoClassDefFound com/fasterxml/jackson/core/exc/StreamConstraintsException\n[ERROR] Tests run: 148, Failures: 5, Errors: 4, Skipped: 0\n[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.0.0-M7:test (default-test) on project jcabi-http: There are test failures.\n[ERROR] \n[ERROR] Please refer to /tmp/bumptrace-exp-breaking-7233061343242533434/target/surefire-reports for the individual test results.\n[ERROR] Please refer to dump files (if any exist) [date].dump, [date]-jvmRun[N].dump and [date].dumpstream.\n[ERROR] -> [Help 1]\n[ERROR] \n[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.\n[ERROR] Re-run Maven using the -X switch to enable full debug logging.\n[ERROR] \n[ERROR] For more information about the errors and possible solutions, please read the following articles:\n[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException",
+    "notes" : "Build exited with code 1."
+  },
+  "dependencyDiff" : {
+    "resolverUsed" : "maven-dependency-plugin:3.8.1:tree + aether-jar-resolver",
+    "preTotalCount" : 86,
+    "postTotalCount" : 86,
+    "changed" : [ {
+      "gaKey" : "com.fasterxml.jackson.core:jackson-databind",
+      "groupId" : "com.fasterxml.jackson.core",
+      "artifactId" : "jackson-databind",
+      "classifier" : "",
+      "previousVersion" : "2.14.1",
+      "newVersion" : "2.15.2",
+      "previousScope" : "provided",
+      "newScope" : "provided",
+      "direct" : true,
+      "previousDepth" : 1,
+      "newDepth" : 1,
+      "prePath" : [ "com.jcabi:jcabi-http", "com.fasterxml.jackson.core:jackson-databind" ],
+      "postPath" : [ "com.jcabi:jcabi-http", "com.fasterxml.jackson.core:jackson-databind" ],
+      "kind" : "VERSION_CHANGED"
+    } ],
+    "added" : [ ],
+    "removed" : [ ]
+  },
+  "bytecodeDiffs" : [ {
+    "artifactGa" : "com.fasterxml.jackson.core:jackson-databind",
+    "previousVersion" : "2.14.1",
+    "newVersion" : "2.15.2",
+    "status" : "ANALYZED",
+    "note" : "Unmatched signatures reflect bytecode descriptors/visibility not matched in post JAR.",
+    "prePublicClasses" : 598,
+    "postPublicClasses" : 605,
+    "totalChangesCount" : 42,
+    "changes" : [ {
+      "type" : "REMOVED_CONSTRUCTOR",
+      "ownerClass" : "com.fasterxml.jackson.databind.util.EnumResolver",
+      "memberName" : "<init>",
+      "descriptor" : "(Ljava/lang/Class;[Ljava/lang/Enum;Ljava/util/HashMap;Ljava/lang/Enum;)V",
+      "signatureDisplay" : "com.fasterxml.jackson.databind.util.EnumResolver.EnumResolver(Class, Enum[], java.util.HashMap, Enum)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "com.fasterxml.jackson.databind.AnnotationIntrospector",
+      "memberName" : "findDeserializationContentType",
+      "descriptor" : "(Lcom/fasterxml/jackson/databind/introspect/Annotated;Lcom/fasterxml/jackson/databind/JavaType;)Ljava/lang/Class;",
+      "signatureDisplay" : "Class com.fasterxml.jackson.databind.AnnotationIntrospector.findDeserializationContentType(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.databind.JavaType)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "com.fasterxml.jackson.databind.AnnotationIntrospector",
+      "memberName" : "findDeserializationKeyType",
+      "descriptor" : "(Lcom/fasterxml/jackson/databind/introspect/Annotated;Lcom/fasterxml/jackson/databind/JavaType;)Ljava/lang/Class;",
+      "signatureDisplay" : "Class com.fasterxml.jackson.databind.AnnotationIntrospector.findDeserializationKeyType(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.databind.JavaType)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "com.fasterxml.jackson.databind.AnnotationIntrospector",
+      "memberName" : "findDeserializationType",
+      "descriptor" : "(Lcom/fasterxml/jackson/databind/introspect/Annotated;Lcom/fasterxml/jackson/databind/JavaType;)Ljava/lang/Class;",
+      "signatureDisplay" : "Class com.fasterxml.jackson.databind.AnnotationIntrospector.findDeserializationType(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.databind.JavaType)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "com.fasterxml.jackson.databind.AnnotationIntrospector",
+      "memberName" : "findSerializationContentType",
+      "descriptor" : "(Lcom/fasterxml/jackson/databind/introspect/Annotated;Lcom/fasterxml/jackson/databind/JavaType;)Ljava/lang/Class;",
+      "signatureDisplay" : "Class com.fasterxml.jackson.databind.AnnotationIntrospector.findSerializationContentType(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.databind.JavaType)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "com.fasterxml.jackson.databind.AnnotationIntrospector",
+      "memberName" : "findSerializationKeyType",
+      "descriptor" : "(Lcom/fasterxml/jackson/databind/introspect/Annotated;Lcom/fasterxml/jackson/databind/JavaType;)Ljava/lang/Class;",
+      "signatureDisplay" : "Class com.fasterxml.jackson.databind.AnnotationIntrospector.findSerializationKeyType(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.databind.JavaType)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "com.fasterxml.jackson.databind.AnnotationIntrospector",
+      "memberName" : "findSerializationType",
+      "descriptor" : "(Lcom/fasterxml/jackson/databind/introspect/Annotated;)Ljava/lang/Class;",
+      "signatureDisplay" : "Class com.fasterxml.jackson.databind.AnnotationIntrospector.findSerializationType(com.fasterxml.jackson.databind.introspect.Annotated)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "com.fasterxml.jackson.databind.AnnotationIntrospector",
+      "memberName" : "findSerializationInclusion",
+      "descriptor" : "(Lcom/fasterxml/jackson/databind/introspect/Annotated;Lcom/fasterxml/jackson/annotation/JsonInclude$Include;)Lcom/fasterxml/jackson/annotation/JsonInclude$Include;",
+      "signatureDisplay" : "com.fasterxml.jackson.annotation.JsonInclude$Include com.fasterxml.jackson.databind.AnnotationIntrospector.findSerializationInclusion(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.annotation.JsonInclude$Include)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "com.fasterxml.jackson.databind.AnnotationIntrospector",
+      "memberName" : "findSerializationInclusionForContent",
+      "descriptor" : "(Lcom/fasterxml/jackson/databind/introspect/Annotated;Lcom/fasterxml/jackson/annotation/JsonInclude$Include;)Lcom/fasterxml/jackson/annotation/JsonInclude$Include;",
+      "signatureDisplay" : "com.fasterxml.jackson.annotation.JsonInclude$Include com.fasterxml.jackson.databind.AnnotationIntrospector.findSerializationInclusionForContent(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.annotation.JsonInclude$Include)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "com.fasterxml.jackson.databind.deser.BasicDeserializerFactory",
+      "memberName" : "constructEnumResolver",
+      "descriptor" : "(Ljava/lang/Class;Lcom/fasterxml/jackson/databind/DeserializationConfig;Lcom/fasterxml/jackson/databind/introspect/AnnotatedMember;)Lcom/fasterxml/jackson/databind/util/EnumResolver;",
+      "signatureDisplay" : "com.fasterxml.jackson.databind.util.EnumResolver com.fasterxml.jackson.databind.deser.BasicDeserializerFactory.constructEnumResolver(Class, com.fasterxml.jackson.databind.DeserializationConfig, com.fasterxml.jackson.databind.introspect.AnnotatedMember)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "com.fasterxml.jackson.databind.introspect.AnnotationIntrospectorPair",
+      "memberName" : "findDeserializationContentType",
+      "descriptor" : "(Lcom/fasterxml/jackson/databind/introspect/Annotated;Lcom/fasterxml/jackson/databind/JavaType;)Ljava/lang/Class;",
+      "signatureDisplay" : "Class com.fasterxml.jackson.databind.introspect.AnnotationIntrospectorPair.findDeserializationContentType(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.databind.JavaType)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "com.fasterxml.jackson.databind.introspect.AnnotationIntrospectorPair",
+      "memberName" : "findDeserializationKeyType",
+      "descriptor" : "(Lcom/fasterxml/jackson/databind/introspect/Annotated;Lcom/fasterxml/jackson/databind/JavaType;)Ljava/lang/Class;",
+      "signatureDisplay" : "Class com.fasterxml.jackson.databind.introspect.AnnotationIntrospectorPair.findDeserializationKeyType(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.databind.JavaType)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "com.fasterxml.jackson.databind.introspect.AnnotationIntrospectorPair",
+      "memberName" : "findDeserializationType",
+      "descriptor" : "(Lcom/fasterxml/jackson/databind/introspect/Annotated;Lcom/fasterxml/jackson/databind/JavaType;)Ljava/lang/Class;",
+      "signatureDisplay" : "Class com.fasterxml.jackson.databind.introspect.AnnotationIntrospectorPair.findDeserializationType(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.databind.JavaType)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "com.fasterxml.jackson.databind.introspect.AnnotationIntrospectorPair",
+      "memberName" : "findSerializationContentType",
+      "descriptor" : "(Lcom/fasterxml/jackson/databind/introspect/Annotated;Lcom/fasterxml/jackson/databind/JavaType;)Ljava/lang/Class;",
+      "signatureDisplay" : "Class com.fasterxml.jackson.databind.introspect.AnnotationIntrospectorPair.findSerializationContentType(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.databind.JavaType)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "com.fasterxml.jackson.databind.introspect.AnnotationIntrospectorPair",
+      "memberName" : "findSerializationKeyType",
+      "descriptor" : "(Lcom/fasterxml/jackson/databind/introspect/Annotated;Lcom/fasterxml/jackson/databind/JavaType;)Ljava/lang/Class;",
+      "signatureDisplay" : "Class com.fasterxml.jackson.databind.introspect.AnnotationIntrospectorPair.findSerializationKeyType(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.databind.JavaType)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "com.fasterxml.jackson.databind.introspect.AnnotationIntrospectorPair",
+      "memberName" : "findSerializationType",
+      "descriptor" : "(Lcom/fasterxml/jackson/databind/introspect/Annotated;)Ljava/lang/Class;",
+      "signatureDisplay" : "Class com.fasterxml.jackson.databind.introspect.AnnotationIntrospectorPair.findSerializationType(com.fasterxml.jackson.databind.introspect.Annotated)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "com.fasterxml.jackson.databind.introspect.AnnotationIntrospectorPair",
+      "memberName" : "findSerializationInclusion",
+      "descriptor" : "(Lcom/fasterxml/jackson/databind/introspect/Annotated;Lcom/fasterxml/jackson/annotation/JsonInclude$Include;)Lcom/fasterxml/jackson/annotation/JsonInclude$Include;",
+      "signatureDisplay" : "com.fasterxml.jackson.annotation.JsonInclude$Include com.fasterxml.jackson.databind.introspect.AnnotationIntrospectorPair.findSerializationInclusion(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.annotation.JsonInclude$Include)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "com.fasterxml.jackson.databind.introspect.AnnotationIntrospectorPair",
+      "memberName" : "findSerializationInclusionForContent",
+      "descriptor" : "(Lcom/fasterxml/jackson/databind/introspect/Annotated;Lcom/fasterxml/jackson/annotation/JsonInclude$Include;)Lcom/fasterxml/jackson/annotation/JsonInclude$Include;",
+      "signatureDisplay" : "com.fasterxml.jackson.annotation.JsonInclude$Include com.fasterxml.jackson.databind.introspect.AnnotationIntrospectorPair.findSerializationInclusionForContent(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.annotation.JsonInclude$Include)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "com.fasterxml.jackson.databind.introspect.JacksonAnnotationIntrospector",
+      "memberName" : "findDeserializationContentType",
+      "descriptor" : "(Lcom/fasterxml/jackson/databind/introspect/Annotated;Lcom/fasterxml/jackson/databind/JavaType;)Ljava/lang/Class;",
+      "signatureDisplay" : "Class com.fasterxml.jackson.databind.introspect.JacksonAnnotationIntrospector.findDeserializationContentType(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.databind.JavaType)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "com.fasterxml.jackson.databind.introspect.JacksonAnnotationIntrospector",
+      "memberName" : "findDeserializationKeyType",
+      "descriptor" : "(Lcom/fasterxml/jackson/databind/introspect/Annotated;Lcom/fasterxml/jackson/databind/JavaType;)Ljava/lang/Class;",
+      "signatureDisplay" : "Class com.fasterxml.jackson.databind.introspect.JacksonAnnotationIntrospector.findDeserializationKeyType(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.databind.JavaType)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "com.fasterxml.jackson.databind.introspect.JacksonAnnotationIntrospector",
+      "memberName" : "findDeserializationType",
+      "descriptor" : "(Lcom/fasterxml/jackson/databind/introspect/Annotated;Lcom/fasterxml/jackson/databind/JavaType;)Ljava/lang/Class;",
+      "signatureDisplay" : "Class com.fasterxml.jackson.databind.introspect.JacksonAnnotationIntrospector.findDeserializationType(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.databind.JavaType)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "com.fasterxml.jackson.databind.introspect.JacksonAnnotationIntrospector",
+      "memberName" : "findSerializationContentType",
+      "descriptor" : "(Lcom/fasterxml/jackson/databind/introspect/Annotated;Lcom/fasterxml/jackson/databind/JavaType;)Ljava/lang/Class;",
+      "signatureDisplay" : "Class com.fasterxml.jackson.databind.introspect.JacksonAnnotationIntrospector.findSerializationContentType(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.databind.JavaType)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "com.fasterxml.jackson.databind.introspect.JacksonAnnotationIntrospector",
+      "memberName" : "findSerializationKeyType",
+      "descriptor" : "(Lcom/fasterxml/jackson/databind/introspect/Annotated;Lcom/fasterxml/jackson/databind/JavaType;)Ljava/lang/Class;",
+      "signatureDisplay" : "Class com.fasterxml.jackson.databind.introspect.JacksonAnnotationIntrospector.findSerializationKeyType(com.fasterxml.jackson.databind.introspect.Annotated, com.fasterxml.jackson.databind.JavaType)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "com.fasterxml.jackson.databind.introspect.JacksonAnnotationIntrospector",
+      "memberName" : "findSerializationType",
+      "descriptor" : "(Lcom/fasterxml/jackson/databind/introspect/Annotated;)Ljava/lang/Class;",
+      "signatureDisplay" : "Class com.fasterxml.jackson.databind.introspect.JacksonAnnotationIntrospector.findSerializationType(com.fasterxml.jackson.databind.introspect.Annotated)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "com.fasterxml.jackson.databind.type.PlaceholderForType",
+      "memberName" : "equals",
+      "descriptor" : "(Ljava/lang/Object;)Z",
+      "signatureDisplay" : "boolean com.fasterxml.jackson.databind.type.PlaceholderForType.equals(Object)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "com.fasterxml.jackson.databind.type.ResolvedRecursiveType",
+      "memberName" : "equals",
+      "descriptor" : "(Ljava/lang/Object;)Z",
+      "signatureDisplay" : "boolean com.fasterxml.jackson.databind.type.ResolvedRecursiveType.equals(Object)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "com.fasterxml.jackson.databind.util.EnumResolver",
+      "memberName" : "_constructFor",
+      "descriptor" : "(Ljava/lang/Class;Lcom/fasterxml/jackson/databind/AnnotationIntrospector;Z)Lcom/fasterxml/jackson/databind/util/EnumResolver;",
+      "signatureDisplay" : "com.fasterxml.jackson.databind.util.EnumResolver com.fasterxml.jackson.databind.util.EnumResolver._constructFor(Class, com.fasterxml.jackson.databind.AnnotationIntrospector, boolean)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "com.fasterxml.jackson.databind.util.EnumResolver",
+      "memberName" : "_constructUsingMethod",
+      "descriptor" : "(Ljava/lang/Class;Lcom/fasterxml/jackson/databind/introspect/AnnotatedMember;Lcom/fasterxml/jackson/databind/AnnotationIntrospector;Z)Lcom/fasterxml/jackson/databind/util/EnumResolver;",
+      "signatureDisplay" : "com.fasterxml.jackson.databind.util.EnumResolver com.fasterxml.jackson.databind.util.EnumResolver._constructUsingMethod(Class, com.fasterxml.jackson.databind.introspect.AnnotatedMember, com.fasterxml.jackson.databind.AnnotationIntrospector, boolean)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "com.fasterxml.jackson.databind.util.EnumResolver",
+      "memberName" : "_constructUsingToString",
+      "descriptor" : "(Ljava/lang/Class;Lcom/fasterxml/jackson/databind/AnnotationIntrospector;Z)Lcom/fasterxml/jackson/databind/util/EnumResolver;",
+      "signatureDisplay" : "com.fasterxml.jackson.databind.util.EnumResolver com.fasterxml.jackson.databind.util.EnumResolver._constructUsingToString(Class, com.fasterxml.jackson.databind.AnnotationIntrospector, boolean)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "com.fasterxml.jackson.databind.util.EnumResolver",
+      "memberName" : "constructFor",
+      "descriptor" : "(Ljava/lang/Class;Lcom/fasterxml/jackson/databind/AnnotationIntrospector;)Lcom/fasterxml/jackson/databind/util/EnumResolver;",
+      "signatureDisplay" : "com.fasterxml.jackson.databind.util.EnumResolver com.fasterxml.jackson.databind.util.EnumResolver.constructFor(Class, com.fasterxml.jackson.databind.AnnotationIntrospector)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "com.fasterxml.jackson.databind.util.EnumResolver",
+      "memberName" : "constructUnsafe",
+      "descriptor" : "(Ljava/lang/Class;Lcom/fasterxml/jackson/databind/AnnotationIntrospector;)Lcom/fasterxml/jackson/databind/util/EnumResolver;",
+      "signatureDisplay" : "com.fasterxml.jackson.databind.util.EnumResolver com.fasterxml.jackson.databind.util.EnumResolver.constructUnsafe(Class, com.fasterxml.jackson.databind.AnnotationIntrospector)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "com.fasterxml.jackson.databind.util.EnumResolver",
+      "memberName" : "constructUnsafeUsingMethod",
+      "descriptor" : "(Ljava/lang/Class;Lcom/fasterxml/jackson/databind/introspect/AnnotatedMember;Lcom/fasterxml/jackson/databind/AnnotationIntrospector;)Lcom/fasterxml/jackson/databind/util/EnumResolver;",
+      "signatureDisplay" : "com.fasterxml.jackson.databind.util.EnumResolver com.fasterxml.jackson.databind.util.EnumResolver.constructUnsafeUsingMethod(Class, com.fasterxml.jackson.databind.introspect.AnnotatedMember, com.fasterxml.jackson.databind.AnnotationIntrospector)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "com.fasterxml.jackson.databind.util.EnumResolver",
+      "memberName" : "constructUnsafeUsingToString",
+      "descriptor" : "(Ljava/lang/Class;Lcom/fasterxml/jackson/databind/AnnotationIntrospector;)Lcom/fasterxml/jackson/databind/util/EnumResolver;",
+      "signatureDisplay" : "com.fasterxml.jackson.databind.util.EnumResolver com.fasterxml.jackson.databind.util.EnumResolver.constructUnsafeUsingToString(Class, com.fasterxml.jackson.databind.AnnotationIntrospector)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "com.fasterxml.jackson.databind.util.EnumResolver",
+      "memberName" : "constructUsingMethod",
+      "descriptor" : "(Ljava/lang/Class;Lcom/fasterxml/jackson/databind/introspect/AnnotatedMember;Lcom/fasterxml/jackson/databind/AnnotationIntrospector;)Lcom/fasterxml/jackson/databind/util/EnumResolver;",
+      "signatureDisplay" : "com.fasterxml.jackson.databind.util.EnumResolver com.fasterxml.jackson.databind.util.EnumResolver.constructUsingMethod(Class, com.fasterxml.jackson.databind.introspect.AnnotatedMember, com.fasterxml.jackson.databind.AnnotationIntrospector)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "com.fasterxml.jackson.databind.util.EnumResolver",
+      "memberName" : "constructUsingToString",
+      "descriptor" : "(Ljava/lang/Class;)Lcom/fasterxml/jackson/databind/util/EnumResolver;",
+      "signatureDisplay" : "com.fasterxml.jackson.databind.util.EnumResolver com.fasterxml.jackson.databind.util.EnumResolver.constructUsingToString(Class)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "com.fasterxml.jackson.databind.util.EnumResolver",
+      "memberName" : "constructUsingToString",
+      "descriptor" : "(Ljava/lang/Class;Lcom/fasterxml/jackson/databind/AnnotationIntrospector;)Lcom/fasterxml/jackson/databind/util/EnumResolver;",
+      "signatureDisplay" : "com.fasterxml.jackson.databind.util.EnumResolver com.fasterxml.jackson.databind.util.EnumResolver.constructUsingToString(Class, com.fasterxml.jackson.databind.AnnotationIntrospector)"
+    }, {
+      "type" : "REMOVED_FIELD",
+      "ownerClass" : "com.fasterxml.jackson.databind.cfg.EnumFeature",
+      "memberName" : "BOGUS_FEATURE",
+      "descriptor" : "Lcom/fasterxml/jackson/databind/cfg/EnumFeature;",
+      "signatureDisplay" : "com.fasterxml.jackson.databind.cfg.EnumFeature.BOGUS_FEATURE : com.fasterxml.jackson.databind.cfg.EnumFeature"
+    }, {
+      "type" : "SUPERCLASS_CHANGED",
+      "ownerClass" : "com.fasterxml.jackson.databind.type.PlaceholderForType",
+      "memberName" : "",
+      "descriptor" : "",
+      "signatureDisplay" : "class com.fasterxml.jackson.databind.type.PlaceholderForType superclass com.fasterxml.jackson.databind.type.TypeBase -> com.fasterxml.jackson.databind.type.IdentityEqualityType"
+    }, {
+      "type" : "SUPERCLASS_CHANGED",
+      "ownerClass" : "com.fasterxml.jackson.databind.type.ResolvedRecursiveType",
+      "memberName" : "",
+      "descriptor" : "",
+      "signatureDisplay" : "class com.fasterxml.jackson.databind.type.ResolvedRecursiveType superclass com.fasterxml.jackson.databind.type.TypeBase -> com.fasterxml.jackson.databind.type.IdentityEqualityType"
+    }, {
+      "type" : "INTERFACES_CHANGED",
+      "ownerClass" : "com.fasterxml.jackson.databind.ser.std.BeanSerializerBase",
+      "memberName" : "",
+      "descriptor" : "",
+      "signatureDisplay" : "class com.fasterxml.jackson.databind.ser.std.BeanSerializerBase removed interface(s): com.fasterxml.jackson.databind.jsonschema.SchemaAware"
+    }, {
+      "type" : "INTERFACES_CHANGED",
+      "ownerClass" : "com.fasterxml.jackson.databind.ser.std.JsonValueSerializer",
+      "memberName" : "",
+      "descriptor" : "",
+      "signatureDisplay" : "class com.fasterxml.jackson.databind.ser.std.JsonValueSerializer removed interface(s): com.fasterxml.jackson.databind.jsonschema.SchemaAware"
+    }, {
+      "type" : "INTERFACES_CHANGED",
+      "ownerClass" : "com.fasterxml.jackson.databind.ser.std.StdDelegatingSerializer",
+      "memberName" : "",
+      "descriptor" : "",
+      "signatureDisplay" : "class com.fasterxml.jackson.databind.ser.std.StdDelegatingSerializer removed interface(s): com.fasterxml.jackson.databind.jsonschema.SchemaAware"
+    } ],
+    "totalRelocatedClasses" : 0,
+    "relocatedClasses" : [ ],
+    "totalMovedToSuperclass" : 0,
+    "totalBridgeMatched" : 0
+  } ],
+  "experiments" : [ {
+    "candidateGa" : "com.fasterxml.jackson.core:jackson-databind",
+    "testedVersion" : "2.14.1",
+    "originalBreakingVersion" : "2.15.2",
+    "direct" : true,
+    "intervention" : "Pinned direct <dependency> com.fasterxml.jackson.core:jackson-databind -> 2.14.1",
+    "goalsExecuted" : [ "verify" ],
+    "patchVerified" : true,
+    "patchVerificationNote" : "Verified resolved tree: com.fasterxml.jackson.core:jackson-databind resolved to 2.14.1 (was 2.15.2).",
+    "buildOutcome" : {
+      "label" : "revert-jackson-databind-to-2.14.1",
+      "status" : "PASS",
+      "failureCategory" : "NONE",
+      "exitCode" : 0,
+      "durationMs" : 50939,
+      "command" : "/usr/bin/mvn -B -ntp verify",
+      "isolationMode" : "LOCAL_ISOLATED_TEMP_COPY",
+      "javaVersionUsed" : "jdk-11.0.33.1+1",
+      "signatures" : [ ],
+      "logExcerpt" : "[INFO] \n[INFO] \n[INFO] --- antrun:3.1.0:run (jcabi-xcop) @ jcabi-http ---\n[INFO] Executing tasks\n[WARNING]      [echo] XCOP is not available in PATH\n[INFO] Executed tasks\n[INFO] \n[INFO] --- failsafe:3.0.0-M7:verify (default) @ jcabi-http ---\n[WARNING]  Parameter 'encoding' (user property 'encoding') is deprecated: since of 2.20.1\n[INFO] ------------------------------------------------------------------------\n[INFO] BUILD SUCCESS\n[INFO] ------------------------------------------------------------------------\n[INFO] Total time:  48.394 s\n[INFO] Finished at: 2026-12-29T18:05:20+05:30\n[INFO] ------------------------------------------------------------------------",
+      "notes" : "Build succeeded cleanly."
+    },
+    "verdict" : "CONFIRMED_CAUSE",
+    "evidence" : "Baseline pre-update passed, breaking build failed (TEST_FAILURE), resolved tree verified com.fasterxml.jackson.core:jackson-databind=2.14.1, and executing verify restored PASS (exit 0) [attempts: 2/2 passed]."
+  } ],
+  "exclusionExperiments" : [ ],
+  "summaryVerdict" : "CONFIRMED_CAUSE — Verified reversion confirmed responsibility: com.fasterxml.jackson.core:jackson-databind.",
+  "keyFindings" : [ "Dependency tree diff found 1 changed (1 direct, 0 transitive), 0 added, and 0 removed dependencies.", "Baseline build: PASS (NONE, exit 0, 48738 ms). Breaking build: REPRODUCED_FAILURE (TEST_FAILURE, exit 1, 28209 ms).", "ASM bytecode diff for com.fasterxml.jackson.core:jackson-databind (2.14.1 -> 2.15.2): 42 unmatched signature(s), 0 relocated/unshaded class(es) [ANALYZED].", "Experiment [com.fasterxml.jackson.core:jackson-databind -> 2.14.1, goals=verify, patchVerified=true]: CONFIRMED_CAUSE (PASS, exit 0)." ],
+  "limitations" : [ "Docker daemon is not accessible on this host; builds ran via local temporary-copy execution sharing ~/.m2/repository (not containerized isolation).", "Single-change reversion experiments test one VERSION_CHANGED dependency at a time; delta debugging for coupled updates is not implemented.", "Added transitive exclusion experiments locate build-failure triggers only; a TRIGGER_LOCATED pass does NOT mean excluding the dependency is a safe fix (separate resolvers such as OSGi bnd-resolver or runtime callers may still need it).", "ASM bytecode findings report unmatched signatures where descriptor, visibility, or external-superclass changes may not represent definitive breaking API removals.", "Relocation detection checks newly added post-update companion JARs; renamed classes or classes moved into unchanged JARs may remain unmatched." ]
+}
