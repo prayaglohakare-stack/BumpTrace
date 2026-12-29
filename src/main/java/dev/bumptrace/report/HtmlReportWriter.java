@@ -750,8 +750,14 @@ public final class HtmlReportWriter {
                         .append(verdictBadge(e.verdict())).append("</div>")
                         .append("<div class=\"exp-facts\">")
                         .append("<span>Layer: <strong>").append(e.direct() ? "Direct" : "Transitive").append("</strong></span>")
-                        .append("<span>Tree verified: <strong>").append(e.patchVerified() ? "Verified" : "Unverified").append("</strong></span>")
-                        .append("<span>Goals: <strong>").append(esc(String.join(" ", safeList(e.goalsExecuted())))).append("</strong></span>");
+                        .append("<span>Tree verified: <strong>").append(e.patchVerified() ? "Verified" : "Unverified").append("</strong></span>");
+                if (e.attemptsRun() > 0) {
+                    sb.append("<span>Attempts: <strong>").append(e.attemptsPassed()).append("/").append(e.attemptsRun())
+                            .append(e.consistent() ? " consistent" : " inconsistent")
+                            .append(e.attemptsRun() < 2 && e.verdict() == Verdict.CONFIRMED_CAUSE ? " (warning: &lt;2)" : "")
+                            .append("</strong></span>");
+                }
+                sb.append("<span>Goals: <strong>").append(esc(String.join(" ", safeList(e.goalsExecuted())))).append("</strong></span>");
                 if (out != null) {
                     sb.append("<span>Build: <strong>").append(esc(out.status().name())).append(" (exit ").append(out.exitCode())
                             .append(", ").append(formatMs(out.durationMs())).append(")</strong></span>");

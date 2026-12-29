@@ -16,10 +16,35 @@ public record ExperimentResult(
         String patchVerificationNote,
         BuildOutcome buildOutcome,
         Verdict verdict,
-        String evidence
+        String evidence,
+        int attemptsRun,
+        int attemptsPassed,
+        int attemptsFailed,
+        boolean consistent
 ) {
     public ExperimentResult {
         goalsExecuted = (goalsExecuted == null) ? List.of() : List.copyOf(goalsExecuted);
+    }
+
+    /**
+     * Backward-compatible constructor defaulting structured repeat fields when omitted by legacy callers.
+     */
+    public ExperimentResult(
+            String candidateGa,
+            String testedVersion,
+            String originalBreakingVersion,
+            boolean direct,
+            String intervention,
+            List<String> goalsExecuted,
+            boolean patchVerified,
+            String patchVerificationNote,
+            BuildOutcome buildOutcome,
+            Verdict verdict,
+            String evidence
+    ) {
+        this(candidateGa, testedVersion, originalBreakingVersion, direct, intervention, goalsExecuted,
+                patchVerified, patchVerificationNote, buildOutcome, verdict, evidence,
+                0, 0, 0, false);
     }
 
     public enum Verdict {

@@ -28,8 +28,8 @@ public final class FailureClassifier {
     private static final Pattern TEST_FAIL_LINE = Pattern.compile("^\\[ERROR\\]\\s+([A-Za-z0-9_$.#]+\\s+Time elapsed:.*|.*<<< (?:FAILURE|ERROR)!|Tests run:.*(?:Failures: [1-9]|Errors: [1-9]).*)$");
     private static final Pattern DEP_RESOLUTION = Pattern.compile("(Could not find artifact .*|Could not resolve dependencies for project .*|Non-resolvable parent POM.*)");
     private static final Pattern FAILED_GOAL = Pattern.compile("^\\[ERROR\\]\\s+Failed to execute goal\\s+([^\\s]+):([^\\s:]+):[^\\s]+:[^\\s]+");
-    private static final Pattern ENV_NETWORK_LINE = Pattern.compile(".*(UnknownHostException|Connection refused|Connection reset|Temporary failure in name resolution|Network is unreachable|PKIX path building failed).*");
-    private static final Pattern ENV_HARD_LINE = Pattern.compile(".*(Unsupported class file major version|invalid target release:|No compiler is provided in this environment|permission denied while trying to connect to the docker API).*");
+    private static final Pattern ENV_NETWORK_LINE = Pattern.compile(".*(UnknownHostException|Connection refused|Connection reset|SocketTimeoutException|Read timed out|SSLException|SSLHandshakeException|status code:\\s*50[234]|502 Bad Gateway|503 Service Unavailable|504 Gateway Timeout|Temporary failure in name resolution|Network is unreachable|PKIX path building failed).*");
+    private static final Pattern ENV_HARD_LINE = Pattern.compile(".*(Unsupported class file major version|invalid target release:|No compiler is provided in this environment|permission denied while trying to connect to the docker API|unable to create native thread|Cannot allocate memory).*");
 
     public Classification classify(int exitCode, boolean timedOut, String output) {
         String safe = (output == null) ? "" : output;
@@ -54,7 +54,9 @@ public final class FailureClassifier {
         if (containsAny(safe,
                 "invalid target release:",
                 "No compiler is provided in this environment",
-                "permission denied while trying to connect to the docker API")) {
+                "permission denied while trying to connect to the docker API",
+                "unable to create native thread",
+                "Cannot allocate memory")) {
             List<String> envSigs = extractMatchingLines(safe, ENV_HARD_LINE);
             return new Classification(
                     Status.ENVIRONMENT_ERROR,
@@ -129,13 +131,28 @@ public final class FailureClassifier {
             );
         }
 
-        // 2. Network/TLS errors are ENVIRONMENT_ERROR only when NOT simply an exception/literal in compilation or tests.
+        // 2. Network/TLS/HTTP-5xx errors are ENVIRONMENT_ERROR only when NOT simply an exception/literal in compilation or tests.
         if (hasNetworkEnvironmentError(safe) && (isMavenTransportFailure || (!isTestPhaseFailure && !isCompilerPhaseFailure))) {
             List<String> envSigs = extractMatchingLines(safe, ENV_NETWORK_LINE);
             return new Classification(
                     Status.ENVIRONMENT_ERROR,
                     FailureCategory.ENVIRONMENT_ERROR,
                     envSigs.isEmpty() ? List.of("ENVIRONMENT_ERROR") : envSigs,
+                    relevantExcerpt(safe, 35)
+            );
+        }
+
+        // 2b. Conservative OutOfMemoryError handling: do NOT blanket-classify all OOMs as environmental.
+        // If clearly inside Surefire/Failsafe tests, classify as TEST_FAILURE; otherwise INCONCLUSIVE.
+        if (safe.contains("java.lang.OutOfMemoryError")) {
+            if (isTestPhaseFailure) {
+                return testClassification(safe);
+            }
+            List<String> sigs = extractErrorLines(safe, 8);
+            return new Classification(
+                    Status.INCONCLUSIVE,
+                    FailureCategory.OTHER_BUILD_FAILURE,
+                    sigs.isEmpty() ? List.of("java.lang.OutOfMemoryError") : sigs,
                     relevantExcerpt(safe, 35)
             );
         }
@@ -240,6 +257,16 @@ public final class FailureClassifier {
                 "UnknownHostException",
                 "Connection refused",
                 "Connection reset",
+                "SocketTimeoutException",
+                "Read timed out",
+                "SSLException",
+                "SSLHandshakeException",
+                "status code: 502",
+                "status code: 503",
+                "status code: 504",
+                "502 Bad Gateway",
+                "503 Service Unavailable",
+                "504 Gateway Timeout",
                 "Temporary failure in name resolution",
                 "Network is unreachable",
                 "PKIX path building failed");

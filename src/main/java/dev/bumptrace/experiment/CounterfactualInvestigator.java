@@ -267,12 +267,21 @@ public final class CounterfactualInvestigator {
                 int totalAttempts = 1;
                 boolean consistentPass = (expOutcome.status() == Status.PASS);
 
-                // Repeat confirmation runs to catch flaky tests before awarding CONFIRMED_CAUSE.
+                // Phase 10A: isolate every repeat confirmation attempt in its own fresh workspace copy
+                // so target/, generated sources, or test-created state files cannot leak between attempts.
                 if (expOutcome.status() == Status.PASS && repeatCount > 1) {
                     for (int attempt = 2; attempt <= repeatCount; attempt++) {
                         String repeatLabel = label + "-attempt-" + attempt;
-                        emitLog("Repeat confirmation " + attempt + "/" + repeatCount + " for " + candidate.gaKey() + "...");
-                        BuildOutcome repeatOutcome = buildRunner.runBuild(repeatLabel, tempWorkspace, mavenGoals, logListener);
+                        emitLog("Repeat confirmation " + attempt + "/" + repeatCount + " for " + candidate.gaKey() + " (fresh workspace)...");
+                        Path repeatWorkspace = null;
+                        BuildOutcome repeatOutcome;
+                        try {
+                            repeatWorkspace = copyWorkspace(breakingProjectDir, candidate.artifactId() + "-a" + attempt);
+                            applyPatch(repeatWorkspace, candidate, useModuleOwnership, reactorSummary);
+                            repeatOutcome = buildRunner.runBuild(repeatLabel, repeatWorkspace, mavenGoals, logListener);
+                        } finally {
+                            deleteQuietly(repeatWorkspace);
+                        }
                         totalAttempts++;
                         if (repeatOutcome.status() == Status.PASS) {
                             passCount++;
@@ -283,9 +292,10 @@ public final class CounterfactualInvestigator {
                         }
                     }
                 }
+                int failCount = totalAttempts - passCount;
                 String repeatNote = repeatCount > 1
                         ? " [attempts: " + passCount + "/" + totalAttempts + " passed]"
-                        : "";
+                        : " [attempts: 1/1 passed — single-run confirmation]";
 
                 Verdict verdict;
                 String evidence;
@@ -343,7 +353,11 @@ public final class CounterfactualInvestigator {
                         verification.note,
                         expOutcome,
                         verdict,
-                        evidence
+                        evidence,
+                        totalAttempts,
+                        passCount,
+                        failCount,
+                        consistentPass || failCount == totalAttempts
                 ));
             } catch (IOException e) {
                 BuildOutcome err = new BuildOutcome(
@@ -624,6 +638,7 @@ public final class CounterfactualInvestigator {
                 List<String> verifiedModules = new ArrayList<>();
                 List<String> mismatchedModules = new ArrayList<>();
                 List<String> sideEffects = new ArrayList<>();
+                List<String> unverifiedPreCoverage = new ArrayList<>();
                 java.util.Map<String, ModuleTreeResult> preById = new java.util.LinkedHashMap<>();
                 if (prePatchReactorTrees != null) {
                     for (ModuleTreeResult pm : prePatchReactorTrees.modules()) {
@@ -655,45 +670,50 @@ public final class CounterfactualInvestigator {
                         mismatchedModules.add(mod.moduleId() + "=ABSENT");
                     }
 
-                    // Safeguard B (Phase 9D): symmetric comparison of added, removed, version-changed, and scope-changed
+                    // Safeguard B (Phase 9D/10A): symmetric comparison of added, removed, version-changed, and scope-changed
                     // dependencies across every analyzed reactor module, excluding only the intended candidate identity.
-                    ModuleTreeResult preMod = preById.get(mod.moduleId());
-                    if (preMod != null && preMod.isAnalyzed()) {
-                        java.util.Map<String, DependencyNode> preCoords = new java.util.LinkedHashMap<>();
-                        for (DependencyNode n : preMod.tree().flatten()) {
-                            preCoords.putIfAbsent(n.coord().identityKey(), n);
-                        }
-                        java.util.Map<String, DependencyNode> postCoords = new java.util.LinkedHashMap<>();
-                        for (DependencyNode n : mod.tree().flatten()) {
-                            postCoords.putIfAbsent(n.coord().identityKey(), n);
-                        }
-                        Set<String> allKeys = new java.util.LinkedHashSet<>();
-                        allKeys.addAll(preCoords.keySet());
-                        allKeys.addAll(postCoords.keySet());
-                        for (String key : allKeys) {
-                            if (key.equals(candidate.identityKey())) {
-                                continue;
+                    // Never silently skip a module whose pre-patch tree was missing or unanalyzed when prePatchReactorTrees is supplied.
+                    if (prePatchReactorTrees != null) {
+                        ModuleTreeResult preMod = preById.get(mod.moduleId());
+                        if (preMod == null || !preMod.isAnalyzed()) {
+                            unverifiedPreCoverage.add(mod.moduleId() + " (" + mod.relativeModulePath() + ")");
+                        } else {
+                            java.util.Map<String, DependencyNode> preCoords = new java.util.LinkedHashMap<>();
+                            for (DependencyNode n : preMod.tree().flatten()) {
+                                preCoords.putIfAbsent(n.coord().identityKey(), n);
                             }
-                            DependencyNode preNode = preCoords.get(key);
-                            DependencyNode postNode = postCoords.get(key);
-                            String entry = null;
-                            if (preNode == null && postNode != null) {
-                                entry = "ADDED " + mod.moduleId() + ":" + key + "=" + postNode.coord().version()
-                                        + " (" + postNode.coord().scope() + ")";
-                            } else if (preNode != null && postNode == null) {
-                                entry = "REMOVED " + mod.moduleId() + ":" + key + "=" + preNode.coord().version()
-                                        + " (" + preNode.coord().scope() + ")";
-                            } else if (preNode != null && postNode != null) {
-                                if (!preNode.coord().version().equals(postNode.coord().version())) {
-                                    entry = "CHANGED " + mod.moduleId() + ":" + key + " "
-                                            + preNode.coord().version() + "->" + postNode.coord().version();
-                                } else if (!preNode.coord().scope().equals(postNode.coord().scope())) {
-                                    entry = "SCOPE " + mod.moduleId() + ":" + key + " "
-                                            + preNode.coord().scope() + "->" + postNode.coord().scope();
+                            java.util.Map<String, DependencyNode> postCoords = new java.util.LinkedHashMap<>();
+                            for (DependencyNode n : mod.tree().flatten()) {
+                                postCoords.putIfAbsent(n.coord().identityKey(), n);
+                            }
+                            Set<String> allKeys = new java.util.LinkedHashSet<>();
+                            allKeys.addAll(preCoords.keySet());
+                            allKeys.addAll(postCoords.keySet());
+                            for (String key : allKeys) {
+                                if (key.equals(candidate.identityKey())) {
+                                    continue;
                                 }
-                            }
-                            if (entry != null && !sideEffects.contains(entry)) {
-                                sideEffects.add(entry);
+                                DependencyNode preNode = preCoords.get(key);
+                                DependencyNode postNode = postCoords.get(key);
+                                String entry = null;
+                                if (preNode == null && postNode != null) {
+                                    entry = "ADDED " + mod.moduleId() + ":" + key + "=" + postNode.coord().version()
+                                            + " (" + postNode.coord().scope() + ")";
+                                } else if (preNode != null && postNode == null) {
+                                    entry = "REMOVED " + mod.moduleId() + ":" + key + "=" + preNode.coord().version()
+                                            + " (" + preNode.coord().scope() + ")";
+                                } else if (preNode != null && postNode != null) {
+                                    if (!preNode.coord().version().equals(postNode.coord().version())) {
+                                        entry = "CHANGED " + mod.moduleId() + ":" + key + " "
+                                                + preNode.coord().version() + "->" + postNode.coord().version();
+                                    } else if (!preNode.coord().scope().equals(postNode.coord().scope())) {
+                                        entry = "SCOPE " + mod.moduleId() + ":" + key + " "
+                                                + preNode.coord().scope() + "->" + postNode.coord().scope();
+                                    }
+                                }
+                                if (entry != null && !sideEffects.contains(entry)) {
+                                    sideEffects.add(entry);
+                                }
                             }
                         }
                     }
@@ -730,6 +750,13 @@ public final class CounterfactualInvestigator {
                             "Ambiguous patch effect: unrelated dependency change(s) detected after patching ["
                                     + String.join(", ", sideEffects) + "]; cannot attribute cause exclusively to "
                                     + candidate.identityKey() + "."
+                    );
+                }
+                if (!unverifiedPreCoverage.isEmpty()) {
+                    return new VerificationCheck(
+                            VerificationState.UNAVAILABLE,
+                            "Incomplete pre-patch side-effect coverage: pre-patch tree unavailable for module(s) ["
+                                    + String.join(", ", unverifiedPreCoverage) + "]; cannot rule out unrelated changes."
                     );
                 }
                 return new VerificationCheck(
@@ -777,6 +804,46 @@ public final class CounterfactualInvestigator {
             return new VerificationCheck(
                     VerificationState.UNAVAILABLE,
                     "Failed to resolve patched dependency tree: " + e.getMessage()
+            );
+        }
+    }
+
+    private void applyPatch(Path workspace,
+                            DependencyChange candidate,
+                            boolean useModuleOwnership,
+                            ReactorDependencySummary reactorSummary) throws IOException {
+        if (useModuleOwnership) {
+            PatchPlan plan = ownershipResolver.plan(workspace, candidate, reactorSummary);
+            if (!plan.isPatchable()) {
+                throw new IOException("Repeat workspace patch plan became unpatchable: " + plan.rationale());
+            }
+            for (PatchTarget target : plan.targets()) {
+                Path targetPom = DeclarationOwnershipResolver.ensureContained(
+                        workspace, workspace.resolve(target.pomRelativePath()));
+                if (target.sourceKind() == SourceKind.PROPERTY_VERSION && !target.propertyName().isBlank()) {
+                    pomPatcher.pinPropertyValue(targetPom, target.propertyName(), target.targetVersion());
+                } else {
+                    pomPatcher.pinDependencyVersion(
+                            targetPom,
+                            target.groupId(),
+                            target.artifactId(),
+                            target.classifier(),
+                            target.type(),
+                            target.targetVersion(),
+                            target.preferDirect()
+                    );
+                }
+            }
+        } else {
+            Path pomPath = DeclarationOwnershipResolver.ensureContained(workspace, workspace.resolve("pom.xml"));
+            pomPatcher.pinDependencyVersion(
+                    pomPath,
+                    candidate.groupId(),
+                    candidate.artifactId(),
+                    candidate.classifier(),
+                    candidate.type(),
+                    candidate.previousVersion(),
+                    candidate.direct()
             );
         }
     }

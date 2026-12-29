@@ -189,18 +189,10 @@ public final class AnalysisPipeline {
             );
         }
 
-        // 4. Reproduce baseline pre-update and breaking-update builds in clean workspace copies
-        Path preCopy = CounterfactualInvestigator.copyWorkspace(preDir, "pre");
-        Path breakingCopy = CounterfactualInvestigator.copyWorkspace(breakingDir, "breaking");
-        BuildOutcome preOutcome;
-        BuildOutcome breakingOutcome;
-        try {
-            preOutcome = buildRunner.runBuild("pre-update", preCopy, mavenGoals, logListener);
-            breakingOutcome = buildRunner.runBuild("breaking-update", breakingCopy, mavenGoals, logListener);
-        } finally {
-            CounterfactualInvestigator.deleteQuietly(preCopy);
-            CounterfactualInvestigator.deleteQuietly(breakingCopy);
-        }
+        // 4. Reproduce baseline pre-update and breaking-update builds in fresh isolated workspace copies
+        // (repeated according to repeatConfirmations to catch flaky baseline/breaking tests before blaming any dep).
+        BuildOutcome preOutcome = runRepeatedBuild("pre-update", preDir, mavenGoals, BuildOutcome.Status.PASS);
+        BuildOutcome breakingOutcome = runRepeatedBuild("breaking-update", breakingDir, mavenGoals, BuildOutcome.Status.REPRODUCED_FAILURE);
 
         // 5. Run controlled counterfactual experiments only when both trees resolved cleanly
         List<ExperimentResult> experiments = bothTreesResolved
@@ -249,6 +241,18 @@ public final class AnalysisPipeline {
                 }
             }
         }
+        if (repeatConfirmations < 2) {
+            findings.add("Warning: repeatConfirmations=" + repeatConfirmations
+                    + " (< 2); single-run confirmations provide weaker protection against flaky tests.");
+        }
+        if (mavenGoals.stream().anyMatch(g -> "install".equals(g) || g.endsWith(":install"))) {
+            findings.add("Warning: Maven goal includes 'install', which writes into the shared ~/.m2/repository and may affect subsequent runs.");
+        }
+        boolean hasSnapshot = depDiff.changed().stream().anyMatch(c -> c.newVersion().contains("SNAPSHOT") || c.previousVersion().contains("SNAPSHOT"))
+                || depDiff.added().stream().anyMatch(e -> e.coord().version().contains("SNAPSHOT"));
+        if (hasSnapshot) {
+            findings.add("Warning: SNAPSHOT dependency version(s) detected; shared ~/.m2/repository resolution may vary across runs.");
+        }
         findings.addAll(buildFindings(preOutcome, breakingOutcome, depDiff, bytecodeDiffs, experiments, exclusionExperiments));
         String summaryVerdict = !bothTreesResolved
                 ? summarizePartialVerdict(preTreeError, postTreeError, preOutcome, breakingOutcome)
@@ -275,6 +279,48 @@ public final class AnalysisPipeline {
                 findings,
                 limitations
         );
+    }
+
+    private BuildOutcome runRepeatedBuild(String label,
+                                          Path sourceDir,
+                                          List<String> mavenGoals,
+                                          BuildOutcome.Status expectedStatus) throws IOException {
+        BuildOutcome outcome = null;
+        for (int attempt = 1; attempt <= repeatConfirmations; attempt++) {
+            String attemptLabel = attempt == 1 ? label : label + "-attempt-" + attempt;
+            Path copy = CounterfactualInvestigator.copyWorkspace(sourceDir, attemptLabel);
+            BuildOutcome current;
+            try {
+                current = buildRunner.runBuild(attemptLabel, copy, mavenGoals, logListener);
+            } finally {
+                CounterfactualInvestigator.deleteQuietly(copy);
+            }
+            if (attempt == 1) {
+                outcome = current;
+                if (current.status() != expectedStatus) {
+                    return outcome;
+                }
+            } else if (current.status() != expectedStatus) {
+                String msg = "Inconsistent " + label + " outcome across " + attempt + "/" + repeatConfirmations
+                        + " fresh attempts (attempt 1: " + outcome.status()
+                        + ", attempt " + attempt + ": " + current.status() + "); downgraded to INCONCLUSIVE.";
+                emitLog(msg);
+                return new BuildOutcome(
+                        label,
+                        BuildOutcome.Status.INCONCLUSIVE,
+                        current.failureCategory(),
+                        current.exitCode(),
+                        outcome.durationMs() + current.durationMs(),
+                        current.command(),
+                        current.isolationMode(),
+                        current.javaVersionUsed(),
+                        current.signatures(),
+                        current.logExcerpt(),
+                        msg
+                );
+            }
+        }
+        return outcome;
     }
 
     private static String firstModuleError(ReactorTreeResult reactor) {
@@ -398,6 +444,7 @@ public final class AnalysisPipeline {
         if (!env.dockerDaemonAccessible()) {
             lims.add("Docker daemon is not accessible on this host; builds ran via local temporary-copy execution sharing ~/.m2/repository (not containerized isolation).");
         }
+        lims.add("Builds share the host ~/.m2/repository cache; SNAPSHOT dependencies or 'install' goals can introduce cross-run state.");
         lims.add("Single-change reversion experiments test one VERSION_CHANGED dependency at a time; delta debugging for coupled updates is not implemented.");
         lims.add("Added transitive exclusion experiments locate build-failure triggers only; a TRIGGER_LOCATED pass does NOT mean excluding the dependency is a safe fix (separate resolvers such as OSGi bnd-resolver or runtime callers may still need it).");
         lims.add("ASM bytecode findings report unmatched signatures where descriptor, visibility, or external-superclass changes may not represent definitive breaking API removals.");
