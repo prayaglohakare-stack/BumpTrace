@@ -67,7 +67,7 @@ public final class DeclarationOwnershipResolver {
                           DependencyChange candidate,
                           ReactorDependencySummary reactorSummary) {
         Path root = workspaceRoot.toAbsolutePath().normalize();
-        String type = "jar";
+        String type = (candidate.type() == null || candidate.type().isBlank()) ? "jar" : candidate.type();
         String classifier = candidate.classifier() == null ? "" : candidate.classifier();
 
         List<ModuleDependencyDiff> affectedModules = new ArrayList<>();
@@ -77,7 +77,7 @@ public final class DeclarationOwnershipResolver {
                     continue;
                 }
                 boolean matches = m.diff().changed().stream()
-                        .anyMatch(c -> c.gaKey().equals(candidate.gaKey()));
+                        .anyMatch(c -> c.identityKey().equals(candidate.identityKey()));
                 if (matches) {
                     affectedModules.add(m);
                 }
@@ -141,12 +141,20 @@ public final class DeclarationOwnershipResolver {
 
             String targetPomRel = src.ownerPomRelativePath();
             boolean preferDirect = src.kind() == SourceKind.DIRECT_VERSION || src.kind() == SourceKind.PROPERTY_VERSION;
-            String dedupKey = targetPomRel + "|" + candidate.gaKey() + "|" + src.propertyName();
+            String dedupKey = targetPomRel + "|" + candidate.identityKey() + "|" + src.propertyName();
             if (src.kind() == SourceKind.PROPERTY_VERSION) {
                 String propKey = targetPomRel + "#" + src.propertyName();
                 if (propertyOwnerPairs.add(propKey)) {
-                    List<String> refs = findPropertyReferencesAcrossReactor(root, reactorSummary, src.propertyName());
-                    for (String r : refs) {
+                    PropertyScanResult scan = findPropertyReferencesAcrossReactor(root, reactorSummary, src.propertyName());
+                    if (!scan.errors().isEmpty()) {
+                        return new PatchPlan(
+                                candidate.gaKey(), candidate.previousVersion(), candidate.newVersion(),
+                                OwnershipConfidence.AMBIGUOUS, List.of(), expectedModuleIds, scan.references(),
+                                "Incomplete shared-property scan for ${" + src.propertyName() + "}: "
+                                        + String.join("; ", scan.errors())
+                        );
+                    }
+                    for (String r : scan.references()) {
                         if (!sharedUsers.contains(r)) {
                             sharedUsers.add(r);
                         }
@@ -229,7 +237,7 @@ public final class DeclarationOwnershipResolver {
                 if (verEl == null || verEl.getTextContent().trim().isEmpty()) {
                     break; // Managed version: resolve via <dependencyManagement> below.
                 }
-                return classifyVersionExpr(chain, pom, verEl.getTextContent().trim(), SourceKind.DIRECT_VERSION, moduleId, ga);
+                return classifyVersionExpr(chain, pom, verEl.getTextContent().trim(), SourceKind.DIRECT_VERSION, moduleId, ga, candidate.newVersion());
             }
         }
 
@@ -248,7 +256,7 @@ public final class DeclarationOwnershipResolver {
                             "Managed entry for " + ga + " in " + pom.relPath + " has no version element."
                     );
                 }
-                return classifyVersionExpr(chain, pom, verEl.getTextContent().trim(), SourceKind.DEPENDENCY_MANAGEMENT, moduleId, ga);
+                return classifyVersionExpr(chain, pom, verEl.getTextContent().trim(), SourceKind.DEPENDENCY_MANAGEMENT, moduleId, ga, candidate.newVersion());
             }
         }
 
@@ -289,8 +297,16 @@ public final class DeclarationOwnershipResolver {
                                                   String versionExpr,
                                                   SourceKind literalKind,
                                                   String moduleId,
-                                                  String ga) {
+                                                  String ga,
+                                                  String expectedNewVersion) {
         if (!versionExpr.contains("${")) {
+            if (expectedNewVersion != null && !expectedNewVersion.isBlank() && !expectedNewVersion.equals(versionExpr)) {
+                return new DeclarationSource(
+                        SourceKind.AMBIGUOUS, moduleId, declaringPom.relPath, "", versionExpr,
+                        "Declaration version '" + versionExpr + "' in " + declaringPom.relPath
+                                + " disagrees with resolved breaking version '" + expectedNewVersion + "'."
+                );
+            }
             return new DeclarationSource(
                     literalKind, moduleId, declaringPom.relPath, "", versionExpr,
                     literalKind + " in " + declaringPom.relPath + " (" + versionExpr + ")"
@@ -338,6 +354,13 @@ public final class DeclarationOwnershipResolver {
                             "Chained property indirection ${" + propName + "} -> '" + propVal + "' in " + pom.relPath + "."
                     );
                 }
+                if (expectedNewVersion != null && !expectedNewVersion.isBlank() && !expectedNewVersion.equals(propVal)) {
+                    return new DeclarationSource(
+                            SourceKind.AMBIGUOUS, moduleId, pom.relPath, propName, propVal,
+                            "Property ${" + propName + "}='" + propVal + "' in " + pom.relPath
+                                    + " disagrees with resolved breaking version '" + expectedNewVersion + "'."
+                    );
+                }
                 return new DeclarationSource(
                         SourceKind.PROPERTY_VERSION, moduleId, pom.relPath, propName, versionExpr,
                         "PROPERTY_VERSION ${" + propName + "} in " + pom.relPath
@@ -351,34 +374,70 @@ public final class DeclarationOwnershipResolver {
         );
     }
 
-    private List<String> findPropertyReferencesAcrossReactor(Path root,
-                                                             ReactorDependencySummary summary,
-                                                             String propName) {
+    private record PropertyScanResult(List<String> references, List<String> errors) {}
+
+    private PropertyScanResult findPropertyReferencesAcrossReactor(Path root,
+                                                                   ReactorDependencySummary summary,
+                                                                   String propName) {
         String token = "${" + propName + "}";
         Set<String> refs = new LinkedHashSet<>();
+        List<String> errors = new ArrayList<>();
         if (summary == null) {
-            return List.of();
+            return new PropertyScanResult(List.of(), List.of());
         }
         for (ModuleDependencyDiff m : summary.modules()) {
             Path pomPath = ".".equals(m.relativeModulePath())
                     ? root.resolve("pom.xml")
                     : root.resolve(m.relativeModulePath()).resolve("pom.xml");
             if (!Files.isRegularFile(pomPath)) {
+                errors.add("Unreadable/missing module POM " + m.relativeModulePath() + "/pom.xml");
                 continue;
             }
             try {
                 Path safe = ensureContained(root, pomPath);
-                Document doc = parseXml(safe);
-                collectPropertyRefs(findDirectChild(doc.getDocumentElement(), "dependencies"), token, refs);
-                collectPropertyRefs(dmDeps(doc.getDocumentElement()), token, refs);
-            } catch (Exception ignored) {
-                // Best-effort disclosure scan
+                Element project = parseXml(safe).getDocumentElement();
+                collectPropertyRefs(findDirectChild(project, "dependencies"), token, refs);
+                collectPropertyRefs(dmDeps(project), token, refs);
+                Element build = findDirectChild(project, "build");
+                if (build != null) {
+                    collectPluginPropertyRefs(findDirectChild(build, "plugins"), token, refs);
+                    Element pm = findDirectChild(build, "pluginManagement");
+                    if (pm != null) {
+                        collectPluginPropertyRefs(findDirectChild(pm, "plugins"), token, refs);
+                    }
+                }
+            } catch (Exception e) {
+                errors.add("Failed to scan " + m.relativeModulePath() + "/pom.xml: " + e.getMessage());
             }
         }
-        return new ArrayList<>(refs);
+        return new PropertyScanResult(new ArrayList<>(refs), errors);
+    }
+
+    private static void collectPluginPropertyRefs(Element plugins, String token, Set<String> refs) {
+        if (plugins == null) {
+            return;
+        }
+        for (Element plugin : childElements(plugins, "plugin")) {
+            String pg = directChildText(plugin, "groupId");
+            String pa = directChildText(plugin, "artifactId");
+            String pluginId = (pg.isBlank() ? "plugin" : pg) + ":" + (pa.isBlank() ? "unknown" : pa);
+            String ver = directChildText(plugin, "version");
+            if (token.equals(ver)) {
+                refs.add("plugin:" + pluginId);
+            }
+            collectPropertyRefs(findDirectChild(plugin, "dependencies"), token, refs, "plugin-dep:" + pluginId + "->");
+            Element cfg = findDirectChild(plugin, "configuration");
+            if (cfg != null && cfg.getTextContent() != null && cfg.getTextContent().contains(token)) {
+                refs.add("plugin-config:" + pluginId);
+            }
+        }
     }
 
     private static void collectPropertyRefs(Element deps, String token, Set<String> refs) {
+        collectPropertyRefs(deps, token, refs, "");
+    }
+
+    private static void collectPropertyRefs(Element deps, String token, Set<String> refs, String prefix) {
         if (deps == null) {
             return;
         }
@@ -388,7 +447,7 @@ public final class DeclarationOwnershipResolver {
                 String g = directChildText(dep, "groupId");
                 String a = directChildText(dep, "artifactId");
                 if (!g.isBlank() && !a.isBlank()) {
-                    refs.add(g + ":" + a);
+                    refs.add(prefix + g + ":" + a);
                 }
             }
         }

@@ -19,12 +19,23 @@ public record ArtifactCoord(
 
     /**
      * Unversioned key uniquely identifying an artifact slot (groupId:artifactId[:classifier]).
+     * Kept stable for backward compatibility with existing reports and CLI output.
      */
     public String gaKey() {
         if (classifier.isEmpty()) {
             return groupId + ":" + artifactId;
         }
         return groupId + ":" + artifactId + ":" + classifier;
+    }
+
+    /**
+     * Unversioned identity key distinguishing non-jar types (e.g. test-jar, pom) and classifiers.
+     */
+    public String identityKey() {
+        if ("jar".equals(type)) {
+            return gaKey();
+        }
+        return gaKey() + ":" + type;
     }
 
     public String gav() {

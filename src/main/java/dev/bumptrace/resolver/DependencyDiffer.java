@@ -52,10 +52,11 @@ public final class DependencyDiffer {
                     ChangeKind kind = versionChanged ? ChangeKind.VERSION_CHANGED : ChangeKind.SCOPE_CHANGED;
                     boolean direct = pre.isDirect() || post.isDirect();
                     changed.add(new DependencyChange(
-                            key,
+                            post.coord().gaKey(),
                             post.coord().groupId(),
                             post.coord().artifactId(),
                             post.coord().classifier(),
+                            post.coord().type(),
                             pre.coord().version(),
                             post.coord().version(),
                             pre.coord().scope(),
@@ -215,8 +216,8 @@ public final class DependencyDiffer {
             preTotal += d.preTotalCount();
             postTotal += d.postTotalCount();
             for (DependencyChange c : d.changed()) {
-                // Distinct key includes version transition so conflicting module transitions are not silently lost.
-                String key = c.gaKey() + "|" + c.previousVersion() + "->" + c.newVersion();
+                // Distinct key includes type, classifier, and version transition so distinct identities never collapse.
+                String key = c.identityKey() + "|" + c.previousVersion() + "->" + c.newVersion();
                 DependencyChange existing = changedMap.get(key);
                 if (existing == null
                         || (c.direct() && !existing.direct())
@@ -225,7 +226,7 @@ public final class DependencyDiffer {
                 }
             }
             for (DependencyEntry e : d.added()) {
-                String key = e.coord().gaKey();
+                String key = e.coord().identityKey();
                 DependencyEntry existing = addedMap.get(key);
                 if (existing == null
                         || (e.direct() && !existing.direct())
@@ -234,7 +235,7 @@ public final class DependencyDiffer {
                 }
             }
             for (DependencyEntry e : d.removed()) {
-                String key = e.coord().gaKey();
+                String key = e.coord().identityKey();
                 DependencyEntry existing = removedMap.get(key);
                 if (existing == null
                         || (e.direct() && !existing.direct())
@@ -305,8 +306,8 @@ public final class DependencyDiffer {
     }
 
     /**
-     * Retains the shallowest occurrence for each groupId:artifactId[:classifier] slot,
-     * matching Maven's nearest-definition mediation semantics.
+     * Retains the shallowest occurrence for each groupId:artifactId[:classifier][:type] slot,
+     * matching Maven's nearest-definition mediation semantics while keeping distinct types/classifiers separate.
      */
     private Map<String, DependencyNode> indexByGa(DependencyNode root) {
         Map<String, DependencyNode> map = new LinkedHashMap<>();
@@ -314,7 +315,7 @@ public final class DependencyDiffer {
             return map;
         }
         for (DependencyNode node : root.flatten()) {
-            String key = node.coord().gaKey();
+            String key = node.coord().identityKey();
             DependencyNode existing = map.get(key);
             if (existing == null || node.depth() < existing.depth()) {
                 map.put(key, node);

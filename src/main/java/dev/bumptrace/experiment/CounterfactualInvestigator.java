@@ -144,13 +144,13 @@ public final class CounterfactualInvestigator {
         boolean useModuleOwnership = reactorSummary != null && reactorSummary.modulesDiscovered() > 1;
 
         List<DependencyChange> eligible = new ArrayList<>();
-        Set<String> seenGaKeys = new HashSet<>();
+        Set<String> seenIdentityKeys = new HashSet<>();
         for (DependencyChange c : diff.changed()) {
             if (c.kind() != ChangeKind.VERSION_CHANGED) {
                 continue;
             }
-            if (!seenGaKeys.add(c.gaKey())) {
-                emitLog("Skipping duplicate counterfactual candidate " + c.gaKey()
+            if (!seenIdentityKeys.add(c.identityKey())) {
+                emitLog("Skipping duplicate counterfactual candidate " + c.identityKey()
                         + " (" + c.previousVersion() + " -> " + c.newVersion() + ") to avoid conflicting POM patches.");
                 continue;
             }
@@ -228,7 +228,7 @@ public final class CounterfactualInvestigator {
                             candidate.groupId(),
                             candidate.artifactId(),
                             candidate.classifier(),
-                            "jar",
+                            candidate.type(),
                             candidate.previousVersion(),
                             candidate.direct()
                     );
@@ -642,7 +642,7 @@ public final class CounterfactualInvestigator {
                         seenExpected.add(mod.moduleId());
                     }
                     Optional<DependencyNode> resolved = mod.tree().flatten().stream()
-                            .filter(n -> n.coord().gaKey().equals(candidate.gaKey()))
+                            .filter(n -> n.coord().identityKey().equals(candidate.identityKey()))
                             .findFirst();
                     if (resolved.isPresent()) {
                         String actualVersion = resolved.get().coord().version();
@@ -655,24 +655,45 @@ public final class CounterfactualInvestigator {
                         mismatchedModules.add(mod.moduleId() + "=ABSENT");
                     }
 
-                    // Safeguard B: detect unrelated dependency version changes caused by the patch.
+                    // Safeguard B (Phase 9D): symmetric comparison of added, removed, version-changed, and scope-changed
+                    // dependencies across every analyzed reactor module, excluding only the intended candidate identity.
                     ModuleTreeResult preMod = preById.get(mod.moduleId());
                     if (preMod != null && preMod.isAnalyzed()) {
-                        java.util.Map<String, String> preVersions = new java.util.LinkedHashMap<>();
+                        java.util.Map<String, DependencyNode> preCoords = new java.util.LinkedHashMap<>();
                         for (DependencyNode n : preMod.tree().flatten()) {
-                            preVersions.putIfAbsent(n.coord().gaKey(), n.coord().version());
+                            preCoords.putIfAbsent(n.coord().identityKey(), n);
                         }
+                        java.util.Map<String, DependencyNode> postCoords = new java.util.LinkedHashMap<>();
                         for (DependencyNode n : mod.tree().flatten()) {
-                            String ga = n.coord().gaKey();
-                            if (ga.equals(candidate.gaKey())) {
+                            postCoords.putIfAbsent(n.coord().identityKey(), n);
+                        }
+                        Set<String> allKeys = new java.util.LinkedHashSet<>();
+                        allKeys.addAll(preCoords.keySet());
+                        allKeys.addAll(postCoords.keySet());
+                        for (String key : allKeys) {
+                            if (key.equals(candidate.identityKey())) {
                                 continue;
                             }
-                            String preVer = preVersions.get(ga);
-                            if (preVer != null && !preVer.equals(n.coord().version())) {
-                                String entry = mod.moduleId() + ":" + ga + " " + preVer + "->" + n.coord().version();
-                                if (!sideEffects.contains(entry)) {
-                                    sideEffects.add(entry);
+                            DependencyNode preNode = preCoords.get(key);
+                            DependencyNode postNode = postCoords.get(key);
+                            String entry = null;
+                            if (preNode == null && postNode != null) {
+                                entry = "ADDED " + mod.moduleId() + ":" + key + "=" + postNode.coord().version()
+                                        + " (" + postNode.coord().scope() + ")";
+                            } else if (preNode != null && postNode == null) {
+                                entry = "REMOVED " + mod.moduleId() + ":" + key + "=" + preNode.coord().version()
+                                        + " (" + preNode.coord().scope() + ")";
+                            } else if (preNode != null && postNode != null) {
+                                if (!preNode.coord().version().equals(postNode.coord().version())) {
+                                    entry = "CHANGED " + mod.moduleId() + ":" + key + " "
+                                            + preNode.coord().version() + "->" + postNode.coord().version();
+                                } else if (!preNode.coord().scope().equals(postNode.coord().scope())) {
+                                    entry = "SCOPE " + mod.moduleId() + ":" + key + " "
+                                            + preNode.coord().scope() + "->" + postNode.coord().scope();
                                 }
+                            }
+                            if (entry != null && !sideEffects.contains(entry)) {
+                                sideEffects.add(entry);
                             }
                         }
                     }
@@ -706,9 +727,9 @@ public final class CounterfactualInvestigator {
                 if (!sideEffects.isEmpty()) {
                     return new VerificationCheck(
                             VerificationState.UNAVAILABLE,
-                            "Ambiguous patch effect: unrelated dependency version(s) also changed after patching ["
+                            "Ambiguous patch effect: unrelated dependency change(s) detected after patching ["
                                     + String.join(", ", sideEffects) + "]; cannot attribute cause exclusively to "
-                                    + candidate.gaKey() + "."
+                                    + candidate.identityKey() + "."
                     );
                 }
                 return new VerificationCheck(
@@ -811,30 +832,85 @@ public final class CounterfactualInvestigator {
         return sa.equals(sb);
     }
 
+    /**
+     * Returns true when a workspace-relative path belongs to {@code .git} or {@code target}
+     * on any operating system (normalizing Windows backslashes to forward slashes).
+     */
+    public static boolean shouldSkipCopyPath(String relativePath) {
+        if (relativePath == null || relativePath.isEmpty()) {
+            return false;
+        }
+        String norm = relativePath.replace('\\', '/');
+        return norm.equals(".git") || norm.startsWith(".git/")
+                || norm.equals("target") || norm.startsWith("target/")
+                || norm.endsWith("/target") || norm.contains("/target/");
+    }
+
+    /**
+     * Copies a Maven workspace into an isolated temporary directory without following
+     * symbolic links outside {@code sourceDir}.
+     *
+     * Symlink policy:
+     * - Symlinks pointing outside {@code sourceDir} (or dangling symlinks) are rejected with {@link IOException}.
+     * - Symlinks pointing strictly inside {@code sourceDir} are copied as regular file contents (not links).
+     * - Every destination path is normalized and verified to remain strictly inside {@code dest}.
+     */
     public static Path copyWorkspace(Path sourceDir, String tag) throws IOException {
         String safeTag = tag.replaceAll("[^A-Za-z0-9._-]", "_");
+        Path sourceReal = sourceDir.toRealPath();
         Path dest = Files.createTempDirectory("bumptrace-exp-" + safeTag + "-");
-        Files.walkFileTree(sourceDir, new SimpleFileVisitor<>() {
-            @Override
-            public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) throws IOException {
-                Path rel = sourceDir.relativize(dir);
-                String relStr = rel.toString();
-                if (relStr.equals(".git") || relStr.startsWith(".git/")
-                        || relStr.equals("target") || relStr.startsWith("target/")) {
-                    return FileVisitResult.SKIP_SUBTREE;
+        Path destReal = dest.toRealPath();
+        try {
+            Files.walkFileTree(sourceReal, new SimpleFileVisitor<>() {
+                @Override
+                public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) throws IOException {
+                    Path rel = sourceReal.relativize(dir);
+                    if (shouldSkipCopyPath(rel.toString())) {
+                        return FileVisitResult.SKIP_SUBTREE;
+                    }
+                    Path targetDir = destReal.resolve(rel.toString()).normalize();
+                    if (!targetDir.startsWith(destReal)) {
+                        throw new IOException("Refusing to create directory outside experiment workspace: " + targetDir);
+                    }
+                    Files.createDirectories(targetDir);
+                    return FileVisitResult.CONTINUE;
                 }
-                Files.createDirectories(dest.resolve(rel));
-                return FileVisitResult.CONTINUE;
-            }
 
-            @Override
-            public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
-                Path rel = sourceDir.relativize(file);
-                Files.copy(file, dest.resolve(rel), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.COPY_ATTRIBUTES);
-                return FileVisitResult.CONTINUE;
-            }
-        });
-        return dest;
+                @Override
+                public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
+                    Path rel = sourceReal.relativize(file);
+                    if (shouldSkipCopyPath(rel.toString())) {
+                        return FileVisitResult.CONTINUE;
+                    }
+                    Path copySource = file;
+                    if (Files.isSymbolicLink(file)) {
+                        Path resolved;
+                        try {
+                            resolved = file.toRealPath();
+                        } catch (IOException e) {
+                            throw new IOException("Refusing dangling symlink in workspace: " + rel, e);
+                        }
+                        if (!resolved.startsWith(sourceReal)) {
+                            throw new IOException("Refusing symlink escaping source workspace: " + rel + " -> " + resolved);
+                        }
+                        if (Files.isDirectory(resolved)) {
+                            return FileVisitResult.CONTINUE; // Avoid recursive symlink directory loops
+                        }
+                        copySource = resolved;
+                    }
+                    Path targetFile = destReal.resolve(rel.toString()).normalize();
+                    if (!targetFile.startsWith(destReal)) {
+                        throw new IOException("Refusing to copy file outside experiment workspace: " + targetFile);
+                    }
+                    Files.copy(copySource, targetFile, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.COPY_ATTRIBUTES);
+                    return FileVisitResult.CONTINUE;
+                }
+            });
+            return dest;
+        } catch (IOException e) {
+            deleteQuietly(dest);
+            throw e;
+        }
     }
 
     public static void deleteQuietly(Path dir) {
