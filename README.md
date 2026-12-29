@@ -39,14 +39,14 @@ export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
 export PATH="$JAVA_HOME/bin:$PATH"
 
 # Clean build, run all automated tests, and package the shaded executable JAR
-mvn -B -ntp clean test package
+mvn -B -ntp clean verify
 ```
 
 Output executable JAR: `target/bumptrace-0.1.0-SNAPSHOT.jar`.
 
 Latest verified test run (`mvn -B -ntp clean verify`, **`BUILD SUCCESS` in `25.210 s`**): **`58` tests run, `0` failures, `0` errors, `0` skipped** across 13 test classes (`BumpTraceServerTest`: 2, `BytecodeApiDifferTest`: 4, `CounterfactualInvestigatorTest`: 10, `DependencyDifferTest`: 2, `FailureClassifierTest`: 6, `GitRepoFetcherTest`: 3, `LocalIsolatedBuildRunnerTest`: 2, `LogSanitizerAndStreamingTest`: 3, `Phase42HardeningTest`: 3, `Phase4RegressionTest`: 11, `PomPatcherTest`: 4, `ReportWritersTest`: 3, `ZipSafetyExtractorTest`: 5).
 
-CI workflow: `.github/workflows/ci.yml` runs `mvn -B -ntp clean test package` on a cross-platform Java 21 matrix (`ubuntu-latest`, `macos-latest`, `windows-latest`) using `actions/checkout@v5` and `actions/setup-java@v5` with Maven caching. *(Cross-platform CI has not yet been executed on these uncommitted changes.)*
+CI workflow: `.github/workflows/ci.yml` runs `mvn -B -ntp clean verify` on a cross-platform Java 21 matrix (`ubuntu-latest`, `macos-latest`, `windows-latest`) using `actions/checkout@v5` and `actions/setup-java@v5` with Maven caching. Baseline Run #5 ([`52506826600`](https://github.com/prayaglohakare-stack/BumpTrace/actions/runs/52506826600), commit `6b2c444067161555553aee8d3446390e330bf29e`, prior `clean test package` command) passed on all three platforms (`ubuntu-latest`, `macos-latest`, `windows-latest`).
 
 Multi-page static website: [`docs/index.html`](docs/index.html) (GitHub Pages `/docs`), including the **Analyze Your Project** UI at [`docs/analyze/index.html`](docs/analyze/index.html) (connects to the local loopback backend).
 
@@ -219,7 +219,7 @@ Regenerated benchmark outputs (`report.json`, `report.html`, `cli-output.txt`, `
 | `src/test/java/dev/bumptrace/` | JUnit 5 automated test suite (`58` tests across 13 classes) |
 | `docs/` | Multi-page website for GitHub Pages (`/docs`), including `/analyze/` UI |
 | `docs/demo/assertj-guava-0968864d08/` | Self-contained copies of recorded report & logs for GitHub Pages |
-| `.github/workflows/ci.yml` | GitHub Actions CI (`mvn -B -ntp clean test package` on Java 21) |
+| `.github/workflows/ci.yml` | GitHub Actions CI (`mvn -B -ntp clean verify` on Java 21: Ubuntu, macOS, Windows) |
 | `LICENSE` | MIT License (`Copyright (c) 2026 Prayag Lohakare`) |
 | `docs/research/phase1-bump-research.md` | BUMP benchmark research, tool comparison & case justification |
 | `examples/assertj-guava-0968864d08/` | Baseline live diagnostic output + `byte-buddy-exclusion-experiment.txt` |
