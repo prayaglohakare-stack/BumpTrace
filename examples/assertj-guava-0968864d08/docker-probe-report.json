@@ -1,6 +1,6 @@
 {
   "schemaVersion" : "1.0",
-  "generatedAt" : "2026-12-29T06:06:16.013841263Z",
+  "generatedAt" : "2026-12-29T07:52:08.952370632Z",
   "toolVersion" : "0.1.0-SNAPSHOT",
   "caseId" : "0968864d08e0fce1e5e1caaf89afddd2cc1b2569",
   "projectName" : "assertj/assertj-guava",
@@ -12,17 +12,17 @@
     "mavenVersion" : "Apache Maven 3.9.12",
     "dockerCliAvailable" : true,
     "dockerDaemonAccessible" : false,
-    "dockerNote" : "Docker CLI present (Docker version 29.10.2, build 57d3ebd), but daemon socket returned permission denied. Falling back to isolated temp-copy Maven runner.",
+    "dockerNote" : "Docker CLI present (Docker version 29.10.2, build 57d3ebd), but daemon socket returned permission denied. Falling back to local temporary-copy Maven runner.",
     "activeIsolationMode" : "LOCAL_ISOLATED_TEMP_COPY",
-    "osInfo" : "Linux 7.0.0-48-generic (amd64)"
+    "osInfo" : "Linux 7.0.0-56-generic (amd64)"
   },
   "preBuild" : {
     "label" : "pre-update",
     "status" : "ENVIRONMENT_ERROR",
     "failureCategory" : "ENVIRONMENT_ERROR",
     "exitCode" : -1,
-    "durationMs" : 84,
-    "command" : "docker run --rm maven:3.9.12-eclipse-temurin-21 mvn -B validate",
+    "durationMs" : 89,
+    "command" : "docker run --rm maven:3.9.12-eclipse-temurin-21 mvn -B verify",
     "isolationMode" : "DOCKER_CONTAINER(maven:3.9.12-eclipse-temurin-21)",
     "javaVersionUsed" : "container:maven:3.9.12-eclipse-temurin-21",
     "signatures" : [ "DOCKER_UNAVAILABLE: Client: Docker Engine - Community" ],
@@ -34,8 +34,8 @@
     "status" : "ENVIRONMENT_ERROR",
     "failureCategory" : "ENVIRONMENT_ERROR",
     "exitCode" : -1,
-    "durationMs" : 71,
-    "command" : "docker run --rm maven:3.9.12-eclipse-temurin-21 mvn -B validate",
+    "durationMs" : 83,
+    "command" : "docker run --rm maven:3.9.12-eclipse-temurin-21 mvn -B verify",
     "isolationMode" : "DOCKER_CONTAINER(maven:3.9.12-eclipse-temurin-21)",
     "javaVersionUsed" : "container:maven:3.9.12-eclipse-temurin-21",
     "signatures" : [ "DOCKER_UNAVAILABLE: Client: Docker Engine - Community" ],
@@ -82,7 +82,7 @@
     "previousVersion" : "3.22.0",
     "newVersion" : "3.23.0",
     "status" : "ANALYZED",
-    "note" : "Inspected all public/protected non-synthetic classes, constructors, methods, and fields via OW2 ASM. Identified 2260 class(es) relocated/unshaded into post-update companion JAR(s) and reported separately.",
+    "note" : "Unmatched signatures reflect bytecode descriptors/visibility not matched in post JAR. 2260 class(es) matched as relocated/unshaded in companion JAR(s).",
     "prePublicClasses" : 2985,
     "postPublicClasses" : 737,
     "totalChangesCount" : 17,
@@ -1690,10 +1690,13 @@
       "targetArtifactGa" : "net.bytebuddy:byte-buddy",
       "targetVersion" : "1.12.10",
       "exactMemberMatch" : true
-    } ]
+    } ],
+    "totalMovedToSuperclass" : 0,
+    "totalBridgeMatched" : 0
   } ],
   "experiments" : [ ],
+  "exclusionExperiments" : [ ],
   "summaryVerdict" : "ENVIRONMENT_ERROR — Build could not be cleanly reproduced due to host/environment constraints.",
-  "keyFindings" : [ "Dependency tree diff found 1 changed (1 direct, 0 transitive), 1 added, and 0 removed dependencies.", "Added transitive dependency: net.bytebuddy:byte-buddy:1.12.10 (compile) via org.assertj:assertj-guava -> org.assertj:assertj-core -> net.bytebuddy:byte-buddy.", "Baseline build: ENVIRONMENT_ERROR (ENVIRONMENT_ERROR, exit -1, 84 ms). Breaking build: ENVIRONMENT_ERROR (ENVIRONMENT_ERROR, exit -1, 71 ms).", "ASM bytecode diff for org.assertj:assertj-core (3.22.0 -> 3.23.0): 17 unmatched removed public/protected API symbol(s), 2260 relocated/unshaded class(es) [ANALYZED]." ],
-  "limitations" : [ "Docker daemon is not accessible on this host; builds ran in copied local temp workspaces sharing the host Maven repository (~/.m2/repository).", "Single-change reversion experiments test one dependency version at a time and may not isolate coupled multi-dependency updates or newly added transitives without exclusions.", "OW2 ASM bytecode inspection reports removed public/protected classes, constructors, methods, and fields; behavioral/runtime changes without signature removals require test execution.", "Relocation detection checks newly added post-update companion JARs; renamed/relocated classes whose package differs from known markers or moved into unchanged JARs may remain unmatched.", "Maven dependency tree resolution uses maven-dependency-plugin:tree for full parent/BOM/profile accuracy; Aether is used directly for JAR resolution." ]
+  "keyFindings" : [ "Dependency tree diff found 1 changed (1 direct, 0 transitive), 1 added, and 0 removed dependencies.", "Added transitive dependency: net.bytebuddy:byte-buddy:1.12.10 (compile) via org.assertj:assertj-guava -> org.assertj:assertj-core -> net.bytebuddy:byte-buddy.", "Baseline build: ENVIRONMENT_ERROR (ENVIRONMENT_ERROR, exit -1, 89 ms). Breaking build: ENVIRONMENT_ERROR (ENVIRONMENT_ERROR, exit -1, 83 ms).", "ASM bytecode diff for org.assertj:assertj-core (3.22.0 -> 3.23.0): 17 unmatched signature(s), 2260 relocated/unshaded class(es) [ANALYZED]." ],
+  "limitations" : [ "Docker daemon is not accessible on this host; builds ran via local temporary-copy execution sharing ~/.m2/repository (not containerized isolation).", "Single-change reversion experiments test one VERSION_CHANGED dependency at a time; delta debugging for coupled updates is not implemented.", "Added transitive exclusion experiments locate build-failure triggers only; a TRIGGER_LOCATED pass does NOT mean excluding the dependency is a safe fix (separate resolvers such as OSGi bnd-resolver or runtime callers may still need it).", "ASM bytecode findings report unmatched signatures where descriptor, visibility, or external-superclass changes may not represent definitive breaking API removals.", "Relocation detection checks newly added post-update companion JARs; renamed classes or classes moved into unchanged JARs may remain unmatched.", "Only one BUMP benchmark case has been experimentally validated end-to-end; Maven dependency tree resolution uses maven-dependency-plugin:tree." ]
 }

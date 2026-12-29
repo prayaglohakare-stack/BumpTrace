@@ -7,6 +7,8 @@ Changed   : 1 (1 direct, 0 transitive)
 Added     : 1
   [ADDED TRANSITIVE] net.bytebuddy:byte-buddy:1.12.10 (compile) via org.assertj:assertj-guava -> org.assertj:assertj-core -> net.bytebuddy:byte-buddy
 Removed   : 0
-ASM Diff  : org.assertj:assertj-core (3.22.0 -> 3.23.0) — 17 unmatched removal(s), 2260 relocated class(es)
+ASM Diff  : org.assertj:assertj-core (3.22.0 -> 3.23.0) — 17 unmatched signature(s), 2260 relocated class(es)
+Revert    : org.assertj:assertj-core -> 3.22.0 [CONFIRMED_CAUSE, treeVerified=true, exit=0]
+Exclusion : exclude net.bytebuddy:byte-buddy from org.assertj:assertj-core [TRIGGER_LOCATED, treeVerified=true, exit=0] (trigger located, NOT a safe fix)
 JSON      : examples/assertj-guava-0968864d08/report.json
 HTML      : examples/assertj-guava-0968864d08/report.html

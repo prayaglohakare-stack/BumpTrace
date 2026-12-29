@@ -1,6 +1,6 @@
 {
   "schemaVersion" : "1.0",
-  "generatedAt" : "2026-12-29T06:06:04.582182691Z",
+  "generatedAt" : "2026-12-29T07:51:56.093048805Z",
   "toolVersion" : "0.1.0-SNAPSHOT",
   "caseId" : "0968864d08e0fce1e5e1caaf89afddd2cc1b2569",
   "projectName" : "assertj/assertj-guava",
@@ -12,21 +12,21 @@
     "mavenVersion" : "Apache Maven 3.9.12",
     "dockerCliAvailable" : true,
     "dockerDaemonAccessible" : false,
-    "dockerNote" : "Docker CLI present (Docker version 29.10.2, build 57d3ebd), but daemon socket returned permission denied. Falling back to isolated temp-copy Maven runner.",
+    "dockerNote" : "Docker CLI present (Docker version 29.10.2, build 57d3ebd), but daemon socket returned permission denied. Falling back to local temporary-copy Maven runner.",
     "activeIsolationMode" : "LOCAL_ISOLATED_TEMP_COPY",
-    "osInfo" : "Linux 7.0.0-48-generic (amd64)"
+    "osInfo" : "Linux 7.0.0-56-generic (amd64)"
   },
   "preBuild" : {
     "label" : "pre-update",
     "status" : "PASS",
     "failureCategory" : "NONE",
     "exitCode" : 0,
-    "durationMs" : 10843,
-    "command" : "mvn -B -ntp test-compile",
+    "durationMs" : 18103,
+    "command" : "mvn -B -ntp verify",
     "isolationMode" : "LOCAL_ISOLATED_TEMP_COPY",
     "javaVersionUsed" : "java-21-openjdk-amd64",
     "signatures" : [ ],
-    "logExcerpt" : "[INFO] \n[INFO] --- resources:3.2.0:testResources (default-testResources) @ assertj-guava ---\n[INFO] Using 'UTF-8' encoding to copy filtered resources.\n[INFO] Using 'UTF-8' encoding to copy filtered properties files.\n[INFO] Copying 1 resource\n[INFO] \n[INFO] --- compiler:3.10.1:testCompile (default-testCompile) @ assertj-guava ---\n[INFO] Changes detected - recompiling the module!\n[INFO] Compiling 87 source files to /tmp/bumptrace-exp-pre-7465242088040542899/target/test-classes\n[INFO] ------------------------------------------------------------------------\n[INFO] BUILD SUCCESS\n[INFO] ------------------------------------------------------------------------\n[INFO] Total time:  8.899 s\n[INFO] Finished at: 2026-12-29T11:35:43+05:30\n[INFO] ------------------------------------------------------------------------",
+    "logExcerpt" : "[INFO] \n[INFO] --- jacoco:0.8.8:report (jacoco-report) @ assertj-guava ---\n[INFO] Loading execution data file /tmp/bumptrace-exp-pre-6302420099219487541/target/jacoco.exec\n[INFO] Analyzed bundle 'AssertJ fluent assertions for Guava' with 38 classes\n[INFO] \n[INFO] --- jacoco:0.8.8:check (default-check) @ assertj-guava ---\n[INFO] Loading execution data file /tmp/bumptrace-exp-pre-6302420099219487541/target/jacoco.exec\n[INFO] Analyzed bundle 'assertj-guava' with 38 classes\n[INFO] All coverage checks have been met.\n[INFO] ------------------------------------------------------------------------\n[INFO] BUILD SUCCESS\n[INFO] ------------------------------------------------------------------------\n[INFO] Total time:  15.844 s\n[INFO] Finished at: 2026-12-29T13:21:06+05:30\n[INFO] ------------------------------------------------------------------------",
     "notes" : "Build succeeded cleanly."
   },
   "breakingBuild" : {
@@ -34,8 +34,8 @@
     "status" : "REPRODUCED_FAILURE",
     "failureCategory" : "ENFORCER_FAILURE",
     "exitCode" : 1,
-    "durationMs" : 4583,
-    "command" : "mvn -B -ntp test-compile",
+    "durationMs" : 4417,
+    "command" : "mvn -B -ntp verify",
     "isolationMode" : "LOCAL_ISOLATED_TEMP_COPY",
     "javaVersionUsed" : "java-21-openjdk-amd64",
     "signatures" : [ "Rule 0: org.apache.maven.plugins.enforcer.BannedDependencies failed with message:", "Found Banned Dependency: net.bytebuddy:byte-buddy:jar:1.12.10" ],
@@ -82,7 +82,7 @@
     "previousVersion" : "3.22.0",
     "newVersion" : "3.23.0",
     "status" : "ANALYZED",
-    "note" : "Inspected all public/protected non-synthetic classes, constructors, methods, and fields via OW2 ASM. Identified 2260 class(es) relocated/unshaded into post-update companion JAR(s) and reported separately.",
+    "note" : "Unmatched signatures reflect bytecode descriptors/visibility not matched in post JAR. 2260 class(es) matched as relocated/unshaded in companion JAR(s).",
     "prePublicClasses" : 2985,
     "postPublicClasses" : 737,
     "totalChangesCount" : 17,
@@ -1690,7 +1690,9 @@
       "targetArtifactGa" : "net.bytebuddy:byte-buddy",
       "targetVersion" : "1.12.10",
       "exactMemberMatch" : true
-    } ]
+    } ],
+    "totalMovedToSuperclass" : 0,
+    "totalBridgeMatched" : 0
   } ],
   "experiments" : [ {
     "candidateGa" : "org.assertj:assertj-core",
@@ -1698,7 +1700,7 @@
     "originalBreakingVersion" : "3.23.0",
     "direct" : true,
     "intervention" : "Pinned direct <dependency> org.assertj:assertj-core -> 3.22.0",
-    "goalsExecuted" : [ "test-compile" ],
+    "goalsExecuted" : [ "verify" ],
     "patchVerified" : true,
     "patchVerificationNote" : "Verified resolved tree: org.assertj:assertj-core resolved to 3.22.0 (was 3.23.0).",
     "buildOutcome" : {
@@ -1706,18 +1708,43 @@
       "status" : "PASS",
       "failureCategory" : "NONE",
       "exitCode" : 0,
-      "durationMs" : 10425,
-      "command" : "mvn -B -ntp test-compile",
+      "durationMs" : 17219,
+      "command" : "mvn -B -ntp verify",
       "isolationMode" : "LOCAL_ISOLATED_TEMP_COPY",
       "javaVersionUsed" : "java-21-openjdk-amd64",
       "signatures" : [ ],
-      "logExcerpt" : "[INFO] \n[INFO] --- resources:3.2.0:testResources (default-testResources) @ assertj-guava ---\n[INFO] Using 'UTF-8' encoding to copy filtered resources.\n[INFO] Using 'UTF-8' encoding to copy filtered properties files.\n[INFO] Copying 1 resource\n[INFO] \n[INFO] --- compiler:3.10.1:testCompile (default-testCompile) @ assertj-guava ---\n[INFO] Changes detected - recompiling the module!\n[INFO] Compiling 87 source files to /tmp/bumptrace-exp-assertj-core-4249147884729237458/target/test-classes\n[INFO] ------------------------------------------------------------------------\n[INFO] BUILD SUCCESS\n[INFO] ------------------------------------------------------------------------\n[INFO] Total time:  8.289 s\n[INFO] Finished at: 2026-12-29T11:36:04+05:30\n[INFO] ------------------------------------------------------------------------",
+      "logExcerpt" : "[INFO] \n[INFO] --- jacoco:0.8.8:report (jacoco-report) @ assertj-guava ---\n[INFO] Loading execution data file /tmp/bumptrace-exp-assertj-core-17413515189105611249/target/jacoco.exec\n[INFO] Analyzed bundle 'AssertJ fluent assertions for Guava' with 38 classes\n[INFO] \n[INFO] --- jacoco:0.8.8:check (default-check) @ assertj-guava ---\n[INFO] Loading execution data file /tmp/bumptrace-exp-assertj-core-17413515189105611249/target/jacoco.exec\n[INFO] Analyzed bundle 'assertj-guava' with 38 classes\n[INFO] All coverage checks have been met.\n[INFO] ------------------------------------------------------------------------\n[INFO] BUILD SUCCESS\n[INFO] ------------------------------------------------------------------------\n[INFO] Total time:  14.993 s\n[INFO] Finished at: 2026-12-29T13:21:33+05:30\n[INFO] ------------------------------------------------------------------------",
       "notes" : "Build succeeded cleanly."
     },
     "verdict" : "CONFIRMED_CAUSE",
-    "evidence" : "Baseline pre-update passed, breaking build failed (ENFORCER_FAILURE), resolved tree verified org.assertj:assertj-core=3.22.0, and executing test-compile restored PASS (exit 0)."
+    "evidence" : "Baseline pre-update passed, breaking build failed (ENFORCER_FAILURE), resolved tree verified org.assertj:assertj-core=3.22.0, and executing verify restored PASS (exit 0)."
+  } ],
+  "exclusionExperiments" : [ {
+    "excludedGa" : "net.bytebuddy:byte-buddy",
+    "excludedVersion" : "1.12.10",
+    "introducingDirectGa" : "org.assertj:assertj-core",
+    "provenancePath" : [ "org.assertj:assertj-guava", "org.assertj:assertj-core", "net.bytebuddy:byte-buddy" ],
+    "intervention" : "Added <exclusion> net.bytebuddy:byte-buddy under direct <dependency> org.assertj:assertj-core",
+    "goalsExecuted" : [ "verify" ],
+    "patchVerified" : true,
+    "patchVerificationNote" : "Verified resolved tree: net.bytebuddy:byte-buddy is absent after exclusion.",
+    "buildOutcome" : {
+      "label" : "exclude-byte-buddy-from-assertj-core",
+      "status" : "PASS",
+      "failureCategory" : "NONE",
+      "exitCode" : 0,
+      "durationMs" : 17779,
+      "command" : "mvn -B -ntp verify",
+      "isolationMode" : "LOCAL_ISOLATED_TEMP_COPY",
+      "javaVersionUsed" : "java-21-openjdk-amd64",
+      "signatures" : [ ],
+      "logExcerpt" : "[INFO] \n[INFO] --- jacoco:0.8.8:report (jacoco-report) @ assertj-guava ---\n[INFO] Loading execution data file /tmp/bumptrace-exp-excl-byte-buddy-5102512011932392931/target/jacoco.exec\n[INFO] Analyzed bundle 'AssertJ fluent assertions for Guava' with 38 classes\n[INFO] \n[INFO] --- jacoco:0.8.8:check (default-check) @ assertj-guava ---\n[INFO] Loading execution data file /tmp/bumptrace-exp-excl-byte-buddy-5102512011932392931/target/jacoco.exec\n[INFO] Analyzed bundle 'assertj-guava' with 38 classes\n[INFO] All coverage checks have been met.\n[INFO] ------------------------------------------------------------------------\n[INFO] BUILD SUCCESS\n[INFO] ------------------------------------------------------------------------\n[INFO] Total time:  15.647 s\n[INFO] Finished at: 2026-12-29T13:21:55+05:30\n[INFO] ------------------------------------------------------------------------",
+      "notes" : "Build succeeded cleanly."
+    },
+    "verdict" : "TRIGGER_LOCATED",
+    "evidence" : "Trigger located (not a safe fix): excluding net.bytebuddy:byte-buddy from org.assertj:assertj-core removed it from the resolved Maven tree and verify passed (exit 0). Separate resolvers (e.g., OSGi bnd-resolver) or runtime callers may still require this artifact."
   } ],
   "summaryVerdict" : "CONFIRMED_CAUSE — Verified reversion confirmed responsibility: org.assertj:assertj-core.",
-  "keyFindings" : [ "Dependency tree diff found 1 changed (1 direct, 0 transitive), 1 added, and 0 removed dependencies.", "Added transitive dependency: net.bytebuddy:byte-buddy:1.12.10 (compile) via org.assertj:assertj-guava -> org.assertj:assertj-core -> net.bytebuddy:byte-buddy.", "Baseline build: PASS (NONE, exit 0, 10843 ms). Breaking build: REPRODUCED_FAILURE (ENFORCER_FAILURE, exit 1, 4583 ms).", "ASM bytecode diff for org.assertj:assertj-core (3.22.0 -> 3.23.0): 17 unmatched removed public/protected API symbol(s), 2260 relocated/unshaded class(es) [ANALYZED].", "Experiment [org.assertj:assertj-core -> 3.22.0, goals=test-compile, patchVerified=true]: CONFIRMED_CAUSE (PASS, exit 0)." ],
-  "limitations" : [ "Docker daemon is not accessible on this host; builds ran in copied local temp workspaces sharing the host Maven repository (~/.m2/repository).", "Single-change reversion experiments test one dependency version at a time and may not isolate coupled multi-dependency updates or newly added transitives without exclusions.", "OW2 ASM bytecode inspection reports removed public/protected classes, constructors, methods, and fields; behavioral/runtime changes without signature removals require test execution.", "Relocation detection checks newly added post-update companion JARs; renamed/relocated classes whose package differs from known markers or moved into unchanged JARs may remain unmatched.", "Maven dependency tree resolution uses maven-dependency-plugin:tree for full parent/BOM/profile accuracy; Aether is used directly for JAR resolution." ]
+  "keyFindings" : [ "Dependency tree diff found 1 changed (1 direct, 0 transitive), 1 added, and 0 removed dependencies.", "Added transitive dependency: net.bytebuddy:byte-buddy:1.12.10 (compile) via org.assertj:assertj-guava -> org.assertj:assertj-core -> net.bytebuddy:byte-buddy.", "Baseline build: PASS (NONE, exit 0, 18103 ms). Breaking build: REPRODUCED_FAILURE (ENFORCER_FAILURE, exit 1, 4417 ms).", "ASM bytecode diff for org.assertj:assertj-core (3.22.0 -> 3.23.0): 17 unmatched signature(s), 2260 relocated/unshaded class(es) [ANALYZED].", "Experiment [org.assertj:assertj-core -> 3.22.0, goals=verify, patchVerified=true]: CONFIRMED_CAUSE (PASS, exit 0).", "Exclusion experiment [exclude net.bytebuddy:byte-buddy from org.assertj:assertj-core, goals=verify, patchVerified=true]: TRIGGER_LOCATED (PASS, exit 0) — trigger located, NOT a safe fix." ],
+  "limitations" : [ "Docker daemon is not accessible on this host; builds ran via local temporary-copy execution sharing ~/.m2/repository (not containerized isolation).", "Single-change reversion experiments test one VERSION_CHANGED dependency at a time; delta debugging for coupled updates is not implemented.", "Added transitive exclusion experiments locate build-failure triggers only; a TRIGGER_LOCATED pass does NOT mean excluding the dependency is a safe fix (separate resolvers such as OSGi bnd-resolver or runtime callers may still need it).", "ASM bytecode findings report unmatched signatures where descriptor, visibility, or external-superclass changes may not represent definitive breaking API removals.", "Relocation detection checks newly added post-update companion JARs; renamed classes or classes moved into unchanged JARs may remain unmatched.", "Only one BUMP benchmark case has been experimentally validated end-to-end; Maven dependency tree resolution uses maven-dependency-plugin:tree." ]
 }
