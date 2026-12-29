@@ -12,7 +12,9 @@ BumpTrace compares pre-update and breaking Maven dependency trees, inspects chan
 
 - **Direct & Transitive Dependency Diffing:** Resolves effective dependency trees via `maven-dependency-plugin:3.8.1:tree` (preserving parent POMs, BOMs, properties, and mediation rules) and surfaces **changed, added, and removed** dependencies with scopes and full provenance paths in CLI output, JSON findings, HTML KPI cards, and tables.
 - **Relocation- & Hierarchy-Aware OW2 ASM Bytecode Analysis:** Inspects public/protected classes, constructors, methods, and fields using OW2 ASM `9.11.1` (JARs fetched via Eclipse Maven Resolver `1.9.27`). Reports relocated/unshaded classes (from companion JARs), covariant bridge-method matches, and non-constructor methods resolved in a superclass within the post-update JAR separately from **unmatched signatures** rather than calling every descriptor change a confirmed breaking API removal.
-- **Evidence-Gated Counterfactual Validation:** Applies single-dependency reversions in temporary workspace copies (`PomPatcher`), **re-resolves the patched dependency tree to verify the pin took effect**, records the exact Maven goals executed, normalizes temporary workspace paths and volatile Surefire `Time elapsed:` timings in failure signatures, and emits strict verdicts (`CONFIRMED_CAUSE`, `PATCH_NOT_EFFECTIVE`, `SIGNATURE_CHANGED`, `NO_EFFECT`, `ENVIRONMENT_ERROR`, `INCONCLUSIVE`).
+- **Evidence-Gated Counterfactual Validation:** Applies single-dependency reversions in temporary workspace copies (`PomPatcher` — literal direct pins, simple `<properties>` updates/inherited overrides with shared-property disclosure, classifier/type matching, or `<dependencyManagement>` overrides), **re-resolves the patched dependency tree to verify the pin took effect**, supports configurable repeat confirmation (`--repeat-confirmations 2` default in CLI to catch flaky tests), records the exact Maven goals executed (defaulting to `verify`), normalizes cross-platform temporary workspace paths (Linux, macOS, Windows, spaces) and volatile Surefire `Time elapsed:` timings, and emits strict verdicts (`CONFIRMED_CAUSE`, `PATCH_NOT_EFFECTIVE`, `SIGNATURE_CHANGED`, `NO_EFFECT`, `ENVIRONMENT_ERROR`, `INCONCLUSIVE`).
+- **Relocation-, Hierarchy-, & Modifier-Aware OW2 ASM Bytecode Analysis:** Inspects public/protected classes, constructors, methods, fields, modifiers (`public -> protected`, `instance <-> static`, `non-final -> final`, `abstract <-> concrete`), class hierarchy/interface changes, and newly added abstract interface methods using OW2 ASM `9.11.1` (JARs fetched via Eclipse Maven Resolver `1.9.27`). Reports relocated/unshaded classes, covariant bridge-method matches, and superclass-moved methods separately from unmatched signatures.
+- **Partial-Resolution & Bounded Capture Reliability:** Uses a `512 KiB` head + `1.5 MiB` ring-tail buffer (`2 MiB` total) so Maven's terminal failure at the end of verbose logs is never truncated, sanitizes both build and `MavenTreeResolver` environments with async timeout + descendant cleanup, applies `--offline` consistently across tree resolution/Aether/builds, and preserves baseline evidence on partial tree-resolution failures.
 - **Automated Added-Transitive Exclusion Experiments (Separate from Reversion):** For each added transitive dependency, `CounterfactualInvestigator.investigateExclusions(...)` adds an `<exclusion>` under the introducing direct dependency in a fresh temporary copy, re-resolves `dependency:tree` to confirm the artifact is absent (`PATCH_NOT_EFFECTIVE` skips the build if it remains), and runs the same Maven goals. A verified pass is labeled **`TRIGGER_LOCATED` (not a safe fix)** — never conflated with version reversion or claimed safe for downstream callers/OSGi resolvers.
 - **Failure-Classification Precedence:** Evaluates the terminal `[ERROR] Failed to execute goal ...` plugin artifact before fallback heuristics so an earlier passing Maven Enforcer banner cannot mask a subsequent test failure, and avoids treating test-thrown `Connection refused` exceptions as host environment errors.
 - **Reliable Build Execution:** Uses deadlock-free async stdout/stderr draining (daemon reader thread, 2 MiB capture cap) so timeouts always fire cleanly even on silent hung subprocesses. Strips ANSI CSI escape sequences before trimming version output and exits with code `2` whenever either `preBuild` or `breakingBuild` hits `ENVIRONMENT_ERROR`.
@@ -42,9 +44,9 @@ mvn -B -ntp clean test package
 
 Output executable JAR: `target/bumptrace-0.1.0-SNAPSHOT.jar`.
 
-Latest verified test run (`mvn -B -ntp clean verify`, **`BUILD SUCCESS` in `16.447 s`**): **`44` tests run, `0` failures, `0` errors, `0` skipped** across 11 test classes (`BumpTraceServerTest`: 2, `BytecodeApiDifferTest`: 4, `CounterfactualInvestigatorTest`: 10, `DependencyDifferTest`: 2, `FailureClassifierTest`: 6, `GitRepoFetcherTest`: 3, `LocalIsolatedBuildRunnerTest`: 2, `LogSanitizerAndStreamingTest`: 3, `PomPatcherTest`: 4, `ReportWritersTest`: 3, `ZipSafetyExtractorTest`: 5).
+Latest verified test run (`mvn -B -ntp clean verify`, **`BUILD SUCCESS` in `25.210 s`**): **`58` tests run, `0` failures, `0` errors, `0` skipped** across 13 test classes (`BumpTraceServerTest`: 2, `BytecodeApiDifferTest`: 4, `CounterfactualInvestigatorTest`: 10, `DependencyDifferTest`: 2, `FailureClassifierTest`: 6, `GitRepoFetcherTest`: 3, `LocalIsolatedBuildRunnerTest`: 2, `LogSanitizerAndStreamingTest`: 3, `Phase42HardeningTest`: 3, `Phase4RegressionTest`: 11, `PomPatcherTest`: 4, `ReportWritersTest`: 3, `ZipSafetyExtractorTest`: 5).
 
-CI workflow: `.github/workflows/ci.yml` runs `mvn -B -ntp clean test package` on Java 21 (`temurin`) with Maven caching for pushes (`main`, `master`, `feat/bumptrace-prototype`) and pull requests.
+CI workflow: `.github/workflows/ci.yml` runs `mvn -B -ntp clean test package` on a cross-platform Java 21 matrix (`ubuntu-latest`, `macos-latest`, `windows-latest`) using `actions/checkout@v5` and `actions/setup-java@v5` with Maven caching. *(Cross-platform CI has not yet been executed on these uncommitted changes.)*
 
 Multi-page static website: [`docs/index.html`](docs/index.html) (GitHub Pages `/docs`), including the **Analyze Your Project** UI at [`docs/analyze/index.html`](docs/analyze/index.html) (connects to the local loopback backend).
 
@@ -74,7 +76,8 @@ java -jar target/bumptrace-0.1.0-SNAPSHOT.jar analyze \
   --breaking-ref 0968864d08 \
   --pre <path-to-pre-checkout> \
   --breaking <path-to-breaking-checkout> \
-  --goals test-compile \
+  --goals verify \
+  --repeat-confirmations 2 \
   --json-out examples/assertj-guava-0968864d08/report.json \
   --html-out examples/assertj-guava-0968864d08/report.html \
   --java-home "$JAVA_HOME"
@@ -213,7 +216,7 @@ Regenerated benchmark outputs (`report.json`, `report.html`, `cli-output.txt`, `
 | Path | Description |
 |---|---|
 | `src/main/java/dev/bumptrace/` | Modular Java 21 prototype (`resolver`, `bytecode`, `runner`, `experiment`, `report`, `model`, `service`, `server`, `BumpTraceCli`) |
-| `src/test/java/dev/bumptrace/` | JUnit 5 automated test suite (`44` tests across 11 classes) |
+| `src/test/java/dev/bumptrace/` | JUnit 5 automated test suite (`58` tests across 13 classes) |
 | `docs/` | Multi-page website for GitHub Pages (`/docs`), including `/analyze/` UI |
 | `docs/demo/assertj-guava-0968864d08/` | Self-contained copies of recorded report & logs for GitHub Pages |
 | `.github/workflows/ci.yml` | GitHub Actions CI (`mvn -B -ntp clean test package` on Java 21) |

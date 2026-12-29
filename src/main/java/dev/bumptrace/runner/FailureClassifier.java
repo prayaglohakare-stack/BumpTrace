@@ -52,7 +52,6 @@ public final class FailureClassifier {
 
         // 1. Unambiguous build-host / toolchain / Docker environment failures.
         if (containsAny(safe,
-                "Unsupported class file major version",
                 "invalid target release:",
                 "No compiler is provided in this environment",
                 "permission denied while trying to connect to the docker API")) {
@@ -71,6 +70,8 @@ public final class FailureClassifier {
         boolean isTestPhaseFailure = "maven-surefire-plugin".equals(terminalGoalArtifact)
                 || "maven-failsafe-plugin".equals(terminalGoalArtifact)
                 || (terminalGoalArtifact == null && hasTestFailureMarkers(safe));
+        boolean isCompilerPhaseFailure = "maven-compiler-plugin".equals(terminalGoalArtifact)
+                || (terminalGoalArtifact == null && hasCompilationFailureMarkers(safe));
         boolean isMavenTransportFailure = containsAny(safe,
                 "Could not transfer artifact",
                 "Could not transfer metadata",
@@ -79,8 +80,57 @@ public final class FailureClassifier {
                 "repo.maven.apache.org",
                 "repo1.maven.org");
 
-        // 2. Network/TLS errors are ENVIRONMENT_ERROR only when NOT simply an exception thrown by an application/test run.
-        if (hasNetworkEnvironmentError(safe) && (!isTestPhaseFailure || isMavenTransportFailure)) {
+        // Contextualize "Unsupported class file major version": a dependency JAR can introduce newer bytecode
+        // incompatible with the project's configured toolchain/plugin, so do NOT blindly discard compiler/test/plugin
+        // failures as host ENVIRONMENT_ERROR.
+        if (safe.contains("Unsupported class file major version")) {
+            List<String> sigs = extractMatchingLines(safe, ENV_HARD_LINE);
+            if ("maven-compiler-plugin".equals(terminalGoalArtifact)) {
+                return new Classification(
+                        Status.REPRODUCED_FAILURE,
+                        FailureCategory.COMPILATION_FAILURE,
+                        sigs.isEmpty() ? List.of("Unsupported class file major version") : sigs,
+                        relevantExcerpt(safe, 35)
+                );
+            }
+            if (isTestPhaseFailure) {
+                return new Classification(
+                        Status.REPRODUCED_FAILURE,
+                        FailureCategory.TEST_FAILURE,
+                        sigs.isEmpty() ? List.of("Unsupported class file major version") : sigs,
+                        relevantExcerpt(safe, 35)
+                );
+            }
+            if (terminalGoalArtifact != null && !terminalGoalArtifact.isBlank()) {
+                return new Classification(
+                        Status.REPRODUCED_FAILURE,
+                        FailureCategory.OTHER_BUILD_FAILURE,
+                        sigs.isEmpty() ? List.of("Unsupported class file major version") : sigs,
+                        relevantExcerpt(safe, 35)
+                );
+            }
+            return new Classification(
+                    Status.ENVIRONMENT_ERROR,
+                    FailureCategory.ENVIRONMENT_ERROR,
+                    sigs.isEmpty() ? List.of("Unsupported class file major version") : sigs,
+                    relevantExcerpt(safe, 35)
+            );
+        }
+
+        // 1b. Offline missing-plugin / offline missing-artifact resolution errors are ENVIRONMENT_ERROR,
+        // not breaking dependency-update failures.
+        if (containsAny(safe, "Cannot access ") && containsAny(safe, "in offline mode")) {
+            List<String> envSigs = extractErrorLines(safe, 8);
+            return new Classification(
+                    Status.ENVIRONMENT_ERROR,
+                    FailureCategory.ENVIRONMENT_ERROR,
+                    envSigs.isEmpty() ? List.of("OFFLINE_ARTIFACT_MISSING") : envSigs,
+                    relevantExcerpt(safe, 35)
+            );
+        }
+
+        // 2. Network/TLS errors are ENVIRONMENT_ERROR only when NOT simply an exception/literal in compilation or tests.
+        if (hasNetworkEnvironmentError(safe) && (isMavenTransportFailure || (!isTestPhaseFailure && !isCompilerPhaseFailure))) {
             List<String> envSigs = extractMatchingLines(safe, ENV_NETWORK_LINE);
             return new Classification(
                     Status.ENVIRONMENT_ERROR,

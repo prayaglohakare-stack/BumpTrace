@@ -102,8 +102,63 @@ public final class BytecodeApiDiffer {
                     continue;
                 }
 
+                // Class-level structural & modifier compatibility checks
+                if (preCls.superName != null && postCls.superName != null
+                        && !preCls.superName.equals(postCls.superName)) {
+                    changes.add(new ApiChange(
+                            ChangeType.SUPERCLASS_CHANGED,
+                            dottedName,
+                            "",
+                            "",
+                            "class " + dottedName + " superclass "
+                                    + preCls.superName.replace('/', '.') + " -> "
+                                    + postCls.superName.replace('/', '.')
+                    ));
+                }
+                if (!preCls.interfaces.equals(postCls.interfaces)) {
+                    Set<String> removedIfaces = new LinkedHashSet<>(preCls.interfaces);
+                    removedIfaces.removeAll(postCls.interfaces);
+                    if (!removedIfaces.isEmpty()) {
+                        changes.add(new ApiChange(
+                                ChangeType.INTERFACES_CHANGED,
+                                dottedName,
+                                "",
+                                "",
+                                "class " + dottedName + " removed interface(s): "
+                                        + String.join(", ", removedIfaces.stream().map(s -> s.replace('/', '.')).toList())
+                        ));
+                    }
+                }
+                String clsModChange = describeIncompatibleModifierChange(preCls.access, postCls.access, true);
+                if (clsModChange != null) {
+                    changes.add(new ApiChange(
+                            ChangeType.MODIFIER_CHANGED,
+                            dottedName,
+                            "",
+                            "",
+                            "class " + dottedName + " [" + clsModChange + "]"
+                    ));
+                }
+
                 for (String methodKey : preCls.methods) {
                     if (postCls.methods.contains(methodKey)) {
+                        Integer preAcc = preCls.methodAccess.get(methodKey);
+                        Integer postAcc = postCls.methodAccess.get(methodKey);
+                        if (preAcc != null && postAcc != null) {
+                            String modChange = describeIncompatibleModifierChange(preAcc, postAcc, false);
+                            if (modChange != null) {
+                                int sep = methodKey.indexOf('|');
+                                String name = methodKey.substring(0, sep);
+                                String desc = methodKey.substring(sep + 1);
+                                changes.add(new ApiChange(
+                                        ChangeType.MODIFIER_CHANGED,
+                                        dottedName,
+                                        name,
+                                        desc,
+                                        formatMethodSignature(dottedName, name, desc) + " [" + modChange + "]"
+                                ));
+                            }
+                        }
                         continue;
                     }
                     // Covariant return override: javac preserves JVM binary compatibility via a bridge method.
@@ -129,6 +184,27 @@ public final class BytecodeApiDiffer {
                     ));
                 }
 
+                // New abstract methods on interfaces break existing implementors (binary/source incompatible).
+                if ((preCls.access & Opcodes.ACC_INTERFACE) != 0 && (postCls.access & Opcodes.ACC_INTERFACE) != 0) {
+                    for (String methodKey : postCls.methods) {
+                        if (!preCls.methods.contains(methodKey)) {
+                            Integer postAcc = postCls.methodAccess.get(methodKey);
+                            if (postAcc != null && (postAcc & Opcodes.ACC_ABSTRACT) != 0) {
+                                int sep = methodKey.indexOf('|');
+                                String name = methodKey.substring(0, sep);
+                                String desc = methodKey.substring(sep + 1);
+                                changes.add(new ApiChange(
+                                        ChangeType.NEW_ABSTRACT_METHOD,
+                                        dottedName,
+                                        name,
+                                        desc,
+                                        formatMethodSignature(dottedName, name, desc) + " [added abstract method]"
+                                ));
+                            }
+                        }
+                    }
+                }
+
                 for (String fieldKey : preCls.fields) {
                     if (!postCls.fields.contains(fieldKey)) {
                         int sep = fieldKey.indexOf('|');
@@ -141,6 +217,24 @@ public final class BytecodeApiDiffer {
                                 desc,
                                 dottedName + "." + name + " : " + Type.getType(desc).getClassName()
                         ));
+                    } else {
+                        Integer preAcc = preCls.fieldAccess.get(fieldKey);
+                        Integer postAcc = postCls.fieldAccess.get(fieldKey);
+                        if (preAcc != null && postAcc != null) {
+                            String modChange = describeIncompatibleModifierChange(preAcc, postAcc, false);
+                            if (modChange != null) {
+                                int sep = fieldKey.indexOf('|');
+                                String name = fieldKey.substring(0, sep);
+                                String desc = fieldKey.substring(sep + 1);
+                                changes.add(new ApiChange(
+                                        ChangeType.MODIFIER_CHANGED,
+                                        dottedName,
+                                        name,
+                                        desc,
+                                        dottedName + "." + name + " : " + Type.getType(desc).getClassName() + " [" + modChange + "]"
+                                ));
+                            }
+                        }
                     }
                 }
             }
@@ -266,6 +360,12 @@ public final class BytecodeApiDiffer {
                                 exported[0] = true;
                                 surface.name = clsName;
                                 surface.superName = superName;
+                                surface.access = access;
+                                if (interfaces != null) {
+                                    for (String iface : interfaces) {
+                                        surface.interfaces.add(iface);
+                                    }
+                                }
                             }
                         }
 
@@ -280,7 +380,9 @@ public final class BytecodeApiDiffer {
                                 return null;
                             }
                             if ((access & Opcodes.ACC_SYNTHETIC) == 0) {
-                                surface.methods.add(methodName + "|" + descriptor);
+                                String key = methodName + "|" + descriptor;
+                                surface.methods.add(key);
+                                surface.methodAccess.put(key, access);
                             }
                             return null;
                         }
@@ -290,7 +392,9 @@ public final class BytecodeApiDiffer {
                                                        String signature, Object value) {
                             if (exported[0] && isExported(access)
                                     && (access & Opcodes.ACC_SYNTHETIC) == 0) {
-                                surface.fields.add(fieldName + "|" + descriptor);
+                                String key = fieldName + "|" + descriptor;
+                                surface.fields.add(key);
+                                surface.fieldAccess.put(key, access);
                             }
                             return null;
                         }
@@ -307,6 +411,26 @@ public final class BytecodeApiDiffer {
 
     private static boolean isExported(int access) {
         return (access & (Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED)) != 0;
+    }
+
+    private static String describeIncompatibleModifierChange(int preAccess, int postAccess, boolean isClass) {
+        List<String> diffs = new ArrayList<>();
+        if ((preAccess & Opcodes.ACC_PUBLIC) != 0 && (postAccess & Opcodes.ACC_PROTECTED) != 0) {
+            diffs.add("visibility: public -> protected");
+        }
+        if ((preAccess & Opcodes.ACC_STATIC) != (postAccess & Opcodes.ACC_STATIC)) {
+            diffs.add((preAccess & Opcodes.ACC_STATIC) != 0 ? "static -> instance" : "instance -> static");
+        }
+        if ((preAccess & Opcodes.ACC_FINAL) == 0 && (postAccess & Opcodes.ACC_FINAL) != 0) {
+            diffs.add("non-final -> final");
+        }
+        if (!isClass && (preAccess & Opcodes.ACC_ABSTRACT) != (postAccess & Opcodes.ACC_ABSTRACT)) {
+            diffs.add((preAccess & Opcodes.ACC_ABSTRACT) != 0 ? "abstract -> concrete" : "concrete -> abstract");
+        }
+        if (isClass && (preAccess & Opcodes.ACC_ABSTRACT) == 0 && (postAccess & Opcodes.ACC_ABSTRACT) != 0) {
+            diffs.add("concrete -> abstract");
+        }
+        return diffs.isEmpty() ? null : String.join("; ", diffs);
     }
 
     private static String formatMethodSignature(String dottedOwner, String methodName, String desc) {
@@ -433,8 +557,12 @@ public final class BytecodeApiDiffer {
     private static final class ClassSurface {
         String name;
         String superName;
+        int access;
+        final Set<String> interfaces = new LinkedHashSet<>();
         final Set<String> methods = new LinkedHashSet<>();
+        final Map<String, Integer> methodAccess = new HashMap<>();
         final Set<String> bridgeMethods = new LinkedHashSet<>();
         final Set<String> fields = new LinkedHashSet<>();
+        final Map<String, Integer> fieldAccess = new HashMap<>();
     }
 }

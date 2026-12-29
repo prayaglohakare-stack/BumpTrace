@@ -19,12 +19,18 @@ public final class DockerBuildRunner implements BuildRunner {
     private final String dockerImage;
     private final FailureClassifier classifier = new FailureClassifier();
     private final long timeoutSeconds;
+    private final boolean offline;
 
     public DockerBuildRunner(String dockerImage, long timeoutSeconds) {
+        this(dockerImage, timeoutSeconds, false);
+    }
+
+    public DockerBuildRunner(String dockerImage, long timeoutSeconds, boolean offline) {
         this.dockerImage = (dockerImage == null || dockerImage.isBlank())
                 ? "maven:3.9.12-eclipse-temurin-21"
                 : dockerImage;
         this.timeoutSeconds = timeoutSeconds;
+        this.offline = offline;
     }
 
     @Override
@@ -65,19 +71,24 @@ public final class DockerBuildRunner implements BuildRunner {
         cmd.add("--rm");
         cmd.add("-v");
         cmd.add(projectDir.toAbsolutePath() + ":/workspace");
+        // Mount only ~/.m2/repository (NOT settings.xml / settings-security.xml with host credentials!)
         cmd.add("-v");
-        cmd.add(System.getProperty("user.home") + "/.m2:/root/.m2");
+        cmd.add(System.getProperty("user.home") + "/.m2/repository:/root/.m2/repository");
         cmd.add("-w");
         cmd.add("/workspace");
         cmd.add(dockerImage);
         cmd.add("mvn");
         cmd.add("-B");
         cmd.add("-ntp");
+        if (offline) {
+            cmd.add("-o");
+        }
         cmd.addAll(mavenGoals);
 
         try {
             ProcessBuilder pb = new ProcessBuilder(cmd);
             pb.redirectErrorStream(true);
+            BuildRunner.applyMinimalEnvironment(pb, null);
             Process process = pb.start();
             BuildRunner.ProcessResult res = BuildRunner.executeWithTimeout(process, timeoutSeconds,
                     logListener != null ? line -> logListener.accept("[" + label + "] " + line) : null);
@@ -94,10 +105,11 @@ public final class DockerBuildRunner implements BuildRunner {
                     c.signatures(), c.excerpt(),
                     res.exitCode() == 0 ? "Docker build succeeded." : "Docker build exited with code " + res.exitCode() + ".");
         } catch (Exception e) {
+            String safeErr = LogSanitizer.redact(e.getMessage());
             return new BuildOutcome(label, Status.ENVIRONMENT_ERROR, FailureCategory.ENVIRONMENT_ERROR,
                     -1, System.currentTimeMillis() - start,
                     String.join(" ", cmd), isolationMode(), "container:" + dockerImage,
-                    List.of(e.getClass().getSimpleName() + ": " + e.getMessage()),
+                    List.of(e.getClass().getSimpleName() + ": " + safeErr),
                     "", "Failed to execute Docker command.");
         }
     }

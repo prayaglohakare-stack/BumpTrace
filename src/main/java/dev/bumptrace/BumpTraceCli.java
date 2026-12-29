@@ -151,7 +151,7 @@ public final class BumpTraceCli implements Runnable {
         Path preDir;
         @Option(names = "--breaking", required = true, description = "Path to breaking-update Maven project directory.")
         Path breakingDir;
-        @Option(names = "--goals", defaultValue = "test-compile", description = "Comma-separated Maven goals to execute.")
+        @Option(names = "--goals", defaultValue = "verify", description = "Comma-separated Maven goals to execute (default: verify).")
         String goalsCsv;
         @Option(names = "--json-out", required = true, description = "Output path for JSON diagnostic report.")
         Path jsonOut;
@@ -169,23 +169,26 @@ public final class BumpTraceCli implements Runnable {
         int maxBytecodeDiffs;
         @Option(names = "--timeout-seconds", defaultValue = "240", description = "Per-build timeout in seconds.")
         long timeoutSeconds;
-        @Option(names = "--offline", description = "Pass -o to Maven builds.")
+        @Option(names = "--offline", description = "Pass -o to Maven builds and dependency resolution.")
         boolean offline;
+        @Option(names = "--repeat-confirmations", defaultValue = "2", description = "Number of consistent PASS runs required to award CONFIRMED_CAUSE.")
+        int repeatConfirmations;
 
         @Override
         public Integer call() throws Exception {
-            MavenTreeResolver resolver = buildResolver(javaHome);
+            MavenTreeResolver resolver = buildResolver(javaHome, offline, timeoutSeconds);
             Path resolvedJavaHome = javaHome != null ? javaHome
                     : Path.of(Optional.ofNullable(System.getenv("JAVA_HOME")).filter(s -> !s.isBlank())
                     .orElse(System.getProperty("java.home")));
             BuildRunner runner = useDocker
-                    ? new DockerBuildRunner(dockerImage, timeoutSeconds)
+                    ? new DockerBuildRunner(dockerImage, timeoutSeconds, offline)
                     : new LocalIsolatedBuildRunner("mvn", resolvedJavaHome, timeoutSeconds, offline);
             List<String> goals = List.of(goalsCsv.split(",")).stream()
                     .map(String::trim).filter(s -> !s.isEmpty()).toList();
 
             AnalysisPipeline pipeline = new AnalysisPipeline(
-                    resolver, new DependencyDiffer(), new BytecodeApiDiffer(), runner, maxExperiments);
+                    resolver, new DependencyDiffer(), new BytecodeApiDiffer(), runner,
+                    maxExperiments, null, repeatConfirmations);
             DiagnosticReport report = pipeline.run(
                     caseId, projectName, preRef, breakingRef, preDir, breakingDir, goals, maxBytecodeDiffs);
 
@@ -285,10 +288,14 @@ public final class BumpTraceCli implements Runnable {
     }
 
     private static MavenTreeResolver buildResolver(Path javaHome) {
+        return buildResolver(javaHome, false, MavenTreeResolver.DEFAULT_TIMEOUT_SECONDS);
+    }
+
+    private static MavenTreeResolver buildResolver(Path javaHome, boolean offline, long timeoutSeconds) {
         Path m2 = Path.of(System.getProperty("user.home"), ".m2", "repository");
         Path jh = javaHome != null ? javaHome
                 : Path.of(Optional.ofNullable(System.getenv("JAVA_HOME")).filter(s -> !s.isBlank())
                 .orElse(System.getProperty("java.home")));
-        return new MavenTreeResolver(m2, "mvn", jh);
+        return new MavenTreeResolver(m2, "mvn", jh, offline, timeoutSeconds);
     }
 }

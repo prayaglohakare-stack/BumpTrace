@@ -25,8 +25,11 @@ import java.nio.file.Path;
  */
 public final class PomPatcher {
 
+    private static final java.util.regex.Pattern SIMPLE_PROPERTY = java.util.regex.Pattern.compile("^\\$\\{([A-Za-z0-9._-]+)\\}$");
+
     public enum PatchMode {
         DIRECT_VERSION_PIN,
+        PROPERTY_VERSION_PIN,
         DEPENDENCY_MANAGEMENT_OVERRIDE,
         EXCLUSION_ADDED
     }
@@ -35,13 +38,26 @@ public final class PomPatcher {
 
     /**
      * Pins a dependency coordinate (`groupId:artifactId`) to `targetVersion`.
-     * Updates `<dependencies>/<dependency>/<version>` directly if declared there with an explicit literal version;
-     * otherwise inserts or updates `<dependencyManagement>/<dependencies>/<dependency>` so Maven mediation pins it
-     * (including transitive dependencies).
      */
     public PatchResult pinDependencyVersion(Path pomPath,
                                             String groupId,
                                             String artifactId,
+                                            String targetVersion,
+                                            boolean preferDirect) throws IOException {
+        return pinDependencyVersion(pomPath, groupId, artifactId, "", "jar", targetVersion, preferDirect);
+    }
+
+    /**
+     * Pins a dependency coordinate (`groupId:artifactId[:classifier][:type]`) to `targetVersion`.
+     * Updates `<dependencies>/<dependency>/<version>` directly for literal versions, updates/overrides
+     * `<properties>` for simple `${prop}` version expressions, or inserts/updates
+     * `<dependencyManagement>` for transitive or managed dependencies.
+     */
+    public PatchResult pinDependencyVersion(Path pomPath,
+                                            String groupId,
+                                            String artifactId,
+                                            String classifier,
+                                            String type,
                                             String targetVersion,
                                             boolean preferDirect) throws IOException {
         try {
@@ -57,19 +73,20 @@ public final class PomPatcher {
             }
             Element project = doc.getDocumentElement();
 
-            if (preferDirect && updateDirectDependency(project, groupId, artifactId, targetVersion)) {
-                writeDocument(doc, pomPath);
-                return new PatchResult(
-                        PatchMode.DIRECT_VERSION_PIN,
-                        "Pinned direct <dependency> " + groupId + ":" + artifactId + " -> " + targetVersion
-                );
+            if (preferDirect) {
+                PatchResult directResult = updateDirectOrPropertyDependency(
+                        doc, project, groupId, artifactId, classifier, type, targetVersion);
+                if (directResult != null) {
+                    writeDocument(doc, pomPath);
+                    return directResult;
+                }
             }
 
-            if (upsertDependencyManagement(doc, project, groupId, artifactId, targetVersion)) {
+            if (upsertDependencyManagement(doc, project, groupId, artifactId, classifier, type, targetVersion)) {
                 writeDocument(doc, pomPath);
                 return new PatchResult(
                         PatchMode.DEPENDENCY_MANAGEMENT_OVERRIDE,
-                        "Injected/updated <dependencyManagement> override " + groupId + ":" + artifactId + " -> " + targetVersion
+                        "Injected/updated <dependencyManagement> override " + formatCoord(groupId, artifactId, classifier, type) + " -> " + targetVersion
                 );
             }
 
@@ -156,29 +173,105 @@ public final class PomPatcher {
         }
     }
 
-    private boolean updateDirectDependency(Element project, String groupId, String artifactId, String targetVersion) {
+    private PatchResult updateDirectOrPropertyDependency(Document doc,
+                                                         Element project,
+                                                         String groupId,
+                                                         String artifactId,
+                                                         String classifier,
+                                                         String type,
+                                                         String targetVersion) throws IOException {
         Element deps = findDirectChild(project, "dependencies");
         if (deps == null) {
-            return false;
+            return null;
         }
         for (Element dep : childElements(deps, "dependency")) {
-            if (matchesCoord(dep, groupId, artifactId)) {
-                Element versionEl = findDirectChild(dep, "version");
-                if (versionEl != null) {
-                    String current = versionEl.getTextContent().trim();
-                    // Only rewrite literal versions directly; property-driven versions are safer via dependencyManagement.
-                    if (!current.contains("${")) {
-                        versionEl.setTextContent(targetVersion);
-                        return true;
+            if (!matchesCoord(dep, groupId, artifactId, classifier, type)) {
+                continue;
+            }
+            Element versionEl = findDirectChild(dep, "version");
+            if (versionEl == null) {
+                return null; // Managed version: fall through to dependencyManagement override
+            }
+            String current = versionEl.getTextContent().trim();
+            if (!current.contains("${")) {
+                versionEl.setTextContent(targetVersion);
+                return new PatchResult(
+                        PatchMode.DIRECT_VERSION_PIN,
+                        "Pinned direct <dependency> " + formatCoord(groupId, artifactId, classifier, type) + " -> " + targetVersion
+                );
+            }
+
+            var matcher = SIMPLE_PROPERTY.matcher(current);
+            if (!matcher.matches()) {
+                throw new IOException("Unsupported composite version expression '" + current
+                        + "' for " + formatCoord(groupId, artifactId, classifier, type)
+                        + "; cannot safely patch.");
+            }
+            String propName = matcher.group(1);
+            if (isBuiltinProperty(propName)) {
+                throw new IOException("Unsupported Maven built-in property expression '" + current
+                        + "' for " + formatCoord(groupId, artifactId, classifier, type)
+                        + "; cannot safely patch.");
+            }
+
+            // Detect sibling dependencies sharing this property so the report discloses it honestly.
+            java.util.List<String> sharedBy = new java.util.ArrayList<>();
+            for (Element other : childElements(deps, "dependency")) {
+                Element ov = findDirectChild(other, "version");
+                if (ov != null && current.equals(ov.getTextContent().trim())) {
+                    Element og = findDirectChild(other, "groupId");
+                    Element oa = findDirectChild(other, "artifactId");
+                    if (og != null && oa != null) {
+                        sharedBy.add(og.getTextContent().trim() + ":" + oa.getTextContent().trim());
                     }
                 }
             }
+
+            Element props = findDirectChild(project, "properties");
+            boolean existed;
+            if (props == null) {
+                props = doc.createElement("properties");
+                project.insertBefore(props, deps);
+            }
+            Element propEl = findDirectChild(props, propName);
+            if (propEl != null) {
+                propEl.setTextContent(targetVersion);
+                existed = true;
+            } else {
+                appendTextElement(doc, props, propName, targetVersion);
+                existed = false;
+            }
+            String note = (existed ? "Updated <properties><" + propName + ">" : "Added <properties><" + propName + "> override for inherited property")
+                    + " -> " + targetVersion
+                    + (sharedBy.size() > 1 ? " (shared by: " + String.join(", ", sharedBy) + ")" : "");
+            return new PatchResult(PatchMode.PROPERTY_VERSION_PIN, note);
         }
-        return false;
+        return null;
+    }
+
+    private static boolean isBuiltinProperty(String propName) {
+        return propName.startsWith("project.")
+                || propName.startsWith("pom.")
+                || propName.startsWith("settings.")
+                || propName.startsWith("env.")
+                || propName.equals("basedir");
+    }
+
+    private static String formatCoord(String groupId, String artifactId, String classifier, String type) {
+        StringBuilder sb = new StringBuilder(groupId).append(':').append(artifactId);
+        if (classifier != null && !classifier.isBlank()) {
+            sb.append(':').append(classifier);
+        }
+        if (type != null && !type.isBlank() && !"jar".equals(type)) {
+            sb.append(" [").append(type).append(']');
+        }
+        return sb.toString();
     }
 
     private boolean upsertDependencyManagement(Document doc, Element project,
-                                               String groupId, String artifactId, String targetVersion) {
+                                               String groupId, String artifactId,
+                                               String classifier, String type,
+                                               String targetVersion) {
         Element dm = findDirectChild(project, "dependencyManagement");
         if (dm == null) {
             dm = doc.createElement("dependencyManagement");
@@ -195,7 +288,7 @@ public final class PomPatcher {
             dm.appendChild(dmDeps);
         }
         for (Element dep : childElements(dmDeps, "dependency")) {
-            if (matchesCoord(dep, groupId, artifactId)) {
+            if (matchesCoord(dep, groupId, artifactId, classifier, type)) {
                 Element versionEl = findDirectChild(dep, "version");
                 if (versionEl == null) {
                     versionEl = doc.createElement("version");
@@ -209,6 +302,12 @@ public final class PomPatcher {
         Element dep = doc.createElement("dependency");
         appendTextElement(doc, dep, "groupId", groupId);
         appendTextElement(doc, dep, "artifactId", artifactId);
+        if (classifier != null && !classifier.isBlank()) {
+            appendTextElement(doc, dep, "classifier", classifier);
+        }
+        if (type != null && !type.isBlank() && !"jar".equals(type)) {
+            appendTextElement(doc, dep, "type", type);
+        }
         appendTextElement(doc, dep, "version", targetVersion);
         // Prepend so our counterfactual pin wins cleanly even if another entry exists later.
         Node first = dmDeps.getFirstChild();
@@ -221,11 +320,27 @@ public final class PomPatcher {
     }
 
     private static boolean matchesCoord(Element dep, String groupId, String artifactId) {
+        return matchesCoord(dep, groupId, artifactId, "", "jar");
+    }
+
+    private static boolean matchesCoord(Element dep, String groupId, String artifactId, String classifier, String type) {
         Element g = findDirectChild(dep, "groupId");
         Element a = findDirectChild(dep, "artifactId");
-        return g != null && a != null
-                && groupId.equals(g.getTextContent().trim())
-                && artifactId.equals(a.getTextContent().trim());
+        if (g == null || a == null
+                || !groupId.equals(g.getTextContent().trim())
+                || !artifactId.equals(a.getTextContent().trim())) {
+            return false;
+        }
+        String reqCls = (classifier == null) ? "" : classifier.trim();
+        Element clsEl = findDirectChild(dep, "classifier");
+        String depCls = clsEl == null ? "" : clsEl.getTextContent().trim();
+        if (!reqCls.equals(depCls)) {
+            return false;
+        }
+        String reqType = (type == null || type.isBlank()) ? "jar" : type.trim();
+        Element typeEl = findDirectChild(dep, "type");
+        String depType = (typeEl == null || typeEl.getTextContent().isBlank()) ? "jar" : typeEl.getTextContent().trim();
+        return reqType.equals(depType);
     }
 
     private static Element findDirectChild(Element parent, String tagName) {

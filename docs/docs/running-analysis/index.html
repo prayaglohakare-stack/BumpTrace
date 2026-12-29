@@ -109,12 +109,13 @@ java -jar target/bumptrace-0.1.0-SNAPSHOT.jar analyze \
               <tr><td><code>--pre</code> / <code>--breaking</code></td><td>required</td><td>Paths to pre-update and breaking Maven project directories.</td></tr>
               <tr><td><code>--json-out</code></td><td>required</td><td>Output file path for schema-v1.0 JSON report.</td></tr>
               <tr><td><code>--html-out</code></td><td>optional</td><td>Output file path for standalone offline HTML report.</td></tr>
-              <tr><td><code>--goals</code></td><td><code>test-compile</code></td><td>Comma-separated Maven goals executed for baseline, breaking, and experiments.</td></tr>
+              <tr><td><code>--goals</code></td><td><code>verify</code></td><td>Comma-separated Maven goals executed for baseline, breaking, and experiments.</td></tr>
+              <tr><td><code>--repeat-confirmations</code></td><td><code>2</code></td><td>Number of consistent passing reruns required to award <code>CONFIRMED_CAUSE</code>.</td></tr>
               <tr><td><code>--java-home</code></td><td><code>$JAVA_HOME</code></td><td>JDK path used for target Maven builds (BumpTrace itself runs on Java 21).</td></tr>
-              <tr><td><code>--timeout-seconds</code></td><td><code>240</code></td><td>Per-build timeout enforced with async daemon stream draining.</td></tr>
-              <tr><td><code>--max-experiments</code></td><td><code>5</code></td><td>Maximum version-reversion and exclusion experiments per run.</td></tr>
-              <tr><td><code>--max-bytecode-diffs</code></td><td><code>5</code></td><td>Maximum changed JAR pairs inspected via OW2 ASM.</td></tr>
-              <tr><td><code>--offline</code></td><td><code>false</code></td><td>Forwards <code>-o</code> to Maven builds.</td></tr>
+              <tr><td><code>--timeout-seconds</code></td><td><code>240</code></td><td>Per-build timeout enforced with async daemon stream draining and descendant cleanup.</td></tr>
+              <tr><td><code>--max-experiments</code></td><td><code>5</code></td><td>Maximum version-reversion and exclusion experiments per run (skipped count logged).</td></tr>
+              <tr><td><code>--max-bytecode-diffs</code></td><td><code>5</code></td><td>Maximum changed JAR pairs inspected via OW2 ASM (skipped count logged).</td></tr>
+              <tr><td><code>--offline</code></td><td><code>false</code></td><td>Forwards <code>-o</code> consistently to tree resolution, Aether JAR resolution, and Maven/Docker builds.</td></tr>
               <tr><td><code>--use-docker</code></td><td><code>false</code></td><td>Runs via <code>DockerBuildRunner</code>; returns exit <code>2</code> if daemon is unreachable.</td></tr>
               <tr><td><code>--docker-image</code></td><td><code>maven:3.9.12-eclipse-temurin-21</code></td><td>Container image when <code>--use-docker</code> is enabled.</td></tr>
             </tbody>

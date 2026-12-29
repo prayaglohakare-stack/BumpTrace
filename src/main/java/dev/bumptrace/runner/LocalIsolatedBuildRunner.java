@@ -24,7 +24,7 @@ public final class LocalIsolatedBuildRunner implements BuildRunner {
     private final boolean offline;
 
     public LocalIsolatedBuildRunner(String mavenExecutable, Path javaHome, long timeoutSeconds, boolean offline) {
-        this.mavenExecutable = (mavenExecutable == null || mavenExecutable.isBlank()) ? "mvn" : mavenExecutable;
+        this.mavenExecutable = BuildRunner.resolveMavenExecutable(mavenExecutable);
         this.javaHome = javaHome;
         this.timeoutSeconds = timeoutSeconds;
         this.offline = offline;

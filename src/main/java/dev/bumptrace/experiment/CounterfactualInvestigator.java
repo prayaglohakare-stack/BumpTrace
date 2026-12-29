@@ -39,7 +39,9 @@ import java.util.regex.Pattern;
  */
 public final class CounterfactualInvestigator {
 
-    private static final Pattern TEMP_EXP_PREFIX = Pattern.compile("/tmp/bumptrace-exp-[^/]+/");
+    private static final Pattern TEMP_EXP_PREFIX = Pattern.compile(
+            "(?:[A-Za-z]:)?[/\\\\](?:private[/\\\\])?(?:tmp|var[/\\\\]folders[/\\\\][^/\\\\]+[/\\\\][^/\\\\]+[/\\\\]T|Users[/\\\\][^/\\\\]+[/\\\\]AppData[/\\\\]Local[/\\\\]Temp)[/\\\\]bumptrace-exp-[^/\\\\]+[/\\\\]"
+    );
     private static final Pattern ELAPSED_TIME = Pattern.compile("(?i)\\bTime elapsed:\\s*\\d+(?:\\.\\d+)?\\s*(?:ms|sec|s)\\b");
 
     @FunctionalInterface
@@ -52,16 +54,17 @@ public final class CounterfactualInvestigator {
     private final int maxExperiments;
     private final TreeVerifier treeVerifier;
     private final Consumer<String> logListener;
+    private final int repeatCount;
 
     public CounterfactualInvestigator(BuildRunner buildRunner, PomPatcher pomPatcher, int maxExperiments) {
-        this(buildRunner, pomPatcher, maxExperiments, null, null);
+        this(buildRunner, pomPatcher, maxExperiments, null, null, 1);
     }
 
     public CounterfactualInvestigator(BuildRunner buildRunner,
                                       PomPatcher pomPatcher,
                                       int maxExperiments,
                                       TreeVerifier treeVerifier) {
-        this(buildRunner, pomPatcher, maxExperiments, treeVerifier, null);
+        this(buildRunner, pomPatcher, maxExperiments, treeVerifier, null, 1);
     }
 
     public CounterfactualInvestigator(BuildRunner buildRunner,
@@ -69,11 +72,27 @@ public final class CounterfactualInvestigator {
                                       int maxExperiments,
                                       TreeVerifier treeVerifier,
                                       Consumer<String> logListener) {
+        this(buildRunner, pomPatcher, maxExperiments, treeVerifier, logListener, 1);
+    }
+
+    public CounterfactualInvestigator(BuildRunner buildRunner,
+                                      PomPatcher pomPatcher,
+                                      int maxExperiments,
+                                      TreeVerifier treeVerifier,
+                                      Consumer<String> logListener,
+                                      int repeatCount) {
         this.buildRunner = buildRunner;
         this.pomPatcher = pomPatcher;
         this.maxExperiments = Math.max(1, maxExperiments);
         this.treeVerifier = treeVerifier;
         this.logListener = logListener;
+        this.repeatCount = Math.max(1, repeatCount);
+    }
+
+    private void emitLog(String message) {
+        if (logListener != null) {
+            logListener.accept(message);
+        }
     }
 
     public List<ExperimentResult> investigate(Path breakingProjectDir,
@@ -88,10 +107,17 @@ public final class CounterfactualInvestigator {
             return results;
         }
 
-        List<DependencyChange> candidates = diff.changed().stream()
+        List<DependencyChange> eligible = diff.changed().stream()
                 .filter(c -> c.kind() == ChangeKind.VERSION_CHANGED)
+                .toList();
+        List<DependencyChange> candidates = eligible.stream()
                 .limit(maxExperiments)
                 .toList();
+        if (eligible.size() > candidates.size()) {
+            emitLog("Reversion experiment limit reached: testing " + candidates.size()
+                    + " of " + eligible.size() + " eligible VERSION_CHANGED candidate(s); "
+                    + (eligible.size() - candidates.size()) + " skipped (maxExperiments=" + maxExperiments + ").");
+        }
 
         for (DependencyChange candidate : candidates) {
             Path tempWorkspace = null;
@@ -102,6 +128,8 @@ public final class CounterfactualInvestigator {
                         pomPath,
                         candidate.groupId(),
                         candidate.artifactId(),
+                        candidate.classifier(),
+                        "jar",
                         candidate.previousVersion(),
                         candidate.direct()
                 );
@@ -134,41 +162,73 @@ public final class CounterfactualInvestigator {
 
                 String label = "revert-" + candidate.artifactId() + "-to-" + candidate.previousVersion();
                 BuildOutcome expOutcome = buildRunner.runBuild(label, tempWorkspace, mavenGoals, logListener);
+                int passCount = expOutcome.status() == Status.PASS ? 1 : 0;
+                int totalAttempts = 1;
+                boolean consistentPass = (expOutcome.status() == Status.PASS);
+
+                // Repeat confirmation runs to catch flaky tests before awarding CONFIRMED_CAUSE.
+                if (expOutcome.status() == Status.PASS && repeatCount > 1) {
+                    for (int attempt = 2; attempt <= repeatCount; attempt++) {
+                        String repeatLabel = label + "-attempt-" + attempt;
+                        emitLog("Repeat confirmation " + attempt + "/" + repeatCount + " for " + candidate.gaKey() + "...");
+                        BuildOutcome repeatOutcome = buildRunner.runBuild(repeatLabel, tempWorkspace, mavenGoals, logListener);
+                        totalAttempts++;
+                        if (repeatOutcome.status() == Status.PASS) {
+                            passCount++;
+                        } else {
+                            consistentPass = false;
+                            expOutcome = repeatOutcome;
+                            break;
+                        }
+                    }
+                }
+                String repeatNote = repeatCount > 1
+                        ? " [attempts: " + passCount + "/" + totalAttempts + " passed]"
+                        : "";
 
                 Verdict verdict;
                 String evidence;
                 boolean verified = verification.state == VerificationState.VERIFIED;
-                if (expOutcome.status() == Status.PASS) {
+                if (consistentPass && expOutcome.status() == Status.PASS) {
                     if (verified) {
                         verdict = Verdict.CONFIRMED_CAUSE;
                         evidence = "Baseline pre-update passed, breaking build failed ("
                                 + breakingOutcome.failureCategory() + "), resolved tree verified "
                                 + candidate.gaKey() + "=" + candidate.previousVersion()
-                                + ", and executing " + String.join(" ", mavenGoals) + " restored PASS (exit 0).";
+                                + ", and executing " + String.join(" ", mavenGoals) + " restored PASS (exit 0)"
+                                + repeatNote + ".";
                     } else {
                         verdict = Verdict.INCONCLUSIVE;
-                        evidence = "Reverting " + candidate.gaKey() + " restored PASS (exit 0), but the patched dependency tree could not be verified ("
+                        evidence = "Reverting " + candidate.gaKey() + " restored PASS (exit 0)" + repeatNote
+                                + ", but the patched dependency tree could not be verified ("
                                 + verification.note + "); downgraded from CONFIRMED_CAUSE to INCONCLUSIVE.";
                     }
+                } else if (passCount > 0 && !consistentPass) {
+                    verdict = Verdict.INCONCLUSIVE;
+                    evidence = "Reverting " + candidate.gaKey() + " was inconsistent across repeat confirmations"
+                            + repeatNote + " (latest status: " + expOutcome.status()
+                            + ", category: " + expOutcome.failureCategory() + "); not labeled CONFIRMED_CAUSE.";
                 } else if (expOutcome.status() == Status.ENVIRONMENT_ERROR) {
                     verdict = Verdict.ENVIRONMENT_ERROR;
                     evidence = "Experiment could not run reliably due to environment error: "
-                            + String.join("; ", expOutcome.signatures());
+                            + String.join("; ", expOutcome.signatures()) + repeatNote;
                 } else if (expOutcome.status() == Status.REPRODUCED_FAILURE) {
                     if (expOutcome.failureCategory() != breakingOutcome.failureCategory()
-                            || !sameSignatures(breakingOutcome.signatures(), expOutcome.signatures())) {
+                            || !sameSignatures(breakingOutcome.signatures(), expOutcome.signatures(), tempWorkspace)) {
                         verdict = Verdict.FAILURE_SIGNATURE_CHANGED;
                         evidence = "Reverting " + candidate.gaKey() + " changed the failure ("
                                 + breakingOutcome.failureCategory() + " -> " + expOutcome.failureCategory()
-                                + "), indicating partial or interacting responsibility, but did not restore a green build.";
+                                + "), indicating partial or interacting responsibility, but did not restore a green build."
+                                + repeatNote;
                     } else {
                         verdict = Verdict.NO_EFFECT;
                         evidence = "Reverting " + candidate.gaKey() + " alone reproduced the same normalized "
-                                + expOutcome.failureCategory() + " signature; insufficient evidence to blame it alone.";
+                                + expOutcome.failureCategory() + " signature; insufficient evidence to blame it alone."
+                                + repeatNote;
                     }
                 } else {
                     verdict = Verdict.INCONCLUSIVE;
-                    evidence = "Experiment ended with inconclusive status: " + expOutcome.notes();
+                    evidence = "Experiment ended with inconclusive status: " + expOutcome.notes() + repeatNote;
                 }
 
                 results.add(new ExperimentResult(
@@ -231,10 +291,17 @@ public final class CounterfactualInvestigator {
             return results;
         }
 
-        List<DependencyEntry> candidates = diff.added().stream()
+        List<DependencyEntry> eligible = diff.added().stream()
                 .filter(e -> !e.direct() && e.path().size() >= 3)
+                .toList();
+        List<DependencyEntry> candidates = eligible.stream()
                 .limit(maxExperiments)
                 .toList();
+        if (eligible.size() > candidates.size()) {
+            emitLog("Exclusion experiment limit reached: testing " + candidates.size()
+                    + " of " + eligible.size() + " added transitive candidate(s); "
+                    + (eligible.size() - candidates.size()) + " skipped (maxExperiments=" + maxExperiments + ").");
+        }
 
         for (DependencyEntry candidate : candidates) {
             String excludedGa = candidate.coord().gaKey();
@@ -428,29 +495,52 @@ public final class CounterfactualInvestigator {
     }
 
     /**
-     * Normalizes ephemeral temp workspace paths and volatile Surefire/Maven elapsed times
+     * Normalizes ephemeral temp workspace paths (Linux, macOS, Windows) and volatile Surefire/Maven elapsed times
      * so identical compiler, enforcer, or test failure signatures compare as equal across runs.
      */
     public static String normalizeSignature(String signature) {
+        return normalizeSignature(signature, null);
+    }
+
+    /**
+     * Normalizes an exact known workspace root (handling spaces and Windows separators) plus common temp roots.
+     */
+    public static String normalizeSignature(String signature, Path workspaceRoot) {
         if (signature == null) {
             return "";
         }
-        String s = TEMP_EXP_PREFIX.matcher(signature).replaceAll("<WORKSPACE>/");
+        String s = signature;
+        if (workspaceRoot != null) {
+            String abs = workspaceRoot.toAbsolutePath().normalize().toString();
+            String withSlash = abs.replace('\\', '/');
+            if (!abs.isEmpty()) {
+                s = s.replace(abs + "/", "<WORKSPACE>/")
+                        .replace(abs + "\\", "<WORKSPACE>/")
+                        .replace(abs, "<WORKSPACE>")
+                        .replace(withSlash + "/", "<WORKSPACE>/")
+                        .replace(withSlash, "<WORKSPACE>");
+            }
+        }
+        s = TEMP_EXP_PREFIX.matcher(s).replaceAll("<WORKSPACE>/");
         s = ELAPSED_TIME.matcher(s).replaceAll("Time elapsed: <TIME>");
         return s.replaceAll("\\s+", " ").trim();
     }
 
     private static boolean sameSignatures(List<String> a, List<String> b) {
+        return sameSignatures(a, b, null);
+    }
+
+    private static boolean sameSignatures(List<String> a, List<String> b, Path workspaceRoot) {
         if (a.isEmpty() && b.isEmpty()) {
             return true;
         }
         Set<String> sa = new HashSet<>();
         for (String item : a) {
-            sa.add(normalizeSignature(item));
+            sa.add(normalizeSignature(item, workspaceRoot));
         }
         Set<String> sb = new HashSet<>();
         for (String item : b) {
-            sb.add(normalizeSignature(item));
+            sb.add(normalizeSignature(item, workspaceRoot));
         }
         return sa.equals(sb);
     }

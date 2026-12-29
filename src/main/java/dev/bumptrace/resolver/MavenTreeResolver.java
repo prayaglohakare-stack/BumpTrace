@@ -2,6 +2,8 @@ package dev.bumptrace.resolver;
 
 import dev.bumptrace.model.ArtifactCoord;
 import dev.bumptrace.model.DependencyNode;
+import dev.bumptrace.runner.BuildRunner;
+import dev.bumptrace.runner.LogSanitizer;
 import org.apache.maven.repository.internal.MavenRepositorySystemUtils;
 import org.eclipse.aether.DefaultRepositorySystemSession;
 import org.eclipse.aether.RepositorySystem;
@@ -17,9 +19,7 @@ import org.eclipse.aether.resolution.ArtifactResult;
 import org.eclipse.aether.supplier.RepositorySystemSupplier;
 import org.eclipse.aether.util.graph.manager.DependencyManagerUtils;
 
-import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -28,7 +28,6 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -42,14 +41,32 @@ public final class MavenTreeResolver {
     private static final Pattern TREE_LINE = Pattern.compile("^\\[INFO\\] ([|+\\\\\\- ]*)([A-Za-z0-9_.\\-]+:[A-Za-z0-9_.\\-]+:[A-Za-z0-9_.\\-]+:[^\\s]+(?:\\s+.*)?)$");
     private static final String CENTRAL_URL = "https://repo1.maven.org/maven2/";
 
+    public static final long DEFAULT_TIMEOUT_SECONDS = 180;
+
     private final Path localRepoPath;
     private final String mavenExecutable;
     private final Path javaHome;
+    private final boolean offline;
+    private final long timeoutSeconds;
 
     public MavenTreeResolver(Path localRepoPath, String mavenExecutable, Path javaHome) {
+        this(localRepoPath, mavenExecutable, javaHome, false, DEFAULT_TIMEOUT_SECONDS);
+    }
+
+    public MavenTreeResolver(Path localRepoPath, String mavenExecutable, Path javaHome, boolean offline) {
+        this(localRepoPath, mavenExecutable, javaHome, offline, DEFAULT_TIMEOUT_SECONDS);
+    }
+
+    public MavenTreeResolver(Path localRepoPath, String mavenExecutable, Path javaHome, boolean offline, long timeoutSeconds) {
         this.localRepoPath = localRepoPath;
-        this.mavenExecutable = (mavenExecutable == null || mavenExecutable.isBlank()) ? "mvn" : mavenExecutable;
+        this.mavenExecutable = BuildRunner.resolveMavenExecutable(mavenExecutable);
         this.javaHome = javaHome;
+        this.offline = offline;
+        this.timeoutSeconds = Math.max(1, timeoutSeconds);
+    }
+
+    public boolean isOffline() {
+        return offline;
     }
 
     public static MavenTreeResolver defaultResolver() {
@@ -70,6 +87,9 @@ public final class MavenTreeResolver {
             cmd.add(mavenExecutable);
             cmd.add("-B");
             cmd.add("-ntp");
+            if (offline) {
+                cmd.add("-o");
+            }
             cmd.add("org.apache.maven.plugins:maven-dependency-plugin:3.8.1:tree");
             cmd.add("-DoutputType=text");
             cmd.add("-DoutputFile=" + outputFile.toAbsolutePath());
@@ -77,27 +97,16 @@ public final class MavenTreeResolver {
             ProcessBuilder pb = new ProcessBuilder(cmd);
             pb.directory(projectDir.toFile());
             pb.redirectErrorStream(true);
-            if (javaHome != null && Files.isDirectory(javaHome)) {
-                pb.environment().put("JAVA_HOME", javaHome.toAbsolutePath().toString());
-                String currentPath = pb.environment().getOrDefault("PATH", "");
-                pb.environment().put("PATH", javaHome.resolve("bin") + ":" + currentPath);
-            }
+            BuildRunner.applyMinimalEnvironment(pb, javaHome);
+
             Process process = pb.start();
-            StringBuilder log = new StringBuilder();
-            try (BufferedReader br = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
-                String line;
-                while ((line = br.readLine()) != null) {
-                    log.append(line).append('\n');
-                }
+            BuildRunner.ProcessResult res = BuildRunner.executeWithTimeout(process, timeoutSeconds);
+            if (!res.finished()) {
+                throw new IOException("Timed out resolving Maven dependency tree after " + timeoutSeconds + "s.");
             }
-            boolean finished = process.waitFor(180, TimeUnit.SECONDS);
-            if (!finished) {
-                process.destroyForcibly();
-                throw new IOException("Timed out resolving Maven dependency tree after 180s.");
-            }
-            if (process.exitValue() != 0 || !Files.exists(outputFile) || Files.size(outputFile) == 0) {
+            if (res.exitCode() != 0 || !Files.exists(outputFile) || Files.size(outputFile) == 0) {
                 throw new IOException("Failed to run maven-dependency-plugin:tree (exit "
-                        + process.exitValue() + "):\n" + tail(log.toString(), 40));
+                        + res.exitCode() + "):\n" + LogSanitizer.redact(tail(res.output(), 40)));
             }
             List<String> lines = Files.readAllLines(outputFile, StandardCharsets.UTF_8);
             return parseDependencyTreeText(lines);
@@ -235,6 +244,7 @@ public final class MavenTreeResolver {
         DefaultRepositorySystemSession session = MavenRepositorySystemUtils.newSession();
         LocalRepository localRepo = new LocalRepository(localRepoPath.toFile());
         session.setLocalRepositoryManager(system.newLocalRepositoryManager(session, localRepo));
+        session.setOffline(offline);
         session.setConfigProperty(DependencyManagerUtils.CONFIG_PROP_VERBOSE, true);
         return session;
     }

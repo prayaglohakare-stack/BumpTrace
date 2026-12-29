@@ -39,6 +39,7 @@ public final class JobManager implements AutoCloseable {
     public static final long MAX_TIMEOUT_SECONDS = 900;
     public static final int DEFAULT_MAX_EXPERIMENTS = 5;
     public static final int DEFAULT_MAX_BYTECODE_DIFFS = 5;
+    public static final int DEFAULT_REPEAT_CONFIRMATIONS = 2;
 
     private final JobStore store;
     private final ZipSafetyExtractor zipExtractor;
@@ -227,14 +228,12 @@ public final class JobManager implements AutoCloseable {
                 + ", offline=" + record.offline());
 
         Path m2 = Path.of(System.getProperty("user.home"), ".m2", "repository");
-        MavenTreeResolver resolver = new MavenTreeResolver(m2, "mvn", javaHome);
+        MavenTreeResolver resolver = new MavenTreeResolver(m2, "mvn", javaHome, record.offline(), record.timeoutSeconds());
         BuildRunner runner = record.useDocker()
-                ? new DockerBuildRunner(dockerImage, record.timeoutSeconds())
+                ? new DockerBuildRunner(dockerImage, record.timeoutSeconds(), record.offline())
                 : new LocalIsolatedBuildRunner("mvn", javaHome, record.timeoutSeconds(), record.offline());
 
-        AnalysisPipeline pipeline = new AnalysisPipeline(
-                resolver, new DependencyDiffer(), new BytecodeApiDiffer(), runner,
-                DEFAULT_MAX_EXPERIMENTS, msg -> store.appendLog(id, msg));
+        AnalysisPipeline pipeline = createPipeline(resolver, runner, msg -> store.appendLog(id, msg));
 
         DiagnosticReport report = pipeline.run(
                 id,
@@ -272,6 +271,21 @@ public final class JobManager implements AutoCloseable {
                 Files.isRegularFile(jsonOut),
                 Files.isRegularFile(htmlOut)
         ));
+    }
+
+    public AnalysisPipeline createPipeline(MavenTreeResolver resolver,
+                                           BuildRunner runner,
+                                           java.util.function.Consumer<String> logListener) {
+        return createPipeline(resolver, runner, logListener, DEFAULT_REPEAT_CONFIRMATIONS);
+    }
+
+    public AnalysisPipeline createPipeline(MavenTreeResolver resolver,
+                                           BuildRunner runner,
+                                           java.util.function.Consumer<String> logListener,
+                                           int repeatConfirmations) {
+        return new AnalysisPipeline(
+                resolver, new DependencyDiffer(), new BytecodeApiDiffer(), runner,
+                DEFAULT_MAX_EXPERIMENTS, logListener, repeatConfirmations);
     }
 
     private JobRecord update(JobRecord prev, JobStatus status, String message) throws IOException {

@@ -41,6 +41,7 @@ public final class AnalysisPipeline {
     private final BuildRunner buildRunner;
     private final CounterfactualInvestigator investigator;
     private final Consumer<String> logListener;
+    private final int repeatConfirmations;
 
     public AnalysisPipeline(MavenTreeResolver treeResolver,
                             DependencyDiffer differ,
@@ -56,13 +57,29 @@ public final class AnalysisPipeline {
                             BuildRunner buildRunner,
                             int maxExperiments,
                             Consumer<String> logListener) {
+        this(treeResolver, differ, bytecodeDiffer, buildRunner, maxExperiments, logListener, 1);
+    }
+
+    public AnalysisPipeline(MavenTreeResolver treeResolver,
+                            DependencyDiffer differ,
+                            BytecodeApiDiffer bytecodeDiffer,
+                            BuildRunner buildRunner,
+                            int maxExperiments,
+                            Consumer<String> logListener,
+                            int repeatConfirmations) {
         this.treeResolver = treeResolver;
         this.differ = differ;
         this.bytecodeDiffer = bytecodeDiffer;
         this.buildRunner = buildRunner;
         this.logListener = logListener;
+        this.repeatConfirmations = Math.max(1, repeatConfirmations);
         this.investigator = new CounterfactualInvestigator(
-                buildRunner, new PomPatcher(), maxExperiments, treeResolver::resolveProjectTree, logListener);
+                buildRunner, new PomPatcher(), maxExperiments, treeResolver::resolveProjectTree,
+                logListener, this.repeatConfirmations);
+    }
+
+    public int repeatConfirmations() {
+        return repeatConfirmations;
     }
 
     private void emitLog(String message) {
@@ -81,30 +98,64 @@ public final class AnalysisPipeline {
                                 int maxBytecodeDiffs) throws IOException, InterruptedException {
         EnvironmentStatus env = BuildRunner.probeEnvironment();
 
-        // 1. Resolve and compare Maven dependency trees
+        // 1. Resolve Maven dependency trees gracefully (preserve evidence if one or both trees fail!)
         emitLog("Resolving pre-update and breaking dependency trees...");
-        DependencyNode preTree = treeResolver.resolveProjectTree(preDir);
-        DependencyNode postTree = treeResolver.resolveProjectTree(breakingDir);
-        DependencyDiff depDiff = differ.diff(preTree, postTree, "maven-dependency-plugin:3.8.1:tree + aether-jar-resolver");
-        emitLog("Tree diff complete: " + depDiff.changed().size() + " changed, " + depDiff.added().size() + " added, " + depDiff.removed().size() + " removed.");
+        DependencyNode preTree = null;
+        DependencyNode postTree = null;
+        String preTreeError = null;
+        String postTreeError = null;
+        try {
+            preTree = treeResolver.resolveProjectTree(preDir);
+        } catch (IOException e) {
+            preTreeError = e.getMessage();
+            emitLog("Pre-update dependency tree resolution failed: " + preTreeError);
+        }
+        try {
+            postTree = treeResolver.resolveProjectTree(breakingDir);
+        } catch (IOException e) {
+            postTreeError = e.getMessage();
+            emitLog("Breaking dependency tree resolution failed: " + postTreeError);
+        }
 
-        // 2. Resolve newly added post-update JARs as relocation companions so unshaded classes aren't falsely flagged as removed
-        List<CompanionJar> companionJars = resolveAddedCompanionJars(depDiff);
-
-        // 3. Inspect bytecode API changes for changed dependency JARs via Maven Resolver + OW2 ASM
+        DependencyDiff depDiff;
         List<BytecodeDiffResult> bytecodeDiffs = new ArrayList<>();
-        List<DependencyChange> versionChanges = depDiff.changed().stream()
-                .filter(c -> c.kind() == ChangeKind.VERSION_CHANGED)
-                .limit(Math.max(0, maxBytecodeDiffs))
-                .toList();
-        for (DependencyChange c : versionChanges) {
-            emitLog("Inspecting bytecode for " + c.gaKey() + " (" + c.previousVersion() + " -> " + c.newVersion() + ")...");
-            Optional<Path> preJar = treeResolver.resolveJar(c.groupId(), c.artifactId(), c.classifier(), c.previousVersion());
-            Optional<Path> postJar = treeResolver.resolveJar(c.groupId(), c.artifactId(), c.classifier(), c.newVersion());
-            bytecodeDiffs.add(bytecodeDiffer.diffJars(
-                    c.gaKey(), c.previousVersion(), c.newVersion(),
-                    preJar.orElse(null), postJar.orElse(null), companionJars
-            ));
+        int eligibleBytecodeDiffCount = 0;
+        boolean bothTreesResolved = (preTree != null && postTree != null);
+        if (bothTreesResolved) {
+            depDiff = differ.diff(preTree, postTree, "maven-dependency-plugin:3.8.1:tree + aether-jar-resolver");
+            emitLog("Tree diff complete: " + depDiff.changed().size() + " changed, " + depDiff.added().size() + " added, " + depDiff.removed().size() + " removed.");
+
+            // 2. Resolve newly added post-update JARs as relocation companions
+            List<CompanionJar> companionJars = resolveAddedCompanionJars(depDiff);
+
+            // 3. Inspect bytecode API changes for changed dependency JARs via Maven Resolver + OW2 ASM
+            List<DependencyChange> eligibleVersionChanges = depDiff.changed().stream()
+                    .filter(c -> c.kind() == ChangeKind.VERSION_CHANGED)
+                    .toList();
+            eligibleBytecodeDiffCount = eligibleVersionChanges.size();
+            int limit = Math.max(0, maxBytecodeDiffs);
+            List<DependencyChange> versionChanges = eligibleVersionChanges.stream().limit(limit).toList();
+            if (eligibleBytecodeDiffCount > versionChanges.size()) {
+                emitLog("Bytecode diff limit reached: inspecting " + versionChanges.size()
+                        + " of " + eligibleBytecodeDiffCount + " version-changed dependency(ies).");
+            }
+            for (DependencyChange c : versionChanges) {
+                emitLog("Inspecting bytecode for " + c.gaKey() + " (" + c.previousVersion() + " -> " + c.newVersion() + ")...");
+                Optional<Path> preJar = treeResolver.resolveJar(c.groupId(), c.artifactId(), c.classifier(), c.previousVersion());
+                Optional<Path> postJar = treeResolver.resolveJar(c.groupId(), c.artifactId(), c.classifier(), c.newVersion());
+                bytecodeDiffs.add(bytecodeDiffer.diffJars(
+                        c.gaKey(), c.previousVersion(), c.newVersion(),
+                        preJar.orElse(null), postJar.orElse(null), companionJars
+                ));
+            }
+        } else {
+            int preCount = preTree != null ? preTree.flatten().size() : 0;
+            int postCount = postTree != null ? postTree.flatten().size() : 0;
+            depDiff = new DependencyDiff(
+                    "PARTIAL_RESOLUTION_FAILURE",
+                    preCount, postCount,
+                    List.of(), List.of(), List.of()
+            );
         }
 
         // 4. Reproduce baseline pre-update and breaking-update builds in clean workspace copies
@@ -120,15 +171,46 @@ public final class AnalysisPipeline {
             CounterfactualInvestigator.deleteQuietly(breakingCopy);
         }
 
-        // 5. Run controlled counterfactual reversion experiments and separate transitive exclusion experiments
-        List<ExperimentResult> experiments = investigator.investigate(
-                breakingDir, preOutcome, breakingOutcome, depDiff, mavenGoals);
-        List<ExclusionExperimentResult> exclusionExperiments = investigator.investigateExclusions(
-                breakingDir, preOutcome, breakingOutcome, depDiff, mavenGoals);
+        // 5. Run controlled counterfactual experiments only when both trees resolved cleanly
+        List<ExperimentResult> experiments = bothTreesResolved
+                ? investigator.investigate(breakingDir, preOutcome, breakingOutcome, depDiff, mavenGoals)
+                : List.of();
+        List<ExclusionExperimentResult> exclusionExperiments = bothTreesResolved
+                ? investigator.investigateExclusions(breakingDir, preOutcome, breakingOutcome, depDiff, mavenGoals)
+                : List.of();
 
         // 6. Summarize findings strictly supported by collected evidence
-        List<String> findings = buildFindings(preOutcome, breakingOutcome, depDiff, bytecodeDiffs, experiments, exclusionExperiments);
-        String summaryVerdict = summarizeVerdict(preOutcome, breakingOutcome, experiments);
+        List<String> findings = new ArrayList<>();
+        if (preTreeError != null) {
+            findings.add("Pre-update dependency tree resolution failed: " + preTreeError);
+        }
+        if (postTreeError != null) {
+            findings.add("Breaking dependency tree resolution failed: " + postTreeError);
+        }
+        if (!bothTreesResolved) {
+            findings.add("Counterfactual experiments skipped because a complete before/after dependency diff could not be constructed.");
+        }
+        if (eligibleBytecodeDiffCount > bytecodeDiffs.size()) {
+            findings.add("Bytecode diff coverage capped: inspected " + bytecodeDiffs.size()
+                    + " of " + eligibleBytecodeDiffCount + " version-changed dependency(ies); "
+                    + (eligibleBytecodeDiffCount - bytecodeDiffs.size()) + " skipped (maxBytecodeDiffs=" + Math.max(0, maxBytecodeDiffs) + ").");
+        }
+        long eligibleReversions = depDiff.changed().stream().filter(c -> c.kind() == ChangeKind.VERSION_CHANGED).count();
+        if (bothTreesResolved && !experiments.isEmpty() && eligibleReversions > experiments.size()) {
+            findings.add("Reversion experiment coverage capped: tested " + experiments.size()
+                    + " of " + eligibleReversions + " VERSION_CHANGED candidate(s); "
+                    + (eligibleReversions - experiments.size()) + " skipped.");
+        }
+        long eligibleExclusions = depDiff.added().stream().filter(e -> !e.direct() && e.path().size() >= 3).count();
+        if (bothTreesResolved && !exclusionExperiments.isEmpty() && eligibleExclusions > exclusionExperiments.size()) {
+            findings.add("Exclusion experiment coverage capped: tested " + exclusionExperiments.size()
+                    + " of " + eligibleExclusions + " added transitive candidate(s); "
+                    + (eligibleExclusions - exclusionExperiments.size()) + " skipped.");
+        }
+        findings.addAll(buildFindings(preOutcome, breakingOutcome, depDiff, bytecodeDiffs, experiments, exclusionExperiments));
+        String summaryVerdict = !bothTreesResolved
+                ? summarizePartialVerdict(preTreeError, postTreeError, preOutcome, breakingOutcome)
+                : summarizeVerdict(preOutcome, breakingOutcome, experiments);
         List<String> limitations = buildLimitations(env);
 
         return new DiagnosticReport(
@@ -244,6 +326,22 @@ public final class AnalysisPipeline {
         return out;
     }
 
+    private static String summarizePartialVerdict(String preTreeError,
+                                                  String postTreeError,
+                                                  BuildOutcome pre,
+                                                  BuildOutcome breaking) {
+        if (preTreeError != null && postTreeError != null) {
+            return "INCONCLUSIVE — Dependency tree resolution failed for both pre-update and breaking snapshots ("
+                    + breaking.failureCategory() + ").";
+        }
+        if (postTreeError != null) {
+            return "PARTIAL_RESOLUTION_FAILURE — Pre-update tree resolved, but breaking tree failed ("
+                    + breaking.failureCategory() + "); counterfactual experiments were skipped.";
+        }
+        return "PARTIAL_RESOLUTION_FAILURE — Breaking tree resolved, but pre-update tree failed ("
+                + pre.failureCategory() + "); counterfactual experiments were skipped.";
+    }
+
     private static List<String> buildLimitations(EnvironmentStatus env) {
         List<String> lims = new ArrayList<>();
         if (!env.dockerDaemonAccessible()) {
@@ -253,7 +351,6 @@ public final class AnalysisPipeline {
         lims.add("Added transitive exclusion experiments locate build-failure triggers only; a TRIGGER_LOCATED pass does NOT mean excluding the dependency is a safe fix (separate resolvers such as OSGi bnd-resolver or runtime callers may still need it).");
         lims.add("ASM bytecode findings report unmatched signatures where descriptor, visibility, or external-superclass changes may not represent definitive breaking API removals.");
         lims.add("Relocation detection checks newly added post-update companion JARs; renamed classes or classes moved into unchanged JARs may remain unmatched.");
-        lims.add("Only one BUMP benchmark case has been experimentally validated end-to-end; Maven dependency tree resolution uses maven-dependency-plugin:tree.");
         return lims;
     }
 }

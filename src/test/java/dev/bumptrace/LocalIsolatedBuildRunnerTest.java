@@ -5,6 +5,8 @@ import dev.bumptrace.model.BuildOutcome.Status;
 import dev.bumptrace.runner.BuildRunner;
 import dev.bumptrace.runner.LocalIsolatedBuildRunner;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
@@ -27,6 +29,7 @@ class LocalIsolatedBuildRunnerTest {
     }
 
     @Test
+    @DisabledOnOs(OS.WINDOWS)
     void enforcesTimeoutWithoutDeadlockingOnSilentHungProcess() throws Exception {
         // Fake `mvn` executable that ignores flags and sleeps silently while holding stdout open.
         Path fakeMvn = tempDir.resolve("fake-mvn");

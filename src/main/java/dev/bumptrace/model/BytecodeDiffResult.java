@@ -65,7 +65,11 @@ public record BytecodeDiffResult(
         REMOVED_CLASS,
         REMOVED_CONSTRUCTOR,
         REMOVED_METHOD,
-        REMOVED_FIELD
+        REMOVED_FIELD,
+        MODIFIER_CHANGED,
+        NEW_ABSTRACT_METHOD,
+        SUPERCLASS_CHANGED,
+        INTERFACES_CHANGED
     }
 
     public record ApiChange(
