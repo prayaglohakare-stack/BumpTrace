@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * Runs Maven in a clean copied workspace directory with explicit JAVA_HOME, batch flags,
@@ -42,6 +43,11 @@ public final class LocalIsolatedBuildRunner implements BuildRunner {
 
     @Override
     public BuildOutcome runBuild(String label, Path projectDir, List<String> mavenGoals) {
+        return runBuild(label, projectDir, mavenGoals, null);
+    }
+
+    @Override
+    public BuildOutcome runBuild(String label, Path projectDir, List<String> mavenGoals, Consumer<String> logListener) {
         List<String> cmd = new ArrayList<>();
         cmd.add(mavenExecutable);
         cmd.add("-B");
@@ -55,21 +61,29 @@ public final class LocalIsolatedBuildRunner implements BuildRunner {
         String javaVer = javaHome != null ? javaHome.getFileName().toString() : System.getProperty("java.version");
         long start = System.currentTimeMillis();
 
+        if (logListener != null) {
+            logListener.accept("[" + label + "] $ " + cmdDisplay + " (JDK " + javaVer + ")");
+        }
+
         try {
             ProcessBuilder pb = new ProcessBuilder(cmd);
             pb.directory(projectDir.toFile());
             pb.redirectErrorStream(true);
-            if (javaHome != null && Files.isDirectory(javaHome)) {
-                pb.environment().put("JAVA_HOME", javaHome.toAbsolutePath().toString());
-                String currentPath = pb.environment().getOrDefault("PATH", "");
-                pb.environment().put("PATH", javaHome.resolve("bin") + ":" + currentPath);
-            }
+            BuildRunner.applyMinimalEnvironment(pb, javaHome);
 
             Process process = pb.start();
-            BuildRunner.ProcessResult res = BuildRunner.executeWithTimeout(process, timeoutSeconds);
+            BuildRunner.ProcessResult res = BuildRunner.executeWithTimeout(process, timeoutSeconds,
+                    logListener != null ? line -> {
+                        if (isUsefulMavenLine(line)) {
+                            logListener.accept("[" + label + "] " + line);
+                        }
+                    } : null);
             long elapsed = System.currentTimeMillis() - start;
 
             if (!res.finished()) {
+                if (logListener != null) {
+                    logListener.accept("[" + label + "] TIMEOUT after " + timeoutSeconds + "s.");
+                }
                 FailureClassifier.Classification c = classifier.classify(-1, true, res.output());
                 return new BuildOutcome(
                         label, c.status(), c.category(), -1, elapsed,
@@ -79,6 +93,9 @@ public final class LocalIsolatedBuildRunner implements BuildRunner {
                 );
             }
 
+            if (logListener != null) {
+                logListener.accept("[" + label + "] Finished (exit " + res.exitCode() + ", " + elapsed + " ms).");
+            }
             FailureClassifier.Classification c = classifier.classify(res.exitCode(), false, res.output());
             return new BuildOutcome(
                     label, c.status(), c.category(), res.exitCode(), elapsed,
@@ -91,12 +108,29 @@ public final class LocalIsolatedBuildRunner implements BuildRunner {
                 Thread.currentThread().interrupt();
             }
             long elapsed = System.currentTimeMillis() - start;
+            if (logListener != null) {
+                logListener.accept("[" + label + "] Launch error: " + LogSanitizer.redact(e.getMessage()));
+            }
             return new BuildOutcome(
                     label, Status.ENVIRONMENT_ERROR, FailureCategory.ENVIRONMENT_ERROR,
                     -1, elapsed, cmdDisplay, isolationMode(), javaVer,
-                    List.of(e.getClass().getSimpleName() + ": " + e.getMessage()),
-                    "", "Failed to launch Maven process: " + e.getMessage()
+                    List.of(e.getClass().getSimpleName() + ": " + LogSanitizer.redact(e.getMessage())),
+                    "", "Failed to launch Maven process: " + LogSanitizer.redact(e.getMessage())
             );
         }
+    }
+
+    private static boolean isUsefulMavenLine(String line) {
+        return line.startsWith("[ERROR]")
+                || line.startsWith("[WARNING]")
+                || line.startsWith("[INFO] ---")
+                || line.startsWith("[INFO] Building ")
+                || line.startsWith("[INFO] Tests run:")
+                || line.startsWith("[INFO] BUILD ")
+                || line.startsWith("[INFO] Total time:")
+                || line.contains("Found Banned Dependency:")
+                || line.contains("Rule ")
+                || line.contains("<<< FAILURE!")
+                || line.contains("<<< ERROR!");
     }
 }

@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How it works — BumpTrace</title>
+  <meta name="description" content="Explore BumpTrace's 5-stage diagnostic pipeline: dependency comparison, bytecode inspection, build reproduction, counterfactual experiments, and evidence-based verdicts." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/site.css" />
+  <style>
+    .pipe-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 24px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 28px;
+      overflow-x: auto;
+    }
+    .pipe-svg { display: block; width: 100%; min-width: 720px; height: auto; }
+    .pipe-svg text { font-family: var(--font-sans); }
+    .pipe-svg .mono-svg { font-family: var(--font-mono); }
+
+    .stage-picker {
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 860px) { .stage-picker { grid-template-columns: 1fr; } }
+    .stage-list { display: flex; flex-direction: column; gap: 8px; }
+    .stage-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px 15px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+    }
+    .stage-btn:hover { border-color: var(--border-strong); color: var(--text-primary); }
+    .stage-btn.is-active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--text-primary);
+    }
+    .stage-num {
+      width: 26px; height: 26px; border-radius: 50%;
+      background: var(--bg); border: 1px solid var(--border);
+      font-family: var(--font-mono); font-size: 11.5px; font-weight: 600;
+      display: grid; place-items: center; flex-shrink: 0; color: var(--text-secondary);
+    }
+    .stage-btn.is-active .stage-num {
+      background: var(--accent); border-color: var(--accent); color: #fff;
+    }
+    .stage-btn strong { display: block; font-size: 13.5px; font-weight: 600; }
+    .stage-btn span { font-size: 12px; color: var(--text-secondary); }
+    .stage-detail {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+    }
+    .stage-detail h3 {
+      margin: 8px 0 10px;
+      font-family: var(--font-serif);
+      font-weight: 400;
+      font-size: 2rem;
+      line-height: 1.1;
+    }
+    .stage-detail p { margin: 0 0 14px; font-size: 14.5px; color: var(--text-secondary); }
+    .io-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+    @media (max-width: 600px) { .io-row { grid-template-columns: 1fr; } }
+    .io-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px 15px;
+      font-size: 13px;
+    }
+    .io-box strong { display: block; font-size: 11.5px; color: var(--text-secondary); margin-bottom: 4px; }
+
+    .prec-list { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+    .prec-row {
+      display: grid;
+      grid-template-columns: 44px 190px 1fr;
+      gap: 14px;
+      align-items: center;
+      background: var(--surface-dark-2);
+      border: 1px solid var(--surface-dark-border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+    }
+    @media (max-width: 720px) { .prec-row { grid-template-columns: 36px 1fr; } .prec-desc { grid-column: 1 / -1; } }
+    .prec-idx { font-family: var(--font-mono); font-size: 13px; font-weight: 600; color: #93C5FD; }
+    .prec-name { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; color: #FFFFFF; }
+    .prec-desc { font-size: 13.5px; color: var(--text-on-dark-muted); }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-nav">
+    <div class="nav-inner">
+      <a class="brand" href="../index.html" aria-label="BumpTrace home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+            <path d="M3 3v10h10" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="7" cy="8" r="1.8" fill="#4361EE"/><circle cx="12" cy="4" r="1.8" fill="#FFFFFF"/>
+            <path d="M8.3 6.9l2.4-2" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+        </span>
+        BumpTrace
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="../analyze/">Analyze</a>
+        <a href="../how-it-works/" aria-current="page">How it works</a>
+        <a href="../capabilities/">Capabilities</a>
+        <a href="../benchmarks/">Benchmarks</a>
+        <a href="../docs/">Docs</a>
+        <a href="../limitations/">Limitations</a>
+        <a href="../reports/">Reports</a>
+      </nav>
+      <div class="nav-right">
+        <a class="nav-cta" href="https://github.com/prayaglohakare-stack/BumpTrace">GitHub</a>
+        <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-label="Toggle navigation menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+    <nav class="nav-drawer" data-nav-drawer aria-label="Mobile">
+      <a href="../index.html">Home</a>
+      <a href="../analyze/">Analyze</a>
+      <a href="../how-it-works/" aria-current="page">How it works</a>
+      <a href="../capabilities/">Capabilities</a>
+      <a href="../benchmarks/">Benchmarks</a>
+      <a href="../docs/">Docs</a>
+      <a href="../limitations/">Limitations</a>
+      <a href="../reports/">Reports</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="page-hero">
+      <div class="aurora" aria-hidden="true"></div>
+      <div class="container">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="../index.html">Home</a><span class="sep">/</span><span>How it works</span>
+        </nav>
+        <h1 class="display-title">Five stages from failing build to <em>verified</em> evidence.</h1>
+        <p class="lead">
+          <code>AnalysisPipeline</code> runs every investigation in strict sequence. Nothing is blamed on a dependency unless the baseline passes, the failure reproduces cleanly, and a tree-verified intervention proves what happened.
+        </p>
+      </div>
+    </section>
+
+    <!-- Custom Visual Pipeline Diagram -->
+    <section class="section section-tight">
+      <div class="container">
+        <div class="pipe-wrap reveal">
+          <svg class="pipe-svg" viewBox="0 0 980 182" role="img" aria-label="BumpTrace 5-stage diagnostic pipeline from dependency comparison to evidence-based verdict">
+            <defs>
+              <marker id="p-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#4361EE"/>
+              </marker>
+            </defs>
+            <!-- Connector track -->
+            <line x1="168" y1="68" x2="206" y2="68" stroke="#4361EE" stroke-width="1.8" marker-end="url(#p-arr)"/>
+            <line x1="364" y1="68" x2="402" y2="68" stroke="#4361EE" stroke-width="1.8" marker-end="url(#p-arr)"/>
+            <line x1="560" y1="68" x2="598" y2="68" stroke="#4361EE" stroke-width="1.8" marker-end="url(#p-arr)"/>
+            <line x1="756" y1="68" x2="794" y2="68" stroke="#4361EE" stroke-width="1.8" marker-end="url(#p-arr)"/>
+
+            <!-- Gate bar underneath stages 3 & 4 -->
+            <path d="M 481 116 L 481 144 L 677 144 L 677 116" fill="none" stroke="#B7791F" stroke-width="1.3" stroke-dasharray="4 4"/>
+            <rect x="492" y="132" width="174" height="24" rx="12" fill="#FFFAEB" stroke="#FEDF89"/>
+            <text class="mono-svg" x="579" y="148" text-anchor="middle" font-size="9.5" font-weight="600" fill="#B7791F">Guard: pre=PASS &amp; brk=FAIL</text>
+
+            <!-- Stage 1 -->
+            <rect x="12" y="20" width="156" height="96" rx="12" fill="#FFFFFF" stroke="#D0D5DD" stroke-width="1.3"/>
+            <circle cx="34" cy="42" r="11" fill="#EEF2FF"/><text class="mono-svg" x="34" y="46" text-anchor="middle" font-size="10" font-weight="600" fill="#4361EE">1</text>
+            <text x="26" y="72" font-size="12.5" font-weight="600" fill="#182230">Dependency diff</text>
+            <text x="26" y="90" font-size="9.6" fill="#667085">Changed, added &amp; removed</text>
+            <text class="mono-svg" x="26" y="105" font-size="8.6" fill="#8590A2">DependencyDiffer</text>
+
+            <!-- Stage 2 -->
+            <rect x="208" y="20" width="156" height="96" rx="12" fill="#FFFFFF" stroke="#D0D5DD" stroke-width="1.3"/>
+            <circle cx="230" cy="42" r="11" fill="#EEF2FF"/><text class="mono-svg" x="230" y="46" text-anchor="middle" font-size="10" font-weight="600" fill="#4361EE">2</text>
+            <text x="222" y="72" font-size="12.5" font-weight="600" fill="#182230">Bytecode diff</text>
+            <text x="222" y="90" font-size="10.5" fill="#667085">Relocations &amp; hierarchy</text>
+            <text class="mono-svg" x="222" y="105" font-size="9" fill="#8590A2">BytecodeApiDiffer</text>
+
+            <!-- Stage 3 -->
+            <rect x="404" y="20" width="156" height="96" rx="12" fill="#FFFFFF" stroke="#D0D5DD" stroke-width="1.3"/>
+            <circle cx="426" cy="42" r="11" fill="#EEF2FF"/><text class="mono-svg" x="426" y="46" text-anchor="middle" font-size="10" font-weight="600" fill="#4361EE">3</text>
+            <text x="418" y="72" font-size="12.5" font-weight="600" fill="#182230">Reproduce builds</text>
+            <text x="418" y="90" font-size="10.5" fill="#667085">Temp copies + timeouts</text>
+            <text class="mono-svg" x="418" y="105" font-size="9" fill="#8590A2">BuildRunner</text>
+
+            <!-- Stage 4 -->
+            <rect x="600" y="20" width="156" height="96" rx="12" fill="#FFFFFF" stroke="#4361EE" stroke-width="1.5"/>
+            <circle cx="622" cy="42" r="11" fill="#4361EE"/><text class="mono-svg" x="622" y="46" text-anchor="middle" font-size="10" font-weight="600" fill="#FFFFFF">4</text>
+            <text x="614" y="72" font-size="12.5" font-weight="600" fill="#182230">Run experiments</text>
+            <text x="614" y="90" font-size="9.6" fill="#667085">Revert, exclude &amp; verify</text>
+            <text class="mono-svg" x="614" y="105" font-size="7.8" fill="#4361EE">CounterfactualInvestigator</text>
+
+            <!-- Stage 5 -->
+            <rect x="796" y="20" width="172" height="96" rx="12" fill="#0F172A" stroke="#0F172A"/>
+            <circle cx="818" cy="42" r="11" fill="#16845B"/><text class="mono-svg" x="818" y="46" text-anchor="middle" font-size="10" font-weight="600" fill="#FFFFFF">5</text>
+            <text x="810" y="72" font-size="12.5" font-weight="600" fill="#FFFFFF">Emit diagnosis</text>
+            <text x="810" y="90" font-size="10.5" fill="#94A3B8">Strict verdict + limits</text>
+            <text class="mono-svg" x="810" y="105" font-size="9" fill="#93C5FD">JSON v1.0 &amp; HTML</text>
+          </svg>
+        </div>
+
+        <!-- Interactive Stage Explorer -->
+        <div class="stage-picker reveal" data-switcher data-state="s1">
+          <div class="stage-list" role="group" aria-label="Pipeline stages">
+            <button class="stage-btn is-active" type="button" data-switch-btn="s1" aria-pressed="true">
+              <span class="stage-num">1</span>
+              <div><strong>Dependency comparison</strong><span>Effective Maven trees</span></div>
+            </button>
+            <button class="stage-btn" type="button" data-switch-btn="s2" aria-pressed="false">
+              <span class="stage-num">2</span>
+              <div><strong>Bytecode / API inspection</strong><span>Relocation-aware OW2 ASM</span></div>
+            </button>
+            <button class="stage-btn" type="button" data-switch-btn="s3" aria-pressed="false">
+              <span class="stage-num">3</span>
+              <div><strong>Build reproduction</strong><span>Clean temporary copies</span></div>
+            </button>
+            <button class="stage-btn" type="button" data-switch-btn="s4" aria-pressed="false">
+              <span class="stage-num">4</span>
+              <div><strong>Counterfactual experiments</strong><span>Reversion &amp; exclusion</span></div>
+            </button>
+            <button class="stage-btn" type="button" data-switch-btn="s5" aria-pressed="false">
+              <span class="stage-num">5</span>
+              <div><strong>Evidence-based diagnosis</strong><span>Reports &amp; honest verdicts</span></div>
+            </button>
+          </div>
+
+          <div>
+            <article class="stage-detail" data-switch-panel="s1">
+              <span class="badge badge-accent">Stage 1 &middot; MavenTreeResolver + DependencyDiffer</span>
+              <h3>Resolve the full effective graph, not just the edited line</h3>
+              <p>BumpTrace invokes <code>org.apache.maven.plugins:maven-dependency-plugin:3.8.1:tree</code> on both the pre-update and breaking checkouts. That preserves parent POM inheritance, BOM imports, property interpolation, and Maven nearest-definition mediation.</p>
+              <p><code>DependencyDiffer</code> indexes the shallowest occurrence per <code>groupId:artifactId[:classifier]</code> and emits sorted lists of <strong>changed</strong>, <strong>added</strong>, and <strong>removed</strong> dependencies along with scopes, depths, and full provenance paths.</p>
+              <div class="io-row">
+                <div class="io-box"><strong>Input</strong>Pre-update &amp; breaking Maven project directories</div>
+                <div class="io-box"><strong>Output</strong><code>DependencyDiff</code> with direct/transitive paths</div>
+              </div>
+            </article>
+
+            <article class="stage-detail" data-switch-panel="s2" hidden>
+              <span class="badge badge-accent">Stage 2 &middot; BytecodeApiDiffer + Eclipse Aether</span>
+              <h3>Separate relocated classes from unmatched API signatures</h3>
+              <p>Before flagging symbols as removed, BumpTrace resolves newly added post-update JARs as relocation companions via Eclipse Maven Resolver (<code>1.9.27</code>) and inspects bytecode with OW2 ASM (<code>9.11.1</code>).</p>
+              <p>For each missing method or class, it checks: (1) exact signature in post JAR, (2) public/protected <code>ACC_BRIDGE</code> methods, (3) cycle-safe superclass walk inside the post JAR (non-constructors), and (4) companion JAR relocation matching. Anything still unmatched is reported honestly as an <em>unmatched signature</em>, not a proven API deletion.</p>
+              <div class="io-row">
+                <div class="io-box"><strong>Input</strong>Changed JAR pairs + added companion JARs</div>
+                <div class="io-box"><strong>Output</strong><code>BytecodeDiffResult</code> (relocated, moved, bridge, unmatched)</div>
+              </div>
+            </article>
+
+            <article class="stage-detail" data-switch-panel="s3" hidden>
+              <span class="badge badge-accent">Stage 3 &middot; LocalIsolatedBuildRunner + FailureClassifier</span>
+              <h3>Reproduce both builds without touching source checkouts</h3>
+              <p>Both snapshots are copied (excluding <code>.git</code> and <code>target</code>) into ephemeral temporary directories under explicit <code>JAVA_HOME</code>. Merged stdout/stderr streams drain asynchronously on a daemon thread (2 MiB cap) so timeouts always fire without deadlocking.</p>
+              <p>If <code>--use-docker</code> is passed and the Docker daemon socket is unreachable or denied, BumpTrace refuses to misrepresent isolation and exits cleanly with code <code>2</code> (<code>ENVIRONMENT_ERROR</code>).</p>
+              <div class="io-row">
+                <div class="io-box"><strong>Input</strong>Pre &amp; breaking copies + target Maven goals</div>
+                <div class="io-box"><strong>Output</strong><code>BuildOutcome</code> (status, category, exit code, duration, signatures)</div>
+              </div>
+            </article>
+
+            <article class="stage-detail" data-switch-panel="s4" hidden>
+              <span class="badge badge-accent">Stage 4 &middot; CounterfactualInvestigator + PomPatcher</span>
+              <h3>Test interventions separately and verify every patch in Maven's tree</h3>
+              <p>Only when <code>preBuild = PASS</code> and <code>breakingBuild = REPRODUCED_FAILURE</code> does BumpTrace run two separate experiment tracks in fresh temporary copies:</p>
+              <p><strong>Version reversion:</strong> pins each <code>VERSION_CHANGED</code> dependency back to its prior version (in-place literal update or <code>&lt;dependencyManagement&gt;</code> override). <strong>Added-transitive exclusion:</strong> inserts <code>&lt;exclusion&gt;</code> under the introducing direct dependency from <code>path.get(1)</code>.</p>
+              <div class="io-row">
+                <div class="io-box"><strong>Mandatory gate</strong>Re-run <code>dependency:tree</code> after patching; skip build on <code>PATCH_NOT_EFFECTIVE</code></div>
+                <div class="io-box"><strong>Separate verdicts</strong>Reversion → <code>CONFIRMED_CAUSE</code> &middot; Exclusion → <code>TRIGGER_LOCATED</code> (not safe fix)</div>
+              </div>
+            </article>
+
+            <article class="stage-detail" data-switch-panel="s5" hidden>
+              <span class="badge badge-accent">Stage 5 &middot; JsonReportWriter + HtmlReportWriter</span>
+              <h3>Publish deterministic, self-contained evidence</h3>
+              <p>All records serialize directly to formatted JSON (schema <code>v1.0</code>) via Jackson and to a standalone, zero-dependency HTML investigation report with full HTML escaping, dynamic provenance trees, separated experiment cards, expandable evidence accordions, and always-visible limitations.</p>
+              <div class="io-row">
+                <div class="io-box"><strong>Machine-readable</strong><code>report.json</code> (schema v1.0)</div>
+                <div class="io-box"><strong>Human-readable</strong>Standalone offline <code>report.html</code></div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Verdict Decision Matrix -->
+    <section class="section section-surface">
+      <div class="container">
+        <div class="section-head reveal">
+          <h2 class="section-title">Strict verdict gates prevent false blame.</h2>
+          <p class="section-lead">
+            BumpTrace separates version-reversion outcomes from exclusion outcomes and refuses to assign <code>CONFIRMED_CAUSE</code> without post-patch tree verification.
+          </p>
+        </div>
+
+        <div class="table-wrap reveal">
+          <table>
+            <thead>
+              <tr>
+                <th>Track</th>
+                <th>Verdict</th>
+                <th>Required Evidence</th>
+                <th>What It Means</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Reversion</td>
+                <td><span class="badge badge-pass">CONFIRMED_CAUSE</span></td>
+                <td><code>pre=PASS</code>, <code>breaking=REPRODUCED_FAILURE</code>, tree verified reverted version, build returned exit <code>0</code></td>
+                <td>Reverting that single dependency restored the build.</td>
+              </tr>
+              <tr>
+                <td>Reversion</td>
+                <td><span class="badge badge-warn">SIGNATURE_CHANGED</span></td>
+                <td>Tree verified; build still failed with a different category or normalized signature</td>
+                <td>Partial or interacting cause; not solely responsible.</td>
+              </tr>
+              <tr>
+                <td>Reversion</td>
+                <td><span class="badge badge-fail">NO_EFFECT</span></td>
+                <td>Tree verified; build reproduced identical normalized failure signature</td>
+                <td>Insufficient evidence to blame that dependency alone.</td>
+              </tr>
+              <tr>
+                <td>Exclusion</td>
+                <td><span class="badge badge-warn">TRIGGER_LOCATED</span></td>
+                <td>Tree verified excluded transitive is absent; same Maven goals returned exit <code>0</code></td>
+                <td>Build trigger located &mdash; <strong>not</strong> proof of a safe fix.</td>
+              </tr>
+              <tr>
+                <td>Exclusion</td>
+                <td><span class="badge badge-fail">STILL_FAILING</span></td>
+                <td>Tree verified excluded transitive is absent; Maven goals still failed</td>
+                <td>Excluding that artifact alone did not clear the failure.</td>
+              </tr>
+              <tr>
+                <td>Both</td>
+                <td><span class="badge badge-warn">PATCH_NOT_EFFECTIVE</span></td>
+                <td>Re-resolved Maven tree still kept breaking version or excluded artifact</td>
+                <td>Build skipped; BOM, parent POM, or secondary path overrode patch.</td>
+              </tr>
+              <tr>
+                <td>Both</td>
+                <td><span class="badge badge-neutral">INCONCLUSIVE</span></td>
+                <td>Baseline failed, workspace patch failed, or tree verification unavailable</td>
+                <td>Pass without tree verification is always downgraded here.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dark Failure-Classification Precedence Band -->
+    <section class="section section-dark on-dark">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="badge badge-dark" style="margin-bottom:12px">FailureClassifier precedence</span>
+          <h2 class="section-title">Why passing banners never hide test failures.</h2>
+          <p class="section-lead">
+            Build logs contain noisy plugin output and application stack traces. BumpTrace checks signals in deterministic priority order and normalizes ephemeral temp paths and Surefire <code>Time elapsed:</code> timings before comparing signatures.
+          </p>
+        </div>
+
+        <div class="prec-list reveal">
+          <div class="prec-row">
+            <div class="prec-idx">01</div>
+            <div class="prec-name">timeout / exit 0</div>
+            <div class="prec-desc">Timeout always maps to <code>ENVIRONMENT_ERROR</code> (<code>BUILD_TIMEOUT</code>); exit code <code>0</code> maps to <code>PASS</code>.</div>
+          </div>
+          <div class="prec-row">
+            <div class="prec-idx">02</div>
+            <div class="prec-name">hard host errors</div>
+            <div class="prec-desc"><code>Unsupported class file major version</code>, <code>invalid target release</code>, missing <code>javac</code>, or Docker socket permission denied.</div>
+          </div>
+          <div class="prec-row">
+            <div class="prec-idx">03</div>
+            <div class="prec-name">network / TLS check</div>
+            <div class="prec-desc"><code>Connection refused</code> only becomes <code>ENVIRONMENT_ERROR</code> outside test-phase failures or alongside Maven transport markers (<code>Could not transfer artifact</code>).</div>
+          </div>
+          <div class="prec-row">
+            <div class="prec-idx">04</div>
+            <div class="prec-name">terminal failed goal</div>
+            <div class="prec-desc">Reads the <em>last</em> <code>[ERROR] Failed to execute goal &lt;g&gt;:&lt;a&gt;:&lt;v&gt;:&lt;goal&gt;</code> so an earlier passing Enforcer banner cannot mask a later Surefire failure.</div>
+          </div>
+          <div class="prec-row">
+            <div class="prec-idx">05</div>
+            <div class="prec-name">explicit failure markers</div>
+            <div class="prec-desc">Fallback matches explicit failure lines only (never bare plugin names), covering Enforcer, compilation, test, lock, and resolution failures.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-tight">
+      <div class="container" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px">
+        <div>
+          <h2 class="section-title" style="font-size:2rem;margin-bottom:4px">See the pipeline on a real failure.</h2>
+          <p class="section-lead" style="font-size:14.5px">Walk through every artifact, tree diff, and caveat from the recorded <code>assertj-guava</code> run.</p>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px">
+          <a class="btn btn-primary" href="../benchmarks/">Read the benchmark case study</a>
+          <a class="btn btn-secondary" href="../capabilities/">Explore capabilities</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <div class="brand" style="margin-bottom:10px">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                <path d="M3 3v10h10" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="7" cy="8" r="1.8" fill="#4361EE"/><circle cx="12" cy="4" r="1.8" fill="#FFFFFF"/>
+                <path d="M8.3 6.9l2.4-2" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
+              </svg>
+            </span>
+            BumpTrace
+          </div>
+          <p class="card-copy" style="max-width:34ch;font-size:13px">Deterministic, evidence-first diagnostics for breaking Java/Maven dependency updates.</p>
+        </div>
+        <div class="footer-col">
+          <h4>Product</h4>
+          <a href="../how-it-works/">How it works</a>
+          <a href="../capabilities/">Capabilities</a>
+          <a href="../benchmarks/">Benchmarks</a>
+          <a href="../reports/">Diagnostic reports</a>
+        </div>
+        <div class="footer-col">
+          <h4>Resources</h4>
+          <a href="../docs/">Getting started</a>
+          <a href="../docs/running-analysis/">Running an analysis</a>
+          <a href="../docs/architecture/">Architecture</a>
+          <a href="../limitations/">Limitations</a>
+        </div>
+        <div class="footer-col">
+          <h4>Project</h4>
+          <a href="https://github.com/prayaglohakare-stack/BumpTrace">GitHub repository</a>
+          <a href="../demo/assertj-guava-0968864d08/report.html">Standalone HTML report</a>
+          <a href="../demo/assertj-guava-0968864d08/report.json">Raw report.json</a>
+          <a href="../report/BumpTrace-OpenVerse-R2-Report.pdf">Project report (PDF)</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>MIT License &middot; Team <code>.git ignore</code> (Prayag Lohakare, VIT Pune, solo)</span>
+        <span>Recorded outputs captured on OpenJDK 21.0.13.1 &middot; Static site (no backend)</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/site.js"></script>
+</body>
+</html>

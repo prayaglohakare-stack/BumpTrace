@@ -25,6 +25,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 
 /**
  * Orchestrates the end-to-end BumpTrace diagnostic workflow.
@@ -39,18 +40,35 @@ public final class AnalysisPipeline {
     private final BytecodeApiDiffer bytecodeDiffer;
     private final BuildRunner buildRunner;
     private final CounterfactualInvestigator investigator;
+    private final Consumer<String> logListener;
 
     public AnalysisPipeline(MavenTreeResolver treeResolver,
                             DependencyDiffer differ,
                             BytecodeApiDiffer bytecodeDiffer,
                             BuildRunner buildRunner,
                             int maxExperiments) {
+        this(treeResolver, differ, bytecodeDiffer, buildRunner, maxExperiments, null);
+    }
+
+    public AnalysisPipeline(MavenTreeResolver treeResolver,
+                            DependencyDiffer differ,
+                            BytecodeApiDiffer bytecodeDiffer,
+                            BuildRunner buildRunner,
+                            int maxExperiments,
+                            Consumer<String> logListener) {
         this.treeResolver = treeResolver;
         this.differ = differ;
         this.bytecodeDiffer = bytecodeDiffer;
         this.buildRunner = buildRunner;
+        this.logListener = logListener;
         this.investigator = new CounterfactualInvestigator(
-                buildRunner, new PomPatcher(), maxExperiments, treeResolver::resolveProjectTree);
+                buildRunner, new PomPatcher(), maxExperiments, treeResolver::resolveProjectTree, logListener);
+    }
+
+    private void emitLog(String message) {
+        if (logListener != null) {
+            logListener.accept(message);
+        }
     }
 
     public DiagnosticReport run(String caseId,
@@ -64,9 +82,11 @@ public final class AnalysisPipeline {
         EnvironmentStatus env = BuildRunner.probeEnvironment();
 
         // 1. Resolve and compare Maven dependency trees
+        emitLog("Resolving pre-update and breaking dependency trees...");
         DependencyNode preTree = treeResolver.resolveProjectTree(preDir);
         DependencyNode postTree = treeResolver.resolveProjectTree(breakingDir);
         DependencyDiff depDiff = differ.diff(preTree, postTree, "maven-dependency-plugin:3.8.1:tree + aether-jar-resolver");
+        emitLog("Tree diff complete: " + depDiff.changed().size() + " changed, " + depDiff.added().size() + " added, " + depDiff.removed().size() + " removed.");
 
         // 2. Resolve newly added post-update JARs as relocation companions so unshaded classes aren't falsely flagged as removed
         List<CompanionJar> companionJars = resolveAddedCompanionJars(depDiff);
@@ -78,6 +98,7 @@ public final class AnalysisPipeline {
                 .limit(Math.max(0, maxBytecodeDiffs))
                 .toList();
         for (DependencyChange c : versionChanges) {
+            emitLog("Inspecting bytecode for " + c.gaKey() + " (" + c.previousVersion() + " -> " + c.newVersion() + ")...");
             Optional<Path> preJar = treeResolver.resolveJar(c.groupId(), c.artifactId(), c.classifier(), c.previousVersion());
             Optional<Path> postJar = treeResolver.resolveJar(c.groupId(), c.artifactId(), c.classifier(), c.newVersion());
             bytecodeDiffs.add(bytecodeDiffer.diffJars(
@@ -92,8 +113,8 @@ public final class AnalysisPipeline {
         BuildOutcome preOutcome;
         BuildOutcome breakingOutcome;
         try {
-            preOutcome = buildRunner.runBuild("pre-update", preCopy, mavenGoals);
-            breakingOutcome = buildRunner.runBuild("breaking-update", breakingCopy, mavenGoals);
+            preOutcome = buildRunner.runBuild("pre-update", preCopy, mavenGoals, logListener);
+            breakingOutcome = buildRunner.runBuild("breaking-update", breakingCopy, mavenGoals, logListener);
         } finally {
             CounterfactualInvestigator.deleteQuietly(preCopy);
             CounterfactualInvestigator.deleteQuietly(breakingCopy);

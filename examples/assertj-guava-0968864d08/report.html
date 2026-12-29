@@ -3,135 +3,316 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BumpTrace Diagnostic Report —0968864d08e0fce1e5e1caaf89afddd2cc1b2569</title>
+  <title>BumpTrace Report —assertj/assertj-guava — 0968864d08e0fce1e5e1caaf89afddd2cc1b2569</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --teal-dark: #0A3532;
-      --teal: #0F766E;
-      --teal-mid: #1E4A46;
-      --cream: #F7F1E3;
-      --sage-border: #C7DDD8;
-      --ink: #1C2E2B;
-      --muted: #5A6B66;
-      --amber: #B45309;
-      --amber-bg: #FEF3C7;
-      --ok-bg: #DCFCE7;
-      --ok-ink: #166534;
-      --err-bg: #FEE2E2;
-      --err-ink: #991B1B;
-      --info-bg: #E0F2FE;
-      --info-ink: #075985;
+      --bg: #F7F8FA;
+      --surface: #FFFFFF;
+      --surface-subtle: #F2F4F7;
+      --text-primary: #182230;
+      --text-secondary: #667085;
+      --accent: #4361EE;
+      --accent-soft: #EEF2FF;
+      --accent-border: #C7D2FE;
+      --border: #EAECF0;
+      --border-strong: #D0D5DD;
+      --success: #16845B;
+      --success-bg: #ECFDF3;
+      --success-border: #ABEFC6;
+      --failure: #D64545;
+      --failure-bg: #FEF3F2;
+      --failure-border: #FECDCA;
+      --warning: #B7791F;
+      --warning-bg: #FFFAEB;
+      --warning-border: #FEDF89;
+      --font-serif: 'Instrument Serif', Georgia, Cambria, serif;
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+      --radius-pill: 999px;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     }
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Liberation Sans", sans-serif;
-      background: var(--cream);
-      color: var(--ink);
-      line-height: 1.45;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text-primary);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
     }
-    .hero {
-      background: linear-gradient(135deg, var(--teal-dark) 0%, var(--teal-mid) 100%);
-      color: #fff;
-      padding: 28px 36px;
-      border-bottom: 5px solid #F5B921;
+    a { color: var(--accent); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+    .mono { font-family: var(--font-mono); overflow-wrap: anywhere; }
+    code { font-family: var(--font-mono); font-size: 0.86em; background: var(--surface-subtle); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+    .report-nav {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(247, 248, 250, 0.94);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
     }
-    .hero .eyebrow {
-      font-size: 11px;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      color: #9FC4BC;
-      margin-bottom: 6px;
+    .nav-inner {
+      max-width: 1120px; margin: 0 auto; padding: 11px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
     }
-    .hero h1 { margin: 0 0 6px 0; font-size: 28px; font-weight: 700; }
-    .hero .sub { font-size: 13px; color: #D7EAE5; }
-    .container { max-width: 1180px; margin: 24px auto; padding: 0 24px 40px; }
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 14px;
-      margin-bottom: 20px;
+    .nav-brand {
+      display: inline-flex; align-items: center; gap: 9px;
+      font-weight: 700; font-size: 14px; letter-spacing: -0.02em;
+      color: var(--text-primary); text-decoration: none; white-space: nowrap;
     }
-    .kpi {
-      background: #fff;
-      border: 1px solid var(--sage-border);
-      border-top: 4px solid var(--teal);
-      border-radius: 8px;
-      padding: 14px 16px;
+    .nav-mark {
+      width: 24px; height: 24px; border-radius: 6px;
+      background: var(--text-primary); display: grid; place-items: center; flex-shrink: 0;
     }
-    .kpi.warn { border-top-color: #F59E0B; }
-    .kpi.err { border-top-color: #B91C1C; }
-    .kpi .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); }
-    .kpi .val { font-size: 22px; font-weight: 700; color: var(--teal-dark); margin-top: 4px; }
-    .kpi .hint { font-size: 12px; color: var(--muted); margin-top: 2px; }
-    section {
-      background: #fff;
-      border: 1px solid var(--sage-border);
-      border-radius: 8px;
-      padding: 20px 22px;
-      margin-bottom: 18px;
+    .nav-links {
+      display: flex; align-items: center; gap: 18px;
+      overflow-x: auto; scrollbar-width: none; font-size: 13px; font-weight: 500;
     }
-    h2 {
-      margin: 0 0 12px 0;
-      font-size: 16px;
-      color: var(--teal-dark);
-      border-bottom: 2px solid var(--sage-border);
-      padding-bottom: 6px;
+    .nav-links::-webkit-scrollbar { display: none; }
+    .nav-links a { color: var(--text-secondary); text-decoration: none; white-space: nowrap; transition: color 0.16s ease; }
+    .nav-links a:hover { color: var(--text-primary); }
+    .container { max-width: 1120px; margin: 0 auto; padding: 32px 24px 64px; }
+    .section { margin-top: 28px; scroll-margin-top: 72px; }
+    .section-head { margin-bottom: 14px; }
+    .section-title {
+      margin: 0; font-family: var(--font-serif); font-weight: 400;
+      font-size: clamp(1.65rem, 2.8vw, 2.1rem); line-height: 1.12;
+      letter-spacing: -0.015em; color: var(--text-primary);
     }
-    .verdict-banner {
-      background: var(--amber-bg);
-      border-left: 5px solid #F59E0B;
-      padding: 12px 16px;
-      border-radius: 6px;
-      margin-bottom: 18px;
-      font-weight: 600;
-      color: #78350F;
+    .section-sub { margin: 4px 0 0; font-size: 13.5px; color: var(--text-secondary); }
+    .panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 22px 24px;
+    }
+    .inv-header {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 26px 28px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 18px;
+    }
+    .inv-title {
+      margin: 6px 0 10px; font-family: var(--font-serif); font-weight: 400;
+      font-size: clamp(2.1rem, 4.2vw, 3rem); line-height: 1.05;
+      letter-spacing: -0.02em; color: var(--text-primary); overflow-wrap: anywhere;
+    }
+    .inv-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-secondary); }
+    .inv-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; font-size: 12px; color: var(--text-secondary); text-align: right; }
+    @media (max-width: 720px) {
+      .inv-right { align-items: flex-start; text-align: left; }
+      .container { padding: 20px 16px 48px; }
+      .inv-header, .panel { padding: 18px; }
+    }
+    .chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-family: var(--font-mono); font-size: 11.5px;
+      padding: 3px 9px; border-radius: var(--radius-sm);
+      background: var(--surface-subtle); border: 1px solid var(--border);
+      color: var(--text-primary); max-width: 100%; overflow-wrap: anywhere;
     }
     .badge {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.3px;
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 3px 10px; border-radius: var(--radius-pill);
+      font-size: 11.5px; font-weight: 600; letter-spacing: 0.01em;
+      border: 1px solid transparent; white-space: nowrap;
     }
-    .badge-pass { background: var(--ok-bg); color: var(--ok-ink); }
-    .badge-fail { background: var(--err-bg); color: var(--err-ink); }
-    .badge-env { background: var(--amber-bg); color: var(--amber); }
-    .badge-info { background: var(--info-bg); color: var(--info-ink); }
-    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #E6EFEA; vertical-align: top; }
-    th { background: #F0F6F4; color: var(--teal-dark); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.4px; }
-    code, pre {
-      font-family: "JetBrains Mono", "Fira Code", "Liberation Mono", monospace;
-      font-size: 11.5px;
+    .badge-pass { background: var(--success-bg); color: var(--success); border-color: var(--success-border); }
+    .badge-fail { background: var(--failure-bg); color: var(--failure); border-color: var(--failure-border); }
+    .badge-warn { background: var(--warning-bg); color: var(--warning); border-color: var(--warning-border); }
+    .badge-accent { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+    .badge-neutral { background: var(--surface-subtle); color: var(--text-secondary); border-color: var(--border); }
+    .exec-panel {
+      position: relative; overflow: hidden;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 24px 26px;
+      border-top: 3px solid var(--accent);
     }
-    pre {
-      background: #0F2321;
-      color: #E5F2EE;
-      padding: 12px 14px;
-      border-radius: 6px;
-      overflow-x: auto;
-      max-height: 260px;
-      white-space: pre-wrap;
-      word-break: break-word;
-      margin: 8px 0 0;
+    .exec-panel.is-fail { border-top-color: var(--failure); }
+    .exec-panel.is-warn { border-top-color: var(--warning); }
+    .exec-panel.is-pass { border-top-color: var(--success); }
+    .exec-panel::before {
+      content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+      transition: opacity 0.28s ease;
+      background: radial-gradient(460px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(67, 97, 238, 0.06), transparent 64%);
     }
-    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-    .meta-kv { font-size: 12.5px; color: var(--muted); }
-    .meta-kv strong { color: var(--teal-dark); }
-    ul.clean { margin: 8px 0 0 18px; padding: 0; font-size: 13px; }
-    ul.clean li { margin-bottom: 4px; }
+    .exec-panel:hover::before { opacity: 1; }
+    .exec-panel > * { position: relative; }
+    .exec-kicker {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+      font-size: 12px; font-weight: 700; letter-spacing: 0.04em;
+      color: var(--text-primary); margin-bottom: 8px;
+    }
+    .exec-headline {
+      margin: 0 0 8px; font-size: clamp(1.2rem, 2.2vw, 1.5rem);
+      font-weight: 600; letter-spacing: -0.015em; color: var(--text-primary);
+    }
+    .exec-copy { margin: 0; font-size: 14.5px; color: var(--text-secondary); max-width: 78ch; }
+    .exec-metrics {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px; margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--border);
+    }
+    .metric { min-width: 0; }
+    .metric-label { font-size: 11.5px; color: var(--text-secondary); margin-bottom: 4px; }
+    .metric-val { font-size: 15px; font-weight: 600; color: var(--text-primary); overflow-wrap: anywhere; }
+    .metric-hint { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+    /* Provenance tree */
+    .prov-list { display: flex; flex-direction: column; gap: 18px; }
+    .prov-tree {
+      font-family: var(--font-mono); font-size: 12.5px;
+      overflow-x: auto; padding-bottom: 4px;
+    }
+    .prov-row {
+      display: flex; align-items: center; gap: 10px;
+      padding: 6px 0; position: relative; min-width: max-content;
+    }
+    .prov-branch {
+      display: inline-block; width: 18px; height: 14px; flex-shrink: 0;
+      border-left: 1.5px solid var(--border-strong); border-bottom: 1.5px solid var(--border-strong);
+      border-bottom-left-radius: 5px; transform: translateY(-4px);
+    }
+    .prov-node {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 12px; border-radius: var(--radius-sm);
+      background: var(--bg); border: 1px solid var(--border); color: var(--text-primary);
+    }
+    .prov-node.root { background: var(--surface); border-color: var(--border-strong); font-weight: 600; }
+    .prov-node.changed { background: var(--accent-soft); border-color: var(--accent-border); }
+    .prov-node.added { background: var(--warning-bg); border-color: var(--warning-border); color: var(--text-primary); font-weight: 600; }
+    .prov-node.removed { background: var(--surface-subtle); border-style: dashed; color: var(--text-secondary); text-decoration: line-through; }
+    .prov-node.outcome { background: var(--failure-bg); border-color: var(--failure-border); color: var(--failure); font-weight: 600; }
+    .prov-meta { font-family: var(--font-sans); font-size: 12px; color: var(--text-secondary); }
+    /* Build comparison */
+    .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    @media (max-width: 780px) { .two-col { grid-template-columns: 1fr; } }
+    .build-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 20px 22px;
+    }
+    .build-card-head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 14px;
+    }
+    .build-card-head h3 { margin: 0; font-size: 15.5px; font-weight: 600; }
+    .kv-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 14px; font-size: 13px; margin-bottom: 14px;
+    }
+    .kv-label { font-size: 11.5px; color: var(--text-secondary); }
+    .kv-val { font-family: var(--font-mono); font-size: 12.5px; color: var(--text-primary); font-weight: 500; overflow-wrap: anywhere; }
+    .dur-track { height: 6px; border-radius: var(--radius-pill); background: var(--surface-subtle); overflow: hidden; margin: 10px 0 6px; }
+    .dur-bar { height: 100%; border-radius: var(--radius-pill); background: var(--accent); }
+    .dur-bar.pass { background: var(--success); }
+    .dur-bar.fail { background: var(--failure); }
+    .dur-bar.warn { background: var(--warning); }
+    .cmd-line { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-secondary); background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 7px 10px; overflow-x: auto; white-space: nowrap; }
+    /* Experiment cards */
+    .exp-block-title {
+      margin: 0 0 8px; font-size: 14.5px; font-weight: 600; color: var(--text-primary);
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    }
+    .callout-note {
+      background: var(--warning-bg); border: 1px solid var(--warning-border);
+      border-left: 3px solid var(--warning); border-radius: var(--radius-md);
+      padding: 11px 14px; font-size: 13px; color: #78350F; margin-bottom: 12px;
+    }
+    .exp-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 18px 20px; margin-bottom: 12px;
+    }
+    .exp-card:last-child { margin-bottom: 0; }
+    .exp-head {
+      display: flex; flex-wrap: nowrap; align-items: flex-start; justify-content: space-between;
+      gap: 12px; margin-bottom: 10px;
+    }
+    .exp-head > div { min-width: 0; flex: 1; }
+    @media (max-width: 520px) { .exp-head { flex-wrap: wrap; } }
+    .exp-target { font-family: var(--font-mono); font-size: 13px; font-weight: 600; color: var(--text-primary); overflow-wrap: anywhere; }
+    .exp-sub { font-size: 12.5px; color: var(--text-secondary); margin-top: 2px; }
+    .exp-facts {
+      display: flex; flex-wrap: wrap; gap: 8px 18px;
+      padding: 10px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+      font-size: 12.5px; color: var(--text-secondary); margin-bottom: 10px;
+    }
+    .exp-facts strong { color: var(--text-primary); font-weight: 600; }
+    .exp-evidence { margin: 0; font-size: 13.5px; color: var(--text-primary); }
+    /* Bytecode summary */
+    .bc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 14px 0 12px; }
+    .bc-stat {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 12px 14px;
+    }
+    .bc-stat .num { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; color: var(--text-primary); font-family: var(--font-mono); }
+    .bc-stat .lbl { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+    /* Expandable Evidence Explorer */
+    details.evidence-item {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-md); margin-bottom: 10px; overflow: hidden;
+    }
+    details.evidence-item summary {
+      cursor: pointer; list-style: none; padding: 14px 18px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      font-size: 14px; font-weight: 600; color: var(--text-primary);
+      transition: background 0.16s ease;
+    }
+    details.evidence-item summary::-webkit-details-marker { display: none; }
+    details.evidence-item summary:hover { background: var(--bg); }
+    details.evidence-item summary::after {
+      content: '+'; font-family: var(--font-mono); font-size: 16px; color: var(--text-secondary); flex-shrink: 0;
+    }
+    details.evidence-item[open] summary { border-bottom: 1px solid var(--border); background: var(--bg); }
+    details.evidence-item[open] summary::after { content: '−'; }
+    .evidence-body { padding: 16px 18px; }
+    .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 540px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--bg); color: var(--text-secondary); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    pre.log-box {
+      margin: 8px 0 0; padding: 13px 15px; border-radius: var(--radius-sm);
+      background: #141C24; color: #E4EAF0;
+      font-family: var(--font-mono); font-size: 11.5px; line-height: 1.5;
+      overflow-x: auto; max-height: 280px; white-space: pre;
+    }
+    .log-block + .log-block { margin-top: 16px; }
+    .log-label { font-size: 12.5px; font-weight: 600; color: var(--text-primary); }
+    ul.clean { margin: 8px 0 0 18px; padding: 0; font-size: 13.5px; color: var(--text-secondary); }
+    ul.clean li { margin-bottom: 6px; }
+    .limits-panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-left: 3px solid var(--warning); border-radius: var(--radius-lg); padding: 20px 24px;
+    }
+    .limits-panel ul { margin: 0 0 0 18px; padding: 0; font-size: 13.5px; color: var(--text-secondary); }
+    .limits-panel li { margin-bottom: 7px; }
+    .limits-panel li:last-child { margin-bottom: 0; }
+    .empty-state { font-size: 13.5px; color: var(--text-secondary); margin: 0; }
+    .report-footer {
+      max-width: 1120px; margin: 0 auto; padding: 22px 24px 40px;
+      border-top: 1px solid var(--border); font-size: 12.5px; color: var(--text-secondary);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .fade-in { animation: fadeIn 0.45s var(--ease-out) both; }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .fade-in { animation: none; }
+      .exec-panel::before { display: none; }
+    }
   </style>
 </head>
 <body>
-<div class="hero">
-  <div class="eyebrow">BumpTrace v0.1.0-SNAPSHOT &bull; Evidence-Based Dependency Failure Diagnostics</div><h1>assertj/assertj-guava</h1><div class="sub">Case: <code>0968864d08e0fce1e5e1caaf89afddd2cc1b2569</code> &nbsp;|&nbsp; Pre: <code>5705970602</code> &nbsp;&rarr;&nbsp; Breaking: <code>0968864d08</code> &nbsp;|&nbsp; Generated: 2026-12-29T07:51:56.093048805Z</div></div>
-<div class="container">
-<div class="verdict-banner">Summary Verdict: CONFIRMED_CAUSE — Verified reversion confirmed responsibility: org.assertj:assertj-core.</div>
-<div class="kpi-grid"><div class="kpi err"><div class="label">Pre / Breaking Build</div><div class="val">PASS / REPRODUCED_FAILURE</div><div class="hint">Category: ENFORCER_FAILURE</div></div><div class="kpi"><div class="label">Dependency Changes</div><div class="val">1 changed / +1 / -0</div><div class="hint">1 direct, 0 transitive (1 transitive added)</div></div><div class="kpi warn"><div class="label">ASM Unmatched Signatures</div><div class="val">17</div><div class="hint">2260 relocated/unshaded class(es) reported separately</div></div><div class="kpi"><div class="label">Confirmed Causes</div><div class="val">1</div><div class="hint">1 counterfactual run(s)</div></div></div>
-<section><h2>Key Findings</h2><ul class="clean"><li>Dependency tree diff found 1 changed (1 direct, 0 transitive), 1 added, and 0 removed dependencies.</li><li>Added transitive dependency: net.bytebuddy:byte-buddy:1.12.10 (compile) via org.assertj:assertj-guava -&gt; org.assertj:assertj-core -&gt; net.bytebuddy:byte-buddy.</li><li>Baseline build: PASS (NONE, exit 0, 18103 ms). Breaking build: REPRODUCED_FAILURE (ENFORCER_FAILURE, exit 1, 4417 ms).</li><li>ASM bytecode diff for org.assertj:assertj-core (3.22.0 -&gt; 3.23.0): 17 unmatched signature(s), 2260 relocated/unshaded class(es) [ANALYZED].</li><li>Experiment [org.assertj:assertj-core -&gt; 3.22.0, goals=verify, patchVerified=true]: CONFIRMED_CAUSE (PASS, exit 0).</li><li>Exclusion experiment [exclude net.bytebuddy:byte-buddy from org.assertj:assertj-core, goals=verify, patchVerified=true]: TRIGGER_LOCATED (PASS, exit 0) — trigger located, NOT a safe fix.</li></ul></section>
-<section><h2>1. Controlled Build Reproduction</h2><div class="two-col"><div><p class="meta-kv"><strong>Pre-Update Baseline:</strong> <span class="badge badge-pass">PASS</span> &nbsp; <code>NONE</code><br/>Exit: <strong>0</strong> &nbsp;|&nbsp; Duration: <strong>18103 ms</strong> &nbsp;|&nbsp; JDK: <code>java-21-openjdk-amd64</code><br/>Cmd: <code>mvn -B -ntp verify</code></p><pre>[INFO] 
+<header class="report-nav"><div class="nav-inner"><a class="nav-brand" href="#top" aria-label="BumpTrace report top"><span class="nav-mark" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M3 3v10h10" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7" cy="8" r="1.8" fill="#4361EE"/><circle cx="12" cy="4" r="1.8" fill="#FFFFFF"/><path d="M8.3 6.9l2.4-2" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/></svg></span>BumpTrace</a><nav class="nav-links" aria-label="Report sections"><a href="#finding">Finding</a><a href="#provenance">Provenance</a><a href="#builds">Builds</a><a href="#experiments">Experiments</a><a href="#bytecode">Bytecode</a><a href="#evidence">Evidence</a><a href="#limitations">Limitations</a></nav></div></header>
+<main class="container">
+<section id="top" class="inv-header fade-in"><div><div class="inv-meta"><span>assertj/assertj-guava</span><span>&middot;</span><span class="badge badge-fail">REPRODUCED</span></div><h1 class="inv-title">assertj/assertj-guava</h1><div class="inv-meta"><span class="chip">Case: 0968864d08e0fce1e5e1caaf89afddd2cc1b2569</span><span class="chip">5705970602 &rarr; 0968864d08</span></div></div><div class="inv-right"><div>BumpTrace <span class="mono">v0.1.0-SNAPSHOT</span></div><div>Schema <span class="mono">v1.0</span></div><div>Generated <span class="mono">2026-12-29T07:51:56.093048805Z</span></div><div>Mode <span class="mono">LOCAL_ISOLATED_TEMP_COPY</span></div></div></section>
+<section id="finding" class="section"><div class="exec-panel is-fail fade-in"><div class="exec-kicker"><span class="badge badge-fail">BREAKING UPDATE REPRODUCED</span><span class="chip">ENFORCER_FAILURE</span></div><h2 class="exec-headline">CONFIRMED_CAUSE — Verified reversion confirmed responsibility: org.assertj:assertj-core.</h2><p class="exec-copy">The pre-update build passed, while the updated build failed with Maven Enforcer failure (exit 1). Changed direct dependency org.assertj:assertj-core moved from 3.22.0 to 3.23.0. Newly added transitive artifact net.bytebuddy:byte-buddy:1.12.10 (compile) appeared in the resolved graph. Verified version reversion restored a passing build.</p><div class="exec-metrics"><div class="metric"><div class="metric-label">Baseline / Breaking</div><div class="metric-val">PASS / REPRODUCED_FAILURE</div><div class="metric-hint">Failure: ENFORCER_FAILURE</div></div><div class="metric"><div class="metric-label">Dependency changes</div><div class="metric-val">1 changed / +1 / -0</div><div class="metric-hint">1 added transitive dependency</div></div><div class="metric"><div class="metric-label">Version reversion</div><div class="metric-val">CONFIRMED_CAUSE</div><div class="metric-hint">org.assertj:assertj-core</div></div><div class="metric"><div class="metric-label">Exclusion probe</div><div class="metric-val">TRIGGER_LOCATED</div><div class="metric-hint">net.bytebuddy:byte-buddy (not a safe fix)</div></div></div></div></section>
+<section id="provenance" class="section"><div class="section-head"><h2 class="section-title">Dependency provenance</h2><p class="section-sub">Generated directly from the resolved Maven dependency graph (<code>maven-dependency-plugin:3.8.1:tree + aether-jar-resolver</code>).</p></div><div class="panel"><div class="prov-list"><div class="prov-tree" role="group" aria-label="Dependency provenance path"><div class="prov-row" style="padding-left:0px"><span class="prov-node root">org.assertj:assertj-guava</span></div><div class="prov-row" style="padding-left:0px"><span class="prov-branch" aria-hidden="true"></span><span class="prov-node ">org.assertj:assertj-core</span></div><div class="prov-row" style="padding-left:24px"><span class="prov-branch" aria-hidden="true"></span><span class="prov-node added">net.bytebuddy:byte-buddy</span><span class="prov-meta">1.12.10 (compile, added transitive)</span></div><div class="prov-row" style="padding-left:48px"><span class="prov-branch" aria-hidden="true"></span><span class="prov-node outcome">Maven Enforcer failure</span><span class="prov-meta">observed build failure category</span></div></div><div class="prov-tree" role="group" aria-label="Dependency provenance path"><div class="prov-row" style="padding-left:0px"><span class="prov-node root">org.assertj:assertj-guava</span></div><div class="prov-row" style="padding-left:0px"><span class="prov-branch" aria-hidden="true"></span><span class="prov-node changed">org.assertj:assertj-core</span><span class="prov-meta">3.22.0 → 3.23.0 (direct)</span></div></div></div></div></section>
+<section id="builds" class="section"><div class="section-head"><h2 class="section-title">Build comparison</h2><p class="section-sub">Baseline and breaking builds executed in fresh temporary copies of the project.</p></div><div class="two-col"><article class="build-card"><div class="build-card-head"><h3>Pre-update build</h3><span class="badge badge-pass">PASS</span></div><div class="kv-grid"><div><div class="kv-label">Category</div><div class="kv-val">NONE</div></div><div><div class="kv-label">Exit code</div><div class="kv-val">0</div></div><div><div class="kv-label">Duration</div><div class="kv-val">18,103 ms</div></div><div><div class="kv-label">JDK</div><div class="kv-val">java-21-openjdk-amd64</div></div></div><div class="dur-track" aria-hidden="true"><div class="dur-bar pass" style="width:100%"></div></div><div class="cmd-line" title="Executed command">mvn -B -ntp verify</div></article><article class="build-card"><div class="build-card-head"><h3>Breaking update build</h3><span class="badge badge-fail">REPRODUCED_FAILURE</span></div><div class="kv-grid"><div><div class="kv-label">Category</div><div class="kv-val">ENFORCER_FAILURE</div></div><div><div class="kv-label">Exit code</div><div class="kv-val">1</div></div><div><div class="kv-label">Duration</div><div class="kv-val">4,417 ms</div></div><div><div class="kv-label">JDK</div><div class="kv-val">java-21-openjdk-amd64</div></div></div><div class="dur-track" aria-hidden="true"><div class="dur-bar fail" style="width:24%"></div></div><div class="cmd-line" title="Executed command">mvn -B -ntp verify</div><p class="exp-sub" style="margin-top:10px">2 extracted failure signature(s) available in the Evidence explorer below.</p></article></div></section>
+<section id="experiments" class="section"><div class="section-head"><h2 class="section-title">Experimental verification</h2><p class="section-sub">Version reversion and transitive exclusion experiments are executed and reported separately. Every patched POM is re-verified with <code>dependency:tree</code> before running Maven goals.</p></div><div class="two-col"><div><h3 class="exp-block-title">Version reversion experiments <span class="badge badge-neutral">1</span></h3><article class="exp-card"><div class="exp-head"><div><div class="exp-target">org.assertj:assertj-core</div><div class="exp-sub">Pinned direct &lt;dependency&gt; org.assertj:assertj-core -&gt; 3.22.0</div></div><span class="badge badge-pass">CONFIRMED_CAUSE</span></div><div class="exp-facts"><span>Layer: <strong>Direct</strong></span><span>Tree verified: <strong>Verified</strong></span><span>Goals: <strong>verify</strong></span><span>Build: <strong>PASS (exit 0, 17,219 ms)</strong></span></div><p class="exp-evidence">Baseline pre-update passed, breaking build failed (ENFORCER_FAILURE), resolved tree verified org.assertj:assertj-core=3.22.0, and executing verify restored PASS (exit 0).</p></article></div><div><h3 class="exp-block-title">Added transitive exclusion experiments <span class="badge badge-neutral">1</span></h3><div class="callout-note"><strong>Trigger, not safe fix:</strong> A <code>TRIGGER_LOCATED</code> result means excluding the added transitive artifact satisfied the Maven build. Separate resolvers (such as OSGi <code>bnd-resolver</code>) or runtime callers may still require it.</div><article class="exp-card"><div class="exp-head"><div><div class="exp-target">net.bytebuddy:byte-buddy:1.12.10</div><div class="exp-sub">Excluded from <code>org.assertj:assertj-core</code></div></div><span class="badge badge-warn">TRIGGER_LOCATED (not a safe fix)</span></div><div class="exp-facts"><span>Tree absent: <strong>Verified</strong></span><span>Goals: <strong>verify</strong></span><span>Build: <strong>PASS (exit 0, 17,779 ms)</strong></span></div><p class="exp-evidence">Trigger located (not a safe fix): excluding net.bytebuddy:byte-buddy from org.assertj:assertj-core removed it from the resolved Maven tree and verify passed (exit 0). Separate resolvers (e.g., OSGi bnd-resolver) or runtime callers may still require this artifact.</p></article></div></div></section>
+<section id="bytecode" class="section"><div class="section-head"><h2 class="section-title">Bytecode analysis</h2><p class="section-sub">Public and protected JAR surface comparison via OW2 ASM. Unmatched signatures are not labeled as confirmed API deletions without caller or source verification.</p></div><article class="panel" style="margin-bottom:14px"><div class="exp-head"><div><div class="exp-target">org.assertj:assertj-core <span style="font-weight:400;color:var(--text-secondary)">(3.22.0 &rarr; 3.23.0)</span></div><div class="exp-sub">Unmatched signatures reflect bytecode descriptors/visibility not matched in post JAR. 2260 class(es) matched as relocated/unshaded in companion JAR(s).</div></div><span class="badge badge-neutral">ANALYZED</span></div><div class="bc-grid"><div class="bc-stat"><div class="num">2985 → 737</div><div class="lbl">Public classes (pre → post)</div></div><div class="bc-stat"><div class="num">708</div><div class="lbl">Matched / retained est.</div></div><div class="bc-stat"><div class="num">2260</div><div class="lbl">Relocated / unshaded</div></div><div class="bc-stat"><div class="num">0</div><div class="lbl">Superclass / bridge matched</div></div><div class="bc-stat"><div class="num">17</div><div class="lbl">Unmatched signatures</div></div></div><p class="exp-sub">Note: "Unmatched signatures" may include visibility narrowing, generic type-bound erasure changes, or methods moved to external superclasses. Full signature lists appear in the Evidence explorer.</p></article></section>
+<section id="evidence" class="section"><div class="section-head"><h2 class="section-title">Evidence explorer</h2><p class="section-sub">Expand any section to inspect full dependency tables, experiment outputs, build logs, and bytecode entries.</p></div><details class="evidence-item"><summary>Dependency tree differences (1 changed, 1 added, 0 removed)</summary><div class="evidence-body"><p class="exp-sub" style="margin:0 0 12px">Pre nodes: <strong>16</strong> &middot; Post nodes: <strong>17</strong> &middot; Resolver: <code>maven-dependency-plugin:3.8.1:tree + aether-jar-resolver</code></p><p class="log-label">Changed dependencies</p><div class="table-wrap"><table><thead><tr><th>Dependency</th><th>Layer</th><th>Version / Scope</th><th>Depth</th><th>Path</th></tr></thead><tbody><tr><td><code>org.assertj:assertj-core</code></td><td>Direct</td><td><code>3.22.0</code> &rarr; <code>3.23.0</code></td><td>1 &rarr; 1</td><td><code>org.assertj:assertj-guava → org.assertj:assertj-core</code></td></tr></tbody></table></div><p class="log-label" style="margin-top:16px">Added dependencies</p><div class="table-wrap"><table><thead><tr><th>Dependency</th><th>Layer</th><th>Version / Scope</th><th>Path</th></tr></thead><tbody><tr><td><code>net.bytebuddy:byte-buddy</code></td><td>Transitive</td><td><code>1.12.10</code> (compile)</td><td><code>org.assertj:assertj-guava → org.assertj:assertj-core → net.bytebuddy:byte-buddy</code></td></tr></tbody></table></div></div></details><details class="evidence-item"><summary>Build logs &amp; extracted failure signatures</summary><div class="evidence-body"><div class="log-block"><div class="log-label">Pre-update baseline &mdash; PASS (exit 0)</div><pre class="log-box">[INFO] 
 [INFO] --- jacoco:0.8.8:report (jacoco-report) @ assertj-guava ---
 [INFO] Loading execution data file /tmp/bumptrace-exp-pre-6302420099219487541/target/jacoco.exec
 [INFO] Analyzed bundle &#39;AssertJ fluent assertions for Guava&#39; with 38 classes
@@ -145,7 +326,7 @@
 [INFO] ------------------------------------------------------------------------
 [INFO] Total time:  15.844 s
 [INFO] Finished at: 2026-12-29T13:21:06+05:30
-[INFO] ------------------------------------------------------------------------</pre></div><div><p class="meta-kv"><strong>Breaking Update:</strong> <span class="badge badge-fail">REPRODUCED_FAILURE</span> &nbsp; <code>ENFORCER_FAILURE</code><br/>Exit: <strong>1</strong> &nbsp;|&nbsp; Duration: <strong>4417 ms</strong> &nbsp;|&nbsp; JDK: <code>java-21-openjdk-amd64</code><br/>Cmd: <code>mvn -B -ntp verify</code></p><p class="meta-kv"><strong>Extracted Signatures:</strong></p><ul class="clean"><li><code>Rule 0: org.apache.maven.plugins.enforcer.BannedDependencies failed with message:</code></li><li><code>Found Banned Dependency: net.bytebuddy:byte-buddy:jar:1.12.10</code></li></ul><pre>[WARNING] Rule 0: org.apache.maven.plugins.enforcer.BannedDependencies failed with message:
+[INFO] ------------------------------------------------------------------------</pre></div><div class="log-block"><div class="log-label">Breaking update &mdash; REPRODUCED_FAILURE (exit 1)</div><ul class="clean"><li><code>Rule 0: org.apache.maven.plugins.enforcer.BannedDependencies failed with message:</code></li><li><code>Found Banned Dependency: net.bytebuddy:byte-buddy:jar:1.12.10</code></li></ul><pre class="log-box">[WARNING] Rule 0: org.apache.maven.plugins.enforcer.BannedDependencies failed with message:
 Found Banned Dependency: net.bytebuddy:byte-buddy:jar:1.12.10
 [ERROR] Failed to execute goal org.apache.maven.plugins:maven-enforcer-plugin:3.0.0:enforce (enforce-java-and-dependencies) on project assertj-guava: Some Enforcer rules have failed. Look above for specific messages explaining why the rule failed. -&gt; [Help 1]
 [ERROR] 
@@ -153,10 +334,51 @@ Found Banned Dependency: net.bytebuddy:byte-buddy:jar:1.12.10
 [ERROR] Re-run Maven using the -X switch to enable full debug logging.
 [ERROR] 
 [ERROR] For more information about the errors and possible solutions, please read the following articles:
-[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoExecutionException</pre></div></div></section>
-<section><h2>2. Dependency Tree Comparison (maven-dependency-plugin:3.8.1:tree + aether-jar-resolver)</h2><p class="meta-kv">Pre nodes: <strong>16</strong> &nbsp;|&nbsp; Post nodes: <strong>17</strong> &nbsp;|&nbsp; Changed: <strong>1</strong> &nbsp;|&nbsp; Added: <strong>1</strong> &nbsp;|&nbsp; Removed: <strong>0</strong></p><table><thead><tr><th>Dependency</th><th>Layer</th><th>Version / Scope Change</th><th>Depth</th><th>Dependency Path</th></tr></thead><tbody><tr><td><code>org.assertj:assertj-core</code></td><td><span class="badge badge-info">DIRECT</span></td><td><code>3.22.0</code> &rarr; <code>3.23.0</code></td><td>1 &rarr; 1</td><td><code>org.assertj:assertj-guava → org.assertj:assertj-core</code></td></tr></tbody></table><p class="meta-kv" style="margin-top:14px"><strong>Added Dependencies (1)</strong></p><table><thead><tr><th>Dependency</th><th>Layer</th><th>Version / Scope</th><th>Dependency Path</th></tr></thead><tbody><tr><td><code>net.bytebuddy:byte-buddy</code></td><td><span class="badge badge-env">TRANSITIVE</span></td><td><code>1.12.10</code> (compile)</td><td><code>org.assertj:assertj-guava → org.assertj:assertj-core → net.bytebuddy:byte-buddy</code></td></tr></tbody></table></section>
-<section><h2>3. Controlled Version-Reversion Experiments</h2><table><thead><tr><th>Candidate</th><th>Intervention &amp; Goals</th><th>Tree Verified</th><th>Build Outcome</th><th>Verdict</th><th>Evidence</th></tr></thead><tbody><tr><td><code>org.assertj:assertj-core</code><br/><span class="meta-kv">Direct</span></td><td>Pinned direct &lt;dependency&gt; org.assertj:assertj-core -&gt; 3.22.0<br/><span class="meta-kv">Goals: <code>verify</code></span></td><td><span class="badge badge-pass">VERIFIED</span><br/><span class="meta-kv">Verified resolved tree: org.assertj:assertj-core resolved to 3.22.0 (was 3.23.0).</span></td><td><span class="badge badge-pass">PASS</span><br/><span class="meta-kv">exit 0, 17219 ms</span></td><td><span class="badge badge-pass">CONFIRMED_CAUSE</span></td><td>Baseline pre-update passed, breaking build failed (ENFORCER_FAILURE), resolved tree verified org.assertj:assertj-core=3.22.0, and executing verify restored PASS (exit 0).</td></tr></tbody></table></section>
-<section><h2>3b. Added Transitive Exclusion Experiments (Separate from Version Reversion)</h2><p class="meta-kv"><strong>Interpretation:</strong> A <code>TRIGGER_LOCATED</code> pass means excluding the added transitive dependency removed the build failure trigger — it does <strong>not</strong> mean excluding it is a safe fix. Separate resolvers (e.g., OSGi <code>bnd-resolver</code>) or runtime callers may still require the artifact.</p><table><thead><tr><th>Excluded Transitive</th><th>Introducing Direct Dep &amp; Intervention</th><th>Tree Verified Absent</th><th>Build Outcome</th><th>Verdict</th><th>Evidence</th></tr></thead><tbody><tr><td><code>net.bytebuddy:byte-buddy:1.12.10</code><br/><span class="meta-kv">Path: <code>org.assertj:assertj-guava → org.assertj:assertj-core → net.bytebuddy:byte-buddy</code></span></td><td><code>org.assertj:assertj-core</code><br/>Added &lt;exclusion&gt; net.bytebuddy:byte-buddy under direct &lt;dependency&gt; org.assertj:assertj-core<br/><span class="meta-kv">Goals: <code>verify</code></span></td><td><span class="badge badge-pass">ABSENT</span><br/><span class="meta-kv">Verified resolved tree: net.bytebuddy:byte-buddy is absent after exclusion.</span></td><td><span class="badge badge-pass">PASS</span><br/><span class="meta-kv">exit 0, 17779 ms</span></td><td><span class="badge badge-env">TRIGGER_LOCATED (not a safe fix)</span></td><td>Trigger located (not a safe fix): excluding net.bytebuddy:byte-buddy from org.assertj:assertj-core removed it from the resolved Maven tree and verify passed (exit 0). Separate resolvers (e.g., OSGi bnd-resolver) or runtime callers may still require this artifact.</td></tr></tbody></table></section>
-<section><h2>4. Bytecode API Compatibility Diff (OW2 ASM)</h2><p class="meta-kv"><strong>org.assertj:assertj-core</strong> (<code>3.22.0</code> &rarr; <code>3.23.0</code>) &nbsp;|&nbsp; Status: <strong>ANALYZED</strong> &nbsp;|&nbsp; Public classes: 2985 &rarr; 737 &nbsp;|&nbsp; Unmatched signatures: <strong>17</strong> &nbsp;|&nbsp; Relocated/unshaded: <strong>2260</strong><br/>Unmatched signatures reflect bytecode descriptors/visibility not matched in post JAR. 2260 class(es) matched as relocated/unshaded in companion JAR(s).</p><p class="meta-kv" style="margin-top:10px"><strong>Unmatched Signatures (17) — not definitive breaking removals without caller/source verification</strong></p><table><thead><tr><th>Type</th><th>Owner</th><th>Unmatched Public/Protected Signature</th></tr></thead><tbody><tr><td><span class="badge badge-fail">REMOVED_CLASS</span></td><td><code>org.assertj.core.internal.bytebuddy.dynamic.loading.ClassLoadingStrategy$ForPreloadedTypes</code></td><td><code>class org.assertj.core.internal.bytebuddy.dynamic.loading.ClassLoadingStrategy$ForPreloadedTypes</code></td></tr><tr><td><span class="badge badge-fail">REMOVED_CLASS</span></td><td><code>org.assertj.core.internal.bytebuddy.implementation.bind.annotation.Pipe$Binder$Redirection</code></td><td><code>class org.assertj.core.internal.bytebuddy.implementation.bind.annotation.Pipe$Binder$Redirection</code></td></tr><tr><td><span class="badge badge-fail">REMOVED_CLASS</span></td><td><code>org.assertj.core.internal.bytebuddy.implementation.bind.annotation.Pipe$Binder$Redirection$ConstructorCall</code></td><td><code>class org.assertj.core.internal.bytebuddy.implementation.bind.annotation.Pipe$Binder$Redirection$ConstructorCall</code></td></tr><tr><td><span class="badge badge-fail">REMOVED_CLASS</span></td><td><code>org.assertj.core.internal.bytebuddy.implementation.bind.annotation.Pipe$Binder$Redirection$MethodCall</code></td><td><code>class org.assertj.core.internal.bytebuddy.implementation.bind.annotation.Pipe$Binder$Redirection$MethodCall</code></td></tr><tr><td><span class="badge badge-fail">REMOVED_CONSTRUCTOR</span></td><td><code>org.assertj.core.api.Fail</code></td><td><code>org.assertj.core.api.Fail.Fail()</code></td></tr><tr><td><span class="badge badge-fail">REMOVED_METHOD</span></td><td><code>org.assertj.core.internal.Comparables</code></td><td><code>void org.assertj.core.internal.Comparables.assertEqualByComparison(org.assertj.core.api.AssertionInfo, Comparable, Comparable)</code></td></tr><tr><td><span class="badge badge-fail">REMOVED_METHOD</span></td><td><code>org.assertj.core.internal.Comparables</code></td><td><code>void org.assertj.core.internal.Comparables.assertGreaterThan(org.assertj.core.api.AssertionInfo, Comparable, Comparable)</code></td></tr><tr><td><span class="badge badge-fail">REMOVED_METHOD</span></td><td><code>org.assertj.core.internal.Comparables</code></td><td><code>void org.assertj.core.internal.Comparables.assertGreaterThanOrEqualTo(org.assertj.core.api.AssertionInfo, Comparable, Comparable)</code></td></tr><tr><td><span class="badge badge-fail">REMOVED_METHOD</span></td><td><code>org.assertj.core.internal.Comparables</code></td><td><code>void org.assertj.core.internal.Comparables.assertIsAfter(org.assertj.core.api.AssertionInfo, Comparable, Comparable)</code></td></tr><tr><td><span class="badge badge-fail">REMOVED_METHOD</span></td><td><code>org.assertj.core.internal.Comparables</code></td><td><code>void org.assertj.core.internal.Comparables.assertIsAfterOrEqualTo(org.assertj.core.api.AssertionInfo, Comparable, Comparable)</code></td></tr><tr><td><span class="badge badge-fail">REMOVED_METHOD</span></td><td><code>org.assertj.core.internal.Comparables</code></td><td><code>void org.assertj.core.internal.Comparables.assertIsBefore(org.assertj.core.api.AssertionInfo, Comparable, Comparable)</code></td></tr><tr><td><span class="badge badge-fail">REMOVED_METHOD</span></td><td><code>org.assertj.core.internal.Comparables</code></td><td><code>void org.assertj.core.internal.Comparables.assertIsBeforeOrEqualTo(org.assertj.core.api.AssertionInfo, Comparable, Comparable)</code></td></tr><tr><td><span class="badge badge-fail">REMOVED_METHOD</span></td><td><code>org.assertj.core.internal.Comparables</code></td><td><code>void org.assertj.core.internal.Comparables.assertIsBetween(org.assertj.core.api.AssertionInfo, Comparable, Comparable, Comparable, boolean, boolean)</code></td></tr><tr><td><span class="badge badge-fail">REMOVED_METHOD</span></td><td><code>org.assertj.core.internal.Comparables</code></td><td><code>void org.assertj.core.internal.Comparables.assertLessThan(org.assertj.core.api.AssertionInfo, Comparable, Comparable)</code></td></tr><tr><td><span class="badge badge-fail">REMOVED_METHOD</span></td><td><code>org.assertj.core.internal.Comparables</code></td><td><code>void org.assertj.core.internal.Comparables.assertLessThanOrEqualTo(org.assertj.core.api.AssertionInfo, Comparable, Comparable)</code></td></tr><tr><td><span class="badge badge-fail">REMOVED_METHOD</span></td><td><code>org.assertj.core.internal.Comparables</code></td><td><code>void org.assertj.core.internal.Comparables.assertNotEqualByComparison(org.assertj.core.api.AssertionInfo, Comparable, Comparable)</code></td></tr><tr><td><span class="badge badge-fail">REMOVED_METHOD</span></td><td><code>org.assertj.core.internal.Comparables</code></td><td><code>void org.assertj.core.internal.Comparables.checkBoundsValidity(Comparable, Comparable, boolean, boolean)</code></td></tr></tbody></table><p class="meta-kv" style="margin-top:14px"><strong>Relocated / Unshaded Classes Matched in Companion JARs (2260)</strong></p><table><thead><tr><th>Original Class</th><th>Relocated Class</th><th>Companion Artifact</th><th>Members</th></tr></thead><tbody><tr><td><code>org.assertj.core.internal.bytebuddy.ByteBuddy</code></td><td><code>net.bytebuddy.ByteBuddy</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td><span class="badge badge-pass">EXACT</span></td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.ByteBuddy$EnumerationImplementation</code></td><td><code>net.bytebuddy.ByteBuddy$EnumerationImplementation</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td><span class="badge badge-pass">EXACT</span></td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.ByteBuddy$EnumerationImplementation$InitializationAppender</code></td><td><code>net.bytebuddy.ByteBuddy$EnumerationImplementation$InitializationAppender</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td><span class="badge badge-pass">EXACT</span></td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.ByteBuddy$EnumerationImplementation$ValuesMethodAppender</code></td><td><code>net.bytebuddy.ByteBuddy$EnumerationImplementation$ValuesMethodAppender</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td><span class="badge badge-pass">EXACT</span></td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.ByteBuddy$RecordConstructorStrategy</code></td><td><code>net.bytebuddy.ByteBuddy$RecordConstructorStrategy</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td><span class="badge badge-pass">EXACT</span></td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.ByteBuddy$RecordConstructorStrategy$Appender</code></td><td><code>net.bytebuddy.ByteBuddy$RecordConstructorStrategy$Appender</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td><span class="badge badge-pass">EXACT</span></td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.ByteBuddy$RecordObjectMethod</code></td><td><code>net.bytebuddy.ByteBuddy$RecordObjectMethod</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td><span class="badge badge-pass">EXACT</span></td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.ClassFileVersion</code></td><td><code>net.bytebuddy.ClassFileVersion</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td><span class="badge badge-info">PARTIAL</span></td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.ClassFileVersion$VersionLocator</code></td><td><code>net.bytebuddy.ClassFileVersion$VersionLocator</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td><span class="badge badge-pass">EXACT</span></td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.ClassFileVersion$VersionLocator$Resolved</code></td><td><code>net.bytebuddy.ClassFileVersion$VersionLocator$Resolved</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td><span class="badge badge-pass">EXACT</span></td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.ClassFileVersion$VersionLocator$Resolver</code></td><td><code>net.bytebuddy.ClassFileVersion$VersionLocator$Resolver</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td><span class="badge badge-pass">EXACT</span></td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.ClassFileVersion$VersionLocator$Unresolved</code></td><td><code>net.bytebuddy.ClassFileVersion$VersionLocator$Unresolved</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td><span class="badge badge-pass">EXACT</span></td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.NamingStrategy</code></td><td><code>net.bytebuddy.NamingStrategy</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td><span class="badge badge-pass">EXACT</span></td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.NamingStrategy$AbstractBase</code></td><td><code>net.bytebuddy.NamingStrategy$AbstractBase</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td><span class="badge badge-pass">EXACT</span></td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.NamingStrategy$PrefixingRandom</code></td><td><code>net.bytebuddy.NamingStrategy$PrefixingRandom</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td><span class="badge badge-pass">EXACT</span></td></tr></tbody></table><p class="meta-kv">Showing top 15 of 2260 relocated classes; exported entries are in the JSON report.</p></section>
-<section><h2>5. Execution Environment &amp; Honest Limitations</h2><div class="two-col"><div><p class="meta-kv"><strong>Java:</strong> 21.0.13.1<br/><strong>JAVA_HOME:</strong> <code>/usr/lib/jvm/java-21-openjdk-amd64</code><br/><strong>Maven:</strong> Apache Maven 3.9.12<br/><strong>OS:</strong> Linux 7.0.0-56-generic (amd64)<br/><strong>Isolation Mode:</strong> <code>LOCAL_ISOLATED_TEMP_COPY</code><br/><strong>Docker Status:</strong> Docker CLI present (Docker version 29.10.2, build 57d3ebd), but daemon socket returned permission denied. Falling back to local temporary-copy Maven runner.</p></div><div><strong>Limitations</strong><ul class="clean"><li>Docker daemon is not accessible on this host; builds ran via local temporary-copy execution sharing ~/.m2/repository (not containerized isolation).</li><li>Single-change reversion experiments test one VERSION_CHANGED dependency at a time; delta debugging for coupled updates is not implemented.</li><li>Added transitive exclusion experiments locate build-failure triggers only; a TRIGGER_LOCATED pass does NOT mean excluding the dependency is a safe fix (separate resolvers such as OSGi bnd-resolver or runtime callers may still need it).</li><li>ASM bytecode findings report unmatched signatures where descriptor, visibility, or external-superclass changes may not represent definitive breaking API removals.</li><li>Relocation detection checks newly added post-update companion JARs; renamed classes or classes moved into unchanged JARs may remain unmatched.</li><li>Only one BUMP benchmark case has been experimentally validated end-to-end; Maven dependency tree resolution uses maven-dependency-plugin:tree.</li></ul></div></div></section>
-</div></body></html>
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoExecutionException</pre></div></div></details><details class="evidence-item"><summary>Experiment verification logs (2)</summary><div class="evidence-body"><div class="log-block"><div class="log-label">Reversion: <code>org.assertj:assertj-core → 3.22.0</code> — CONFIRMED_CAUSE</div><p class="exp-sub">Tree verification: Verified resolved tree: org.assertj:assertj-core resolved to 3.22.0 (was 3.23.0).</p><pre class="log-box">[INFO] 
+[INFO] --- jacoco:0.8.8:report (jacoco-report) @ assertj-guava ---
+[INFO] Loading execution data file /tmp/bumptrace-exp-assertj-core-17413515189105611249/target/jacoco.exec
+[INFO] Analyzed bundle &#39;AssertJ fluent assertions for Guava&#39; with 38 classes
+[INFO] 
+[INFO] --- jacoco:0.8.8:check (default-check) @ assertj-guava ---
+[INFO] Loading execution data file /tmp/bumptrace-exp-assertj-core-17413515189105611249/target/jacoco.exec
+[INFO] Analyzed bundle &#39;assertj-guava&#39; with 38 classes
+[INFO] All coverage checks have been met.
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  14.993 s
+[INFO] Finished at: 2026-12-29T13:21:33+05:30
+[INFO] ------------------------------------------------------------------------</pre></div><div class="log-block"><div class="log-label">Exclusion: <code>net.bytebuddy:byte-buddy</code> from <code>org.assertj:assertj-core</code> — TRIGGER_LOCATED</div><p class="exp-sub">Tree verification: Verified resolved tree: net.bytebuddy:byte-buddy is absent after exclusion.</p><pre class="log-box">[INFO] 
+[INFO] --- jacoco:0.8.8:report (jacoco-report) @ assertj-guava ---
+[INFO] Loading execution data file /tmp/bumptrace-exp-excl-byte-buddy-5102512011932392931/target/jacoco.exec
+[INFO] Analyzed bundle &#39;AssertJ fluent assertions for Guava&#39; with 38 classes
+[INFO] 
+[INFO] --- jacoco:0.8.8:check (default-check) @ assertj-guava ---
+[INFO] Loading execution data file /tmp/bumptrace-exp-excl-byte-buddy-5102512011932392931/target/jacoco.exec
+[INFO] Analyzed bundle &#39;assertj-guava&#39; with 38 classes
+[INFO] All coverage checks have been met.
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  15.647 s
+[INFO] Finished at: 2026-12-29T13:21:55+05:30
+[INFO] ------------------------------------------------------------------------</pre></div></div></details><details class="evidence-item"><summary>Bytecode signature details (17 unmatched, 2260 relocated)</summary><div class="evidence-body"><p class="log-label">org.assertj:assertj-core (<code>3.22.0</code> &rarr; <code>3.23.0</code>)</p><p class="exp-sub">Unmatched signatures (showing 17 of 17)</p><div class="table-wrap"><table><thead><tr><th>Type</th><th>Owner</th><th>Signature</th></tr></thead><tbody><tr><td><span class="badge badge-warn">REMOVED_CLASS</span></td><td><code>org.assertj.core.internal.bytebuddy.dynamic.loading.ClassLoadingStrategy$ForPreloadedTypes</code></td><td><code>class org.assertj.core.internal.bytebuddy.dynamic.loading.ClassLoadingStrategy$ForPreloadedTypes</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_CLASS</span></td><td><code>org.assertj.core.internal.bytebuddy.implementation.bind.annotation.Pipe$Binder$Redirection</code></td><td><code>class org.assertj.core.internal.bytebuddy.implementation.bind.annotation.Pipe$Binder$Redirection</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_CLASS</span></td><td><code>org.assertj.core.internal.bytebuddy.implementation.bind.annotation.Pipe$Binder$Redirection$ConstructorCall</code></td><td><code>class org.assertj.core.internal.bytebuddy.implementation.bind.annotation.Pipe$Binder$Redirection$ConstructorCall</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_CLASS</span></td><td><code>org.assertj.core.internal.bytebuddy.implementation.bind.annotation.Pipe$Binder$Redirection$MethodCall</code></td><td><code>class org.assertj.core.internal.bytebuddy.implementation.bind.annotation.Pipe$Binder$Redirection$MethodCall</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_CONSTRUCTOR</span></td><td><code>org.assertj.core.api.Fail</code></td><td><code>org.assertj.core.api.Fail.Fail()</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_METHOD</span></td><td><code>org.assertj.core.internal.Comparables</code></td><td><code>void org.assertj.core.internal.Comparables.assertEqualByComparison(org.assertj.core.api.AssertionInfo, Comparable, Comparable)</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_METHOD</span></td><td><code>org.assertj.core.internal.Comparables</code></td><td><code>void org.assertj.core.internal.Comparables.assertGreaterThan(org.assertj.core.api.AssertionInfo, Comparable, Comparable)</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_METHOD</span></td><td><code>org.assertj.core.internal.Comparables</code></td><td><code>void org.assertj.core.internal.Comparables.assertGreaterThanOrEqualTo(org.assertj.core.api.AssertionInfo, Comparable, Comparable)</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_METHOD</span></td><td><code>org.assertj.core.internal.Comparables</code></td><td><code>void org.assertj.core.internal.Comparables.assertIsAfter(org.assertj.core.api.AssertionInfo, Comparable, Comparable)</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_METHOD</span></td><td><code>org.assertj.core.internal.Comparables</code></td><td><code>void org.assertj.core.internal.Comparables.assertIsAfterOrEqualTo(org.assertj.core.api.AssertionInfo, Comparable, Comparable)</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_METHOD</span></td><td><code>org.assertj.core.internal.Comparables</code></td><td><code>void org.assertj.core.internal.Comparables.assertIsBefore(org.assertj.core.api.AssertionInfo, Comparable, Comparable)</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_METHOD</span></td><td><code>org.assertj.core.internal.Comparables</code></td><td><code>void org.assertj.core.internal.Comparables.assertIsBeforeOrEqualTo(org.assertj.core.api.AssertionInfo, Comparable, Comparable)</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_METHOD</span></td><td><code>org.assertj.core.internal.Comparables</code></td><td><code>void org.assertj.core.internal.Comparables.assertIsBetween(org.assertj.core.api.AssertionInfo, Comparable, Comparable, Comparable, boolean, boolean)</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_METHOD</span></td><td><code>org.assertj.core.internal.Comparables</code></td><td><code>void org.assertj.core.internal.Comparables.assertLessThan(org.assertj.core.api.AssertionInfo, Comparable, Comparable)</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_METHOD</span></td><td><code>org.assertj.core.internal.Comparables</code></td><td><code>void org.assertj.core.internal.Comparables.assertLessThanOrEqualTo(org.assertj.core.api.AssertionInfo, Comparable, Comparable)</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_METHOD</span></td><td><code>org.assertj.core.internal.Comparables</code></td><td><code>void org.assertj.core.internal.Comparables.assertNotEqualByComparison(org.assertj.core.api.AssertionInfo, Comparable, Comparable)</code></td></tr><tr><td><span class="badge badge-warn">REMOVED_METHOD</span></td><td><code>org.assertj.core.internal.Comparables</code></td><td><code>void org.assertj.core.internal.Comparables.checkBoundsValidity(Comparable, Comparable, boolean, boolean)</code></td></tr></tbody></table></div><p class="exp-sub" style="margin-top:14px">Relocated / unshaded classes matched in companion JARs (showing 15 of 2260)</p><div class="table-wrap"><table><thead><tr><th>Original Class</th><th>Relocated Class</th><th>Companion</th><th>Match</th></tr></thead><tbody><tr><td><code>org.assertj.core.internal.bytebuddy.ByteBuddy</code></td><td><code>net.bytebuddy.ByteBuddy</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td>Exact</td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.ByteBuddy$EnumerationImplementation</code></td><td><code>net.bytebuddy.ByteBuddy$EnumerationImplementation</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td>Exact</td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.ByteBuddy$EnumerationImplementation$InitializationAppender</code></td><td><code>net.bytebuddy.ByteBuddy$EnumerationImplementation$InitializationAppender</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td>Exact</td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.ByteBuddy$EnumerationImplementation$ValuesMethodAppender</code></td><td><code>net.bytebuddy.ByteBuddy$EnumerationImplementation$ValuesMethodAppender</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td>Exact</td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.ByteBuddy$RecordConstructorStrategy</code></td><td><code>net.bytebuddy.ByteBuddy$RecordConstructorStrategy</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td>Exact</td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.ByteBuddy$RecordConstructorStrategy$Appender</code></td><td><code>net.bytebuddy.ByteBuddy$RecordConstructorStrategy$Appender</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td>Exact</td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.ByteBuddy$RecordObjectMethod</code></td><td><code>net.bytebuddy.ByteBuddy$RecordObjectMethod</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td>Exact</td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.ClassFileVersion</code></td><td><code>net.bytebuddy.ClassFileVersion</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td>Partial</td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.ClassFileVersion$VersionLocator</code></td><td><code>net.bytebuddy.ClassFileVersion$VersionLocator</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td>Exact</td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.ClassFileVersion$VersionLocator$Resolved</code></td><td><code>net.bytebuddy.ClassFileVersion$VersionLocator$Resolved</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td>Exact</td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.ClassFileVersion$VersionLocator$Resolver</code></td><td><code>net.bytebuddy.ClassFileVersion$VersionLocator$Resolver</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td>Exact</td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.ClassFileVersion$VersionLocator$Unresolved</code></td><td><code>net.bytebuddy.ClassFileVersion$VersionLocator$Unresolved</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td>Exact</td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.NamingStrategy</code></td><td><code>net.bytebuddy.NamingStrategy</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td>Exact</td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.NamingStrategy$AbstractBase</code></td><td><code>net.bytebuddy.NamingStrategy$AbstractBase</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td>Exact</td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.NamingStrategy$PrefixingRandom</code></td><td><code>net.bytebuddy.NamingStrategy$PrefixingRandom</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td>Exact</td></tr></tbody></table></div></div></details><details class="evidence-item"><summary>Supporting findings &amp; execution environment</summary><div class="evidence-body"><div class="log-label">Key findings</div><ul class="clean"><li>Dependency tree diff found 1 changed (1 direct, 0 transitive), 1 added, and 0 removed dependencies.</li><li>Added transitive dependency: net.bytebuddy:byte-buddy:1.12.10 (compile) via org.assertj:assertj-guava -&gt; org.assertj:assertj-core -&gt; net.bytebuddy:byte-buddy.</li><li>Baseline build: PASS (NONE, exit 0, 18103 ms). Breaking build: REPRODUCED_FAILURE (ENFORCER_FAILURE, exit 1, 4417 ms).</li><li>ASM bytecode diff for org.assertj:assertj-core (3.22.0 -&gt; 3.23.0): 17 unmatched signature(s), 2260 relocated/unshaded class(es) [ANALYZED].</li><li>Experiment [org.assertj:assertj-core -&gt; 3.22.0, goals=verify, patchVerified=true]: CONFIRMED_CAUSE (PASS, exit 0).</li><li>Exclusion experiment [exclude net.bytebuddy:byte-buddy from org.assertj:assertj-core, goals=verify, patchVerified=true]: TRIGGER_LOCATED (PASS, exit 0) — trigger located, NOT a safe fix.</li></ul><div class="log-label" style="margin-top:16px">Environment</div><div class="kv-grid" style="margin-top:8px"><div><div class="kv-label">Java</div><div class="kv-val">21.0.13.1</div></div><div><div class="kv-label">Maven</div><div class="kv-val">Apache Maven 3.9.12</div></div><div><div class="kv-label">OS</div><div class="kv-val">Linux 7.0.0-56-generic (amd64)</div></div><div><div class="kv-label">Execution mode</div><div class="kv-val">LOCAL_ISOLATED_TEMP_COPY</div></div></div><p class="exp-sub"><strong>Docker status:</strong> Docker CLI present (Docker version 29.10.2, build 57d3ebd), but daemon socket returned permission denied. Falling back to local temporary-copy Maven runner.</p></div></details></section>
+<section id="limitations" class="section"><div class="section-head"><h2 class="section-title">Limitations</h2><p class="section-sub">Known boundaries and unverified claims for this diagnostic run.</p></div><div class="limits-panel"><ul><li>Docker daemon is not accessible on this host; builds ran via local temporary-copy execution sharing ~/.m2/repository (not containerized isolation).</li><li>Single-change reversion experiments test one VERSION_CHANGED dependency at a time; delta debugging for coupled updates is not implemented.</li><li>Added transitive exclusion experiments locate build-failure triggers only; a TRIGGER_LOCATED pass does NOT mean excluding the dependency is a safe fix (separate resolvers such as OSGi bnd-resolver or runtime callers may still need it).</li><li>ASM bytecode findings report unmatched signatures where descriptor, visibility, or external-superclass changes may not represent definitive breaking API removals.</li><li>Relocation detection checks newly added post-update companion JARs; renamed classes or classes moved into unchanged JARs may remain unmatched.</li><li>Only one BUMP benchmark case has been experimentally validated end-to-end; Maven dependency tree resolution uses maven-dependency-plugin:tree.</li></ul></div></section>
+</main>
+<footer class="report-footer"><div>Generated by <strong>BumpTrace</strong> <span class="mono">v0.1.0-SNAPSHOT</span> &middot; Self-contained HTML report (no backend required)</div><div>Case <span class="mono">0968864d08e0fce1e5e1caaf89afddd2cc1b2569</span></div></footer>
+<script>
+  (function () {
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduce) {
+      document.querySelectorAll('.exec-panel').forEach(function (card) {
+        card.addEventListener('pointermove', function (e) {
+          var r = card.getBoundingClientRect();
+          card.style.setProperty('--spot-x', (e.clientX - r.left) + 'px');
+          card.style.setProperty('--spot-y', (e.clientY - r.top) + 'px');
+        });
+      });
+    }
+  })();
+</script>
+</body>
+</html>

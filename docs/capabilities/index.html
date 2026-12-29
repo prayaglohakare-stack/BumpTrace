@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Capabilities — BumpTrace</title>
+  <meta name="description" content="Explore all seven implemented capabilities in BumpTrace: dependency-tree diffing, relocation-aware bytecode analysis, build reproduction, reversion and exclusion experiments, patch verification, and portable reporting." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/site.css" />
+  <style>
+    .cap-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 36px;
+      align-items: center;
+      padding: 46px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .cap-row:last-child { border-bottom: none; padding-bottom: 12px; }
+    .cap-row > * { min-width: 0; }
+    .cap-row.reverse .cap-visual { order: -1; }
+    @media (max-width: 860px) {
+      .cap-row { grid-template-columns: 1fr; gap: 22px; padding: 34px 0; }
+      .cap-row.reverse .cap-visual { order: 0; }
+    }
+    .cap-text h2 {
+      margin: 10px 0 10px;
+      font-family: var(--font-serif);
+      font-weight: 400;
+      font-size: clamp(1.75rem, 3vw, 2.25rem);
+      line-height: 1.1;
+      letter-spacing: -0.015em;
+    }
+    .cap-text p { margin: 0 0 12px; font-size: 14.5px; color: var(--text-secondary); }
+    .cap-src { font-family: var(--font-mono); font-size: 11.5px; color: var(--text-tertiary); overflow-wrap: anywhere; }
+    .mini-diagram {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+    .mini-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 11px;
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      overflow-wrap: anywhere;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .mini-line:last-child { margin-bottom: 0; }
+    .mini-line.is-add { background: var(--warning-bg); border-color: var(--warning-border); }
+    .mini-line.is-ok { background: var(--success-bg); border-color: var(--success-border); }
+    .mini-line.is-err { background: var(--failure-bg); border-color: var(--failure-border); }
+    .mini-line.is-accent { background: var(--accent-soft); border-color: var(--accent-border); }
+    .mini-bar-group { display: flex; flex-direction: column; gap: 10px; }
+    .mini-bar-label { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--text-secondary); margin-bottom: 4px; }
+    .mini-bar-track { height: 10px; border-radius: var(--radius-pill); background: var(--surface-subtle); overflow: hidden; }
+    .mini-bar-fill { height: 100%; border-radius: var(--radius-pill); }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-nav">
+    <div class="nav-inner">
+      <a class="brand" href="../index.html" aria-label="BumpTrace home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+            <path d="M3 3v10h10" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="7" cy="8" r="1.8" fill="#4361EE"/><circle cx="12" cy="4" r="1.8" fill="#FFFFFF"/>
+            <path d="M8.3 6.9l2.4-2" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+        </span>
+        BumpTrace
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="../analyze/">Analyze</a>
+        <a href="../how-it-works/">How it works</a>
+        <a href="../capabilities/" aria-current="page">Capabilities</a>
+        <a href="../benchmarks/">Benchmarks</a>
+        <a href="../docs/">Docs</a>
+        <a href="../limitations/">Limitations</a>
+        <a href="../reports/">Reports</a>
+      </nav>
+      <div class="nav-right">
+        <a class="nav-cta" href="https://github.com/prayaglohakare-stack/BumpTrace">GitHub</a>
+        <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-label="Toggle navigation menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+    <nav class="nav-drawer" data-nav-drawer aria-label="Mobile">
+      <a href="../index.html">Home</a>
+      <a href="../analyze/">Analyze</a>
+      <a href="../how-it-works/">How it works</a>
+      <a href="../capabilities/" aria-current="page">Capabilities</a>
+      <a href="../benchmarks/">Benchmarks</a>
+      <a href="../docs/">Docs</a>
+      <a href="../limitations/">Limitations</a>
+      <a href="../reports/">Reports</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="page-hero">
+      <div class="aurora" aria-hidden="true"></div>
+      <div class="container">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="../index.html">Home</a><span class="sep">/</span><span>Capabilities</span>
+        </nav>
+        <h1 class="display-title">Seven capabilities implemented <em>today.</em></h1>
+        <p class="lead">
+          Every feature below exists in the repository, is covered by JUnit 5 tests (<code>44/44</code> passing across 11 classes), and avoids runtime AI dependencies or fabricated diagnostics.
+        </p>
+      </div>
+    </section>
+
+    <section class="section section-tight">
+      <div class="container">
+        <!-- 1. Dependency-tree comparison -->
+        <div class="cap-row reveal">
+          <div class="cap-text">
+            <span class="badge badge-accent">Graph resolution</span>
+            <h2>Dependency-tree comparison</h2>
+            <p>Compares full effective Maven trees resolved by <code>maven-dependency-plugin:3.8.1:tree</code>, retaining parent POM inheritance, BOM imports, property interpolation, and nearest-definition mediation.</p>
+            <p>Separates <strong>changed</strong>, <strong>added</strong>, and <strong>removed</strong> dependencies with scopes, depths, and full provenance paths across CLI output, JSON findings, and HTML reports.</p>
+            <div class="cap-src">src/main/java/dev/bumptrace/resolver/{MavenTreeResolver,DependencyDiffer}.java</div>
+          </div>
+          <div class="cap-visual">
+            <div class="mini-diagram">
+              <div class="mini-line is-accent"><span>org.assertj:assertj-core</span><span>3.22.0 &rarr; 3.23.0</span></div>
+              <div class="mini-line is-add"><span>+ net.bytebuddy:byte-buddy:1.12.10</span><span class="badge badge-warn">TRANSITIVE</span></div>
+              <div class="mini-line"><span>path: assertj-guava &rarr; assertj-core &rarr; byte-buddy</span><span style="color:var(--text-secondary)">compile</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Bytecode API inspection -->
+        <div class="cap-row reverse reveal">
+          <div class="cap-text">
+            <span class="badge badge-accent">OW2 ASM 9.11.1</span>
+            <h2>Bytecode API inspection</h2>
+            <p>Resolves pre/post dependency JARs and newly added companion JARs with Eclipse Maven Resolver (<code>1.9.27</code>), comparing public and protected classes, constructors, methods, and fields.</p>
+            <p>Separates relocated/unshaded companion classes, covariant <code>ACC_BRIDGE</code> matches, and non-constructor superclass moves from <strong>unmatched signatures</strong> — avoiding false deletion claims.</p>
+            <div class="cap-src">src/main/java/dev/bumptrace/bytecode/BytecodeApiDiffer.java</div>
+          </div>
+          <div class="cap-visual">
+            <div class="mini-diagram">
+              <div class="mini-bar-group">
+                <div>
+                  <div class="mini-bar-label"><span>Relocated / unshaded in companion JAR</span><strong>2,260</strong></div>
+                  <div class="mini-bar-track"><div class="mini-bar-fill" style="width:94%;background:var(--accent)"></div></div>
+                </div>
+                <div>
+                  <div class="mini-bar-label"><span>Unmatched signatures (not confirmed deletions)</span><strong>17</strong></div>
+                  <div class="mini-bar-track"><div class="mini-bar-fill" style="width:4%;background:var(--warning)"></div></div>
+                </div>
+                <div>
+                  <div class="mini-bar-label"><span>Public classes (pre &rarr; post)</span><strong>2,985 &rarr; 737</strong></div>
+                  <div class="mini-bar-track"><div class="mini-bar-fill" style="width:25%;background:var(--success)"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Build-failure reproduction -->
+        <div class="cap-row reveal">
+          <div class="cap-text">
+            <span class="badge badge-accent">Controlled runner</span>
+            <h2>Build-failure reproduction</h2>
+            <p>Executes pre-update and breaking Maven builds inside fresh ephemeral copies of each checkout (excluding <code>.git</code> and <code>target</code>) with explicit <code>JAVA_HOME</code>.</p>
+            <p>Drains merged stdout/stderr asynchronously on a daemon thread (2 MiB cap) so timeouts fire cleanly on silent hung subprocesses. Strips ANSI CSI escapes and returns CLI exit code <code>2</code> on environment errors.</p>
+            <div class="cap-src">src/main/java/dev/bumptrace/runner/{BuildRunner,LocalIsolatedBuildRunner,DockerBuildRunner,FailureClassifier}.java</div>
+          </div>
+          <div class="cap-visual">
+            <div class="mini-diagram">
+              <div class="mini-line is-ok"><span>pre-update (5705970602)</span><span>PASS &middot; exit 0 &middot; 18,103 ms</span></div>
+              <div class="mini-line is-err"><span>breaking (0968864d08)</span><span>ENFORCER_FAILURE &middot; exit 1 &middot; 4,417 ms</span></div>
+              <div class="mini-line"><span>--use-docker (daemon denied)</span><span class="badge badge-warn">exit 2 ENV_ERROR</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Version-reversion experiments -->
+        <div class="cap-row reverse reveal">
+          <div class="cap-text">
+            <span class="badge badge-pass">Causal check</span>
+            <h2>Version-reversion experiments</h2>
+            <p>For each <code>VERSION_CHANGED</code> dependency, <code>PomPatcher</code> updates the explicit direct literal version or injects/updates a <code>&lt;dependencyManagement&gt;</code> override in a fresh copy.</p>
+            <p>Signatures are normalized for temp workspace paths and volatile Surefire <code>Time elapsed:</code> timings before deciding between <code>CONFIRMED_CAUSE</code>, <code>SIGNATURE_CHANGED</code>, and <code>NO_EFFECT</code>.</p>
+            <div class="cap-src">src/main/java/dev/bumptrace/experiment/{PomPatcher,CounterfactualInvestigator}.java</div>
+          </div>
+          <div class="cap-visual">
+            <div class="mini-diagram">
+              <div class="mini-line"><span>Patch: pin org.assertj:assertj-core &rarr; 3.22.0</span><span>DIRECT_VERSION_PIN</span></div>
+              <div class="mini-line is-ok"><span>dependency:tree verified: 3.22.0</span><span>exit 0 &middot; 17,219 ms</span></div>
+              <div class="mini-line is-ok"><span>Verdict</span><span class="badge badge-pass">CONFIRMED_CAUSE</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. Added-transitive exclusion experiments -->
+        <div class="cap-row reveal">
+          <div class="cap-text">
+            <span class="badge badge-warn">Trigger locator</span>
+            <h2>Added-transitive exclusion experiments</h2>
+            <p>Reported <strong>separately</strong> from version reversion. For each added transitive dependency, <code>PomPatcher.addExclusion</code> inserts an <code>&lt;exclusion&gt;</code> under the introducing direct dependency from its provenance path.</p>
+            <p>A verified pass is labeled <code>TRIGGER_LOCATED</code> &mdash; explicitly stating it is <strong>not a safe fix</strong>, because separate resolvers (like OSGi <code>bnd-resolver</code>) or runtime callers may still require the artifact.</p>
+            <div class="cap-src">src/main/java/dev/bumptrace/model/ExclusionExperimentResult.java</div>
+          </div>
+          <div class="cap-visual">
+            <div class="mini-diagram">
+              <div class="mini-line"><span>Exclude net.bytebuddy:byte-buddy</span><span>from assertj-core</span></div>
+              <div class="mini-line is-ok"><span>dependency:tree verified: absent</span><span>exit 0 &middot; 17,779 ms</span></div>
+              <div class="mini-line is-add"><span>Verdict (not a safe fix)</span><span class="badge badge-warn">TRIGGER_LOCATED</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. Post-patch tree verification -->
+        <div class="cap-row reverse reveal">
+          <div class="cap-text">
+            <span class="badge badge-accent">Guardrail</span>
+            <h2>Post-patch tree verification</h2>
+            <p>Modifying <code>pom.xml</code> does not guarantee Maven resolved what you intended — parent POMs, BOMs, or secondary dependency paths can silently override a patch.</p>
+            <p>BumpTrace re-runs <code>dependency:tree</code> inside every patched workspace. Ineffective patches return <code>PATCH_NOT_EFFECTIVE</code> (skipping the build); unverified passes downgrade to <code>INCONCLUSIVE</code>.</p>
+            <div class="cap-src">CounterfactualInvestigator.verifyPatchedTree / verifyExclusionTree</div>
+          </div>
+          <div class="cap-visual">
+            <div class="mini-diagram">
+              <div class="mini-line is-ok"><span>Resolved matches pin / absent</span><span>&rarr; run Maven goals</span></div>
+              <div class="mini-line is-add"><span>Resolved stays breaking / present</span><span>&rarr; PATCH_NOT_EFFECTIVE</span></div>
+              <div class="mini-line"><span>Tree resolver unavailable / throws</span><span>&rarr; INCONCLUSIVE</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 7. JSON & HTML reporting -->
+        <div class="cap-row reveal">
+          <div class="cap-text">
+            <span class="badge badge-accent">Portable output</span>
+            <h2>JSON and standalone HTML reports</h2>
+            <p><code>JsonReportWriter</code> outputs formatted Jackson JSON (schema <code>v1.0</code>) preserving every tree diff, bytecode entry, experiment verdict, log excerpt, and limitation.</p>
+            <p><code>HtmlReportWriter</code> renders a single zero-dependency, HTML-escaped investigation report that works offline directly from disk with dynamic provenance trees and expandable evidence panels.</p>
+            <div class="cap-src">src/main/java/dev/bumptrace/report/{JsonReportWriter,HtmlReportWriter}.java</div>
+          </div>
+          <div class="cap-visual">
+            <div class="mini-diagram">
+              <div class="mini-line"><span>report.json</span><span>Schema v1.0 &middot; Jackson 2.23.1</span></div>
+              <div class="mini-line is-accent"><span>report.html</span><span>Zero deps &middot; XSS-escaped &middot; Offline</span></div>
+              <div class="mini-line"><span>BumpTraceCli exit code</span><span>0 (analysis done) / 2 (env error)</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-surface section-tight">
+      <div class="container" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px">
+        <div>
+          <h2 class="section-title" style="font-size:2rem;margin-bottom:4px">Want to see what is not built yet?</h2>
+          <p class="section-lead" style="font-size:14.5px">We document every boundary honestly, including delta debugging, Docker access, and JDK 11 availability.</p>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px">
+          <a class="btn btn-primary" href="../limitations/">Read limitations</a>
+          <a class="btn btn-secondary" href="../docs/">Get started with CLI</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <div class="brand" style="margin-bottom:10px">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                <path d="M3 3v10h10" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="7" cy="8" r="1.8" fill="#4361EE"/><circle cx="12" cy="4" r="1.8" fill="#FFFFFF"/>
+                <path d="M8.3 6.9l2.4-2" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
+              </svg>
+            </span>
+            BumpTrace
+          </div>
+          <p class="card-copy" style="max-width:34ch;font-size:13px">Deterministic, evidence-first diagnostics for breaking Java/Maven dependency updates.</p>
+        </div>
+        <div class="footer-col">
+          <h4>Product</h4>
+          <a href="../how-it-works/">How it works</a>
+          <a href="../capabilities/">Capabilities</a>
+          <a href="../benchmarks/">Benchmarks</a>
+          <a href="../reports/">Diagnostic reports</a>
+        </div>
+        <div class="footer-col">
+          <h4>Resources</h4>
+          <a href="../docs/">Getting started</a>
+          <a href="../docs/running-analysis/">Running an analysis</a>
+          <a href="../docs/architecture/">Architecture</a>
+          <a href="../limitations/">Limitations</a>
+        </div>
+        <div class="footer-col">
+          <h4>Project</h4>
+          <a href="https://github.com/prayaglohakare-stack/BumpTrace">GitHub repository</a>
+          <a href="../demo/assertj-guava-0968864d08/report.html">Standalone HTML report</a>
+          <a href="../demo/assertj-guava-0968864d08/report.json">Raw report.json</a>
+          <a href="../report/BumpTrace-OpenVerse-R2-Report.pdf">Project report (PDF)</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>MIT License &middot; Team <code>.git ignore</code> (Prayag Lohakare, VIT Pune, solo)</span>
+        <span>Recorded outputs captured on OpenJDK 21.0.13.1 &middot; Static site (no backend)</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/site.js"></script>
+</body>
+</html>

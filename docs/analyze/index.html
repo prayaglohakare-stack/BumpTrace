@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analyze Your Project — BumpTrace</title>
+  <meta name="description" content="Run a real local BumpTrace diagnostic analysis from a GitHub repository or two Maven project ZIP uploads via the loopback-only Java backend." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/site.css" />
+  <style>
+    .health-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .health-left { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; font-size: 13px; min-width: 0; }
+    .health-dot {
+      width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0;
+      background: var(--text-tertiary);
+    }
+    .health-dot.ok { background: var(--success); }
+    .health-dot.err { background: var(--failure); }
+    .health-meta { color: var(--text-secondary); font-family: var(--font-mono); font-size: 12px; }
+    .backend-url-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .backend-url-row input {
+      font-family: var(--font-mono); font-size: 12px; padding: 6px 10px;
+      border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+      background: var(--bg); color: var(--text-primary); width: 205px; max-width: 100%;
+    }
+    .token-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 13px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+      margin-bottom: 18px;
+      font-size: 13px;
+    }
+    .token-bar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      flex: 1 1 320px;
+      justify-content: flex-end;
+    }
+    .token-bar input[type="password"],
+    .token-bar input[type="text"] {
+      font-family: var(--font-mono); font-size: 12px; padding: 7px 10px;
+      border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+      background: var(--bg); color: var(--text-primary); width: 280px; max-width: 100%;
+    }
+    .btn[aria-disabled="true"], .btn:disabled {
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    .analyze-grid {
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 22px;
+      align-items: start;
+    }
+    @media (max-width: 960px) { .analyze-grid { grid-template-columns: 1fr; } }
+    .analyze-grid > * { min-width: 0; }
+
+    .mode-tabs {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+      padding: 3px;
+      gap: 3px;
+      margin-bottom: 20px;
+    }
+    .mode-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+    .mode-tab:hover { color: var(--text-primary); }
+    .mode-tab.is-active { background: var(--text-primary); color: #FFFFFF; }
+
+    .field { margin-bottom: 16px; }
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 5px;
+    }
+    .field-hint { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+    .field input[type="text"],
+    .field input[type="url"],
+    .field input[type="number"] {
+      width: 100%;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-primary);
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .field input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.12);
+    }
+
+    .dropzone {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 16px;
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      cursor: pointer;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+    .dropzone:hover, .dropzone.has-file {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .dropzone input[type="file"] { font-size: 12.5px; font-family: var(--font-sans); max-width: 100%; }
+    .dropzone-file { font-family: var(--font-mono); font-size: 12px; color: var(--text-primary); overflow-wrap: anywhere; }
+
+    .goals-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .goal-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .goal-pill input { margin: 0; accent-color: var(--accent); }
+
+    .check-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px 22px;
+      margin: 14px 0 6px;
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+    .check-row label { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font-weight: 500; margin: 0; }
+    .check-row input { accent-color: var(--accent); }
+
+    .form-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+
+    .feedback-box {
+      margin-top: 16px;
+      border-radius: var(--radius-md);
+      padding: 13px 15px;
+      font-size: 13px;
+      border: 1px solid var(--border);
+    }
+    .feedback-box.ok { background: var(--success-bg); border-color: var(--success-border); color: #124E37; }
+    .feedback-box.err { background: var(--failure-bg); border-color: var(--failure-border); color: #8A2424; }
+    .feedback-box.warn { background: var(--warning-bg); border-color: var(--warning-border); color: #78350F; }
+    .feedback-box ul { margin: 6px 0 0 18px; padding: 0; }
+    .feedback-box li { margin-bottom: 3px; }
+
+    /* Real stage stepper (NO fake percentages) */
+    .stage-steps {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin: 14px 0 16px;
+    }
+    @media (max-width: 520px) { .stage-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .stage-step {
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      font-weight: 500;
+      text-align: center;
+    }
+    .stage-step.is-active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .stage-step.is-done {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      color: var(--success);
+      font-weight: 600;
+    }
+    .stage-step.is-err {
+      background: var(--failure-bg);
+      border-color: var(--failure-border);
+      color: var(--failure);
+      font-weight: 600;
+    }
+    .job-log {
+      background: #0B1220;
+      color: #E2E8F0;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.55;
+      border-radius: var(--radius-md);
+      padding: 13px 15px;
+      max-height: 280px;
+      overflow: auto;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      margin: 10px 0 0;
+    }
+    .result-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .inline-btn {
+      background: transparent;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 4px 9px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-primary);
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .inline-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .inline-btn.danger:hover { border-color: var(--failure); color: var(--failure); }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-nav">
+    <div class="nav-inner">
+      <a class="brand" href="../index.html" aria-label="BumpTrace home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+            <path d="M3 3v10h10" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="7" cy="8" r="1.8" fill="#4361EE"/><circle cx="12" cy="4" r="1.8" fill="#FFFFFF"/>
+            <path d="M8.3 6.9l2.4-2" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+        </span>
+        BumpTrace
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="../analyze/" aria-current="page">Analyze</a>
+        <a href="../how-it-works/">How it works</a>
+        <a href="../capabilities/">Capabilities</a>
+        <a href="../benchmarks/">Benchmarks</a>
+        <a href="../docs/">Docs</a>
+        <a href="../limitations/">Limitations</a>
+        <a href="../reports/">Reports</a>
+      </nav>
+      <div class="nav-right">
+        <a class="nav-cta" href="https://github.com/prayaglohakare-stack/BumpTrace">GitHub</a>
+        <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-label="Toggle navigation menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+    <nav class="nav-drawer" data-nav-drawer aria-label="Mobile">
+      <a href="../index.html">Home</a>
+      <a href="../analyze/" aria-current="page">Analyze</a>
+      <a href="../how-it-works/">How it works</a>
+      <a href="../capabilities/">Capabilities</a>
+      <a href="../benchmarks/">Benchmarks</a>
+      <a href="../docs/">Docs</a>
+      <a href="../limitations/">Limitations</a>
+      <a href="../reports/">Reports</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="page-hero">
+      <div class="aurora" aria-hidden="true"></div>
+      <div class="container">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="../index.html">Home</a><span class="sep">/</span><span>Analyze your project</span>
+        </nav>
+        <h1 class="display-title">Analyze your <em>project.</em></h1>
+        <p class="lead">
+          Submit a GitHub repository with two refs or upload two Maven project ZIP archives to run BumpTrace's real diagnostic pipeline on your local machine.
+        </p>
+      </div>
+    </section>
+
+    <section class="section section-tight">
+      <div class="container">
+        <!-- Honest Local Execution Security Callout -->
+        <div class="callout" style="margin-bottom:18px">
+          <strong>Local-only execution &mdash; not a secure sandbox.</strong>
+          Maven projects can execute arbitrary plugins and tests. The BumpTrace HTTP backend binds strictly to <code>127.0.0.1</code> and runs builds in temporary workspace copies sharing your host OS, network, and <code>~/.m2/repository</code>. Only analyze repositories and archives you trust to run locally.
+        </div>
+
+        <!-- Backend Health Bar -->
+        <div class="health-bar" role="status" aria-live="polite">
+          <div class="health-left">
+            <span class="health-dot" id="health-dot" aria-hidden="true"></span>
+            <strong id="health-title">Checking local backend&hellip;</strong>
+            <span class="health-meta" id="health-meta"></span>
+          </div>
+          <div class="backend-url-row">
+            <label for="api-base-input" style="font-size:12px;color:var(--text-secondary);font-weight:600">Local API:</label>
+            <input id="api-base-input" type="url" value="http://127.0.0.1:8090" aria-label="Local BumpTrace backend URL" />
+            <button type="button" class="inline-btn" id="health-refresh-btn">Check</button>
+          </div>
+        </div>
+
+        <!-- Local API Token Bar (sessionStorage only; never in URLs) -->
+        <div class="token-bar">
+          <div>
+            <strong>Local API token</strong>
+            <span style="color:var(--text-secondary);font-size:12px;margin-left:6px">Required for validation, jobs &amp; reports (<code>X-BumpTrace-Token</code>, stored in <code>sessionStorage</code> only).</span>
+          </div>
+          <div class="token-bar-controls">
+            <input id="api-token-input" type="password" placeholder="Paste token from server banner" autocomplete="off" spellcheck="false" aria-label="Local BumpTrace API token" />
+            <button type="button" class="inline-btn" id="token-apply-btn">Use token</button>
+            <button type="button" class="inline-btn" id="token-clear-btn">Clear</button>
+          </div>
+        </div>
+
+        <!-- Offline backend helper (shown automatically if server unreachable) -->
+        <div class="code-window" id="offline-help" hidden style="margin-bottom:22px">
+          <div class="code-window-bar">
+            <span>Start the local BumpTrace backend</span>
+            <button class="copy-btn" type="button" data-copy="cmd-start-server">Copy</button>
+          </div>
+          <pre id="cmd-start-server">export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+mvn -B -ntp clean package -DskipTests
+java -jar target/bumptrace-0.1.0-SNAPSHOT.jar server --port 8090 --static-dir docs
+
+# Then open: http://127.0.0.1:8090/analyze/</pre>
+        </div>
+
+        <div class="analyze-grid">
+          <!-- Left: Project Input & Configuration Form -->
+          <div class="card">
+            <div class="mode-tabs" role="tablist" aria-label="Project source mode">
+              <button type="button" role="tab" class="mode-tab is-active" id="tab-github" aria-selected="true" aria-controls="panel-github">GitHub repository</button>
+              <button type="button" role="tab" class="mode-tab" id="tab-zip" aria-selected="false" aria-controls="panel-zip">ZIP uploads</button>
+            </div>
+
+            <form id="analyze-form" novalidate>
+              <!-- GitHub Mode -->
+              <div id="panel-github" role="tabpanel" aria-labelledby="tab-github">
+                <div class="field">
+                  <label for="repo-url">Repository URL (HTTPS)</label>
+                  <input id="repo-url" type="url" placeholder="https://github.com/assertj/assertj-guava" autocomplete="off" />
+                  <div class="field-hint">Public <code>https://github.com/&lt;owner&gt;/&lt;repo&gt;</code> URL only. Other hosts, credentials, queries, <code>file://</code>, and <code>ssh://</code> are rejected.</div>
+                </div>
+                <div class="grid-2">
+                  <div class="field">
+                    <label for="pre-ref">Known-good ref</label>
+                    <input id="pre-ref" type="text" placeholder="5705970602" autocomplete="off" />
+                    <div class="field-hint">Branch, tag, or commit SHA.</div>
+                  </div>
+                  <div class="field">
+                    <label for="breaking-ref">Suspected breaking ref</label>
+                    <input id="breaking-ref" type="text" placeholder="0968864d08" autocomplete="off" />
+                    <div class="field-hint">Must differ from known-good ref.</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ZIP Mode -->
+              <div id="panel-zip" role="tabpanel" aria-labelledby="tab-zip" hidden>
+                <div class="field">
+                  <label for="zip-project-name">Project label (optional)</label>
+                  <input id="zip-project-name" type="text" placeholder="my-org/my-maven-project" autocomplete="off" />
+                </div>
+                <div class="field">
+                  <label for="pre-zip">Known-good Maven project ZIP</label>
+                  <div class="dropzone" id="pre-dropzone">
+                    <input id="pre-zip" type="file" accept=".zip,application/zip" />
+                    <div class="dropzone-file" id="pre-zip-info">Max 50 MiB compressed &middot; must contain <code>pom.xml</code> (root or single wrapper folder).</div>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="breaking-zip">Suspected breaking Maven project ZIP</label>
+                  <div class="dropzone" id="breaking-dropzone">
+                    <input id="breaking-zip" type="file" accept=".zip,application/zip" />
+                    <div class="dropzone-file" id="breaking-zip-info">Max 50 MiB compressed &middot; Zip Slip, absolute paths &amp; zip-bombs are rejected.</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Shared Configuration -->
+              <div style="margin-top:20px;padding-top:18px;border-top:1px solid var(--border)">
+                <h2 style="margin:0 0 12px;font-size:14.5px;font-weight:700">Execution configuration</h2>
+
+                <div class="field">
+                  <label>Maven goals</label>
+                  <div class="goals-grid" role="group" aria-label="Select Maven goals">
+                    <label class="goal-pill"><input type="checkbox" name="goal" value="validate" />validate</label>
+                    <label class="goal-pill"><input type="checkbox" name="goal" value="compile" />compile</label>
+                    <label class="goal-pill"><input type="checkbox" name="goal" value="test-compile" />test-compile</label>
+                    <label class="goal-pill"><input type="checkbox" name="goal" value="test" />test</label>
+                    <label class="goal-pill"><input type="checkbox" name="goal" value="package" />package</label>
+                    <label class="goal-pill"><input type="checkbox" name="goal" value="verify" checked />verify</label>
+                  </div>
+                  <div class="field-hint">Only standard lifecycle goals are accepted (no arbitrary Maven flags).</div>
+                </div>
+
+                <div class="grid-2">
+                  <div class="field">
+                    <label for="timeout-seconds">Per-build timeout (seconds)</label>
+                    <input id="timeout-seconds" type="number" min="30" max="900" value="240" />
+                    <div class="field-hint">Allowed range: 30&ndash;900 s.</div>
+                  </div>
+                  <div class="field">
+                    <label for="java-home">JAVA_HOME override (optional)</label>
+                    <input id="java-home" type="text" placeholder="Leave blank for server default" autocomplete="off" />
+                    <div class="field-hint">Must contain executable <code>bin/java</code>.</div>
+                  </div>
+                </div>
+
+                <div class="check-row">
+                  <label><input type="checkbox" id="opt-offline" />Offline mode (<code>-o</code>)</label>
+                  <label><input type="checkbox" id="opt-docker" />Use Docker (<code>--use-docker</code>)</label>
+                </div>
+                <div class="field-hint" id="docker-hint" style="margin-top:4px"></div>
+              </div>
+
+              <div class="form-actions">
+                <button type="button" class="btn btn-secondary" id="validate-btn">Validate configuration</button>
+                <button type="submit" class="btn btn-primary" id="submit-btn">Run analysis</button>
+              </div>
+
+              <div id="validation-feedback" hidden></div>
+            </form>
+          </div>
+
+          <!-- Right: Active Job Status & Live Logs -->
+          <div class="card" id="job-panel">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+              <h2 style="margin:0;font-size:16px;font-weight:700">Analysis status</h2>
+              <span class="badge badge-neutral" id="job-status-badge">Idle</span>
+            </div>
+            <p class="card-copy" id="job-stage-msg" style="font-size:13.5px">
+              Submit a repository or ZIP pair to start a real local BumpTrace job. State and logs persist across browser refreshes.
+            </p>
+
+            <div class="stage-steps" aria-label="Analysis lifecycle stages">
+              <div class="stage-step" data-stage="QUEUED">Queued</div>
+              <div class="stage-step" data-stage="PREPARING_WORKSPACES">Workspaces</div>
+              <div class="stage-step" data-stage="RUNNING_ANALYSIS">Analysis</div>
+              <div class="stage-step" data-stage="COMPLETE">Result</div>
+            </div>
+
+            <div id="job-meta-block" hidden style="font-size:12.5px;color:var(--text-secondary);margin-bottom:10px">
+              <div>Job ID: <code id="job-id-text"></code></div>
+              <div id="job-verdict-row" hidden style="margin-top:4px">Verdict: <strong id="job-verdict-text" style="color:var(--text-primary)"></strong></div>
+              <div id="job-error-row" hidden style="margin-top:4px;color:var(--failure)"></div>
+            </div>
+
+            <div class="result-actions" id="job-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="open-html-btn" disabled>Open HTML report</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="open-json-btn" disabled>Open report.json</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="download-json-btn" disabled>Download JSON</button>
+            </div>
+
+            <div style="margin-top:16px">
+              <div style="display:flex;justify-content:space-between;align-items:center">
+                <strong style="font-size:12.5px;color:var(--text-primary)">Execution log</strong>
+                <span style="font-size:11.5px;color:var(--text-secondary)" id="log-updated">Real backend output</span>
+              </div>
+              <pre class="job-log" id="job-log-output">No job selected yet.</pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Local Jobs -->
+        <div class="section section-tight" style="padding-bottom:12px">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px">
+            <h2 class="section-title" style="font-size:1.85rem;margin:0">Recent local jobs</h2>
+            <button type="button" class="inline-btn" id="refresh-jobs-btn">Refresh list</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Project</th>
+                  <th>Source</th>
+                  <th>Status</th>
+                  <th>Goals</th>
+                  <th>Created</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="jobs-table-body">
+                <tr><td colspan="6" style="color:var(--text-secondary)">Connect to the local backend to view persisted jobs.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <div class="brand" style="margin-bottom:10px">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                <path d="M3 3v10h10" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="7" cy="8" r="1.8" fill="#4361EE"/><circle cx="12" cy="4" r="1.8" fill="#FFFFFF"/>
+                <path d="M8.3 6.9l2.4-2" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
+              </svg>
+            </span>
+            BumpTrace
+          </div>
+          <p class="card-copy" style="max-width:34ch;font-size:13px">Deterministic, evidence-first diagnostics for breaking Java/Maven dependency updates.</p>
+        </div>
+        <div class="footer-col">
+          <h4>Product</h4>
+          <a href="../analyze/">Analyze your project</a>
+          <a href="../how-it-works/">How it works</a>
+          <a href="../capabilities/">Capabilities</a>
+          <a href="../benchmarks/">Benchmarks</a>
+        </div>
+        <div class="footer-col">
+          <h4>Resources</h4>
+          <a href="../docs/">Getting started</a>
+          <a href="../docs/running-analysis/">Running an analysis</a>
+          <a href="../docs/architecture/">Architecture</a>
+          <a href="../limitations/">Limitations</a>
+        </div>
+        <div class="footer-col">
+          <h4>Project</h4>
+          <a href="https://github.com/prayaglohakare-stack/BumpTrace">GitHub repository</a>
+          <a href="../reports/">Diagnostic reports</a>
+          <a href="../demo/assertj-guava-0968864d08/report.html">Example HTML report</a>
+          <a href="../report/BumpTrace-OpenVerse-R2-Report.pdf">Project report (PDF)</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>MIT License &middot; Team <code>.git ignore</code> (Prayag Lohakare, VIT Pune, solo)</span>
+        <span>Local-only backend (127.0.0.1) &middot; Not a public sandbox</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/site.js"></script>
+  <script src="../assets/analyze.js"></script>
+</body>
+</html>

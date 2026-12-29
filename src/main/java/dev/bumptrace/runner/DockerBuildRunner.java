@@ -7,6 +7,7 @@ import dev.bumptrace.model.BuildOutcome.Status;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * Containerized Maven build runner adapter.
@@ -33,12 +34,20 @@ public final class DockerBuildRunner implements BuildRunner {
 
     @Override
     public BuildOutcome runBuild(String label, Path projectDir, List<String> mavenGoals) {
+        return runBuild(label, projectDir, mavenGoals, null);
+    }
+
+    @Override
+    public BuildOutcome runBuild(String label, Path projectDir, List<String> mavenGoals, Consumer<String> logListener) {
         long start = System.currentTimeMillis();
         String probe = BuildRunner.readCommandCombined(List.of("docker", "info"), 8);
         if (!probe.contains("Server Version:")) {
             String reason = probe.isBlank()
                     ? "Docker daemon unreachable or CLI unavailable."
                     : probe.lines().findFirst().orElse("Docker unavailable.");
+            if (logListener != null) {
+                logListener.accept("[" + label + "] Docker unavailable: " + LogSanitizer.redact(reason));
+            }
             return new BuildOutcome(
                     label, Status.ENVIRONMENT_ERROR, FailureCategory.ENVIRONMENT_ERROR,
                     -1, System.currentTimeMillis() - start,
@@ -70,7 +79,8 @@ public final class DockerBuildRunner implements BuildRunner {
             ProcessBuilder pb = new ProcessBuilder(cmd);
             pb.redirectErrorStream(true);
             Process process = pb.start();
-            BuildRunner.ProcessResult res = BuildRunner.executeWithTimeout(process, timeoutSeconds);
+            BuildRunner.ProcessResult res = BuildRunner.executeWithTimeout(process, timeoutSeconds,
+                    logListener != null ? line -> logListener.accept("[" + label + "] " + line) : null);
             long elapsed = System.currentTimeMillis() - start;
             if (!res.finished()) {
                 var c = classifier.classify(-1, true, res.output());

@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Limitations &amp; Research Boundaries — BumpTrace</title>
+  <meta name="description" content="Transparent engineering limitations of BumpTrace v0.1.0-SNAPSHOT: prototype status, single validated BUMP case, Docker availability, JDK 21 vs. Java 11, delta debugging, OSGi bnd-resolver, and static ASM boundaries." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/site.css" />
+  <style>
+    .bump-bars { display: flex; flex-direction: column; gap: 14px; margin-top: 18px; }
+    .bump-bar-row { display: grid; grid-template-columns: 220px 1fr 110px; gap: 14px; align-items: center; font-size: 13.5px; }
+    @media (max-width: 680px) { .bump-bar-row { grid-template-columns: 1fr; gap: 6px; } }
+    .bump-track { height: 14px; border-radius: var(--radius-pill); background: var(--surface-subtle); overflow: hidden; }
+    .bump-fill { height: 100%; border-radius: var(--radius-pill); }
+    .lim-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--warning);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+    }
+    .lim-card h3 { margin: 8px 0 8px; font-size: 16.5px; font-weight: 600; }
+    .lim-card p { margin: 0; font-size: 14px; color: var(--text-secondary); line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-nav">
+    <div class="nav-inner">
+      <a class="brand" href="../index.html" aria-label="BumpTrace home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+            <path d="M3 3v10h10" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="7" cy="8" r="1.8" fill="#4361EE"/><circle cx="12" cy="4" r="1.8" fill="#FFFFFF"/>
+            <path d="M8.3 6.9l2.4-2" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+        </span>
+        BumpTrace
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="../analyze/">Analyze</a>
+        <a href="../how-it-works/">How it works</a>
+        <a href="../capabilities/">Capabilities</a>
+        <a href="../benchmarks/">Benchmarks</a>
+        <a href="../docs/">Docs</a>
+        <a href="../limitations/" aria-current="page">Limitations</a>
+        <a href="../reports/">Reports</a>
+      </nav>
+      <div class="nav-right">
+        <a class="nav-cta" href="https://github.com/prayaglohakare-stack/BumpTrace">GitHub</a>
+        <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-label="Toggle navigation menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+    <nav class="nav-drawer" data-nav-drawer aria-label="Mobile">
+      <a href="../index.html">Home</a>
+      <a href="../analyze/">Analyze</a>
+      <a href="../how-it-works/">How it works</a>
+      <a href="../capabilities/">Capabilities</a>
+      <a href="../benchmarks/">Benchmarks</a>
+      <a href="../docs/">Docs</a>
+      <a href="../limitations/" aria-current="page">Limitations</a>
+      <a href="../reports/">Reports</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="page-hero">
+      <div class="aurora" aria-hidden="true"></div>
+      <div class="container">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="../index.html">Home</a><span class="sep">/</span><span>Limitations</span>
+        </nav>
+        <h1 class="display-title">What is verified, and what is <em>not.</em></h1>
+        <p class="lead">
+          Credible developer tools state their boundaries plainly. BumpTrace is a focused prototype (<code>v0.1.0-SNAPSHOT</code>, not production-ready), and every unresolved constraint documented in the repository appears below.
+        </p>
+      </div>
+    </section>
+
+    <!-- Benchmark coverage chart -->
+    <section class="section">
+      <div class="container">
+        <div class="section-head reveal">
+          <h2 class="section-title">One of five BUMP categories validated live.</h2>
+          <p class="section-lead">
+            The BUMP benchmark (Reyes et al., SANER 2024; <code>arXiv:2401.09906</code>) catalogs <strong>571</strong> reproducible failures across 153 Java/Maven projects. BumpTrace has been experimentally validated on <strong>one</strong> <code>ENFORCER_FAILURE</code> case.
+          </p>
+        </div>
+
+        <div class="card reveal">
+          <div class="bump-bars">
+            <div class="bump-bar-row">
+              <div><strong>Compilation Failure</strong><div style="font-size:12px;color:var(--text-secondary)">Not yet validated live</div></div>
+              <div class="bump-track"><div class="bump-fill" style="width:100%;background:#CBD5E1"></div></div>
+              <div class="mono" style="font-size:12.5px;text-align:right">243 (43%)</div>
+            </div>
+            <div class="bump-bar-row">
+              <div><strong>Test Failure</strong><div style="font-size:12px;color:var(--text-secondary)">Not yet validated live</div></div>
+              <div class="bump-track"><div class="bump-fill" style="width:77%;background:#CBD5E1"></div></div>
+              <div class="mono" style="font-size:12.5px;text-align:right">188 (33%)</div>
+            </div>
+            <div class="bump-bar-row">
+              <div><strong>Enforcer Failure</strong><div style="font-size:12px;color:var(--warning);font-weight:600">1 case validated (0968864d08)</div></div>
+              <div class="bump-track"><div class="bump-fill" style="width:50%;background:var(--warning)"></div></div>
+              <div class="mono" style="font-size:12.5px;text-align:right">121 (21%)</div>
+            </div>
+            <div class="bump-bar-row">
+              <div><strong>Dependency Lock Failure</strong><div style="font-size:12px;color:var(--text-secondary)">Not yet validated live</div></div>
+              <div class="bump-track"><div class="bump-fill" style="width:6%;background:#CBD5E1"></div></div>
+              <div class="mono" style="font-size:12.5px;text-align:right">14 (2%)</div>
+            </div>
+            <div class="bump-bar-row">
+              <div><strong>Resolution Failure</strong><div style="font-size:12px;color:var(--text-secondary)">Not yet validated live</div></div>
+              <div class="bump-track"><div class="bump-fill" style="width:2.5%;background:#CBD5E1"></div></div>
+              <div class="mono" style="font-size:12.5px;text-align:right">5 (1%)</div>
+            </div>
+          </div>
+          <p style="margin:16px 0 0;font-size:12.5px;color:var(--text-secondary)">
+            Source: <code>github.com/chains-project/bump</code> &middot; <code>zenodo.org/records/10041883</code>. Rounded percentages match the published paper; raw counts sum to 571.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Honest Boundary Cards -->
+    <section class="section section-surface">
+      <div class="container">
+        <div class="section-head reveal">
+          <h2 class="section-title">Detailed technical boundaries.</h2>
+          <p class="section-lead">Every item below reflects direct observation from the current host and repository implementation.</p>
+        </div>
+
+        <div class="grid-2 reveal">
+          <article class="lim-card">
+            <span class="badge badge-warn">Prototype status</span>
+            <h3>Not production-ready or deployed</h3>
+            <p>BumpTrace <code>v0.1.0-SNAPSHOT</code> is a local shaded CLI prototype built for OpenVerse '26. It is not hosted as a service, does not watch pull requests automatically, and is not claimed to be production-ready.</p>
+          </article>
+
+          <article class="lim-card">
+            <span class="badge badge-warn">Isolation</span>
+            <h3>Docker execution untested end-to-end</h3>
+            <p>Docker CLI <code>29.10.2</code> is installed, but <code>unix:///var/run/docker.sock</code> returned <code>permission denied</code>. Passing <code>--use-docker</code> exits honestly with code <code>2</code> (<code>ENVIRONMENT_ERROR</code>). Live runs used <strong>local temporary-copy execution</strong> sharing the host OS, network, and <code>~/.m2/repository</code>.</p>
+          </article>
+
+          <article class="lim-card">
+            <span class="badge badge-warn">JDK version</span>
+            <h3>Recorded on OpenJDK 21 vs. BUMP's Java 11</h3>
+            <p>BUMP originally reproduced <code>assertj/assertj-guava</code> PR #98 on Java 11. No JDK 11 is installed on the recording host (only OpenJDK 21 and 25), so target builds ran via <code>--java-home /usr/lib/jvm/java-21-openjdk-amd64</code>.</p>
+          </article>
+
+          <article class="lim-card">
+            <span class="badge badge-warn">Algorithm scope</span>
+            <h3>No delta debugging for coupled updates</h3>
+            <p>Version-reversion experiments revert one <code>VERSION_CHANGED</code> dependency at a time. When two or more dependencies must be reverted together, BumpTrace may report <code>NO_EFFECT</code> or <code>SIGNATURE_CHANGED</code>. Delta debugging is not implemented.</p>
+          </article>
+
+          <article class="lim-card">
+            <span class="badge badge-warn">Exclusion caveat</span>
+            <h3><code>TRIGGER_LOCATED</code> is not a safe fix</h3>
+            <p>In standalone <code>mvn verify</code>, <code>bnd-resolver:6.2.0:resolve</code> still resolved <code>net.bytebuddy.byte-buddy;version='[1.12.9,1.12.10)'</code> into OSGi <code>-runbundles</code> even after Maven's <code>&lt;exclusion&gt;</code> removed it from <code>dependency:tree</code>. Runtime callers using Byte Buddy-backed AssertJ APIs could throw <code>NoClassDefFoundError</code>.</p>
+          </article>
+
+          <article class="lim-card">
+            <span class="badge badge-warn">Bytecode scope</span>
+            <h3>Unmatched ASM signatures &ne; API deletions</h3>
+            <p><code>BytecodeApiDiffer</code> separates companion JAR relocations, <code>ACC_BRIDGE</code> matches, and non-constructor superclass moves inside <code>postApi</code>. It does not inspect external superclass JARs, distinguish visibility narrowing from deletion, or catch behavioral regressions without signature changes.</p>
+          </article>
+
+          <article class="lim-card">
+            <span class="badge badge-neutral">Maven graphs</span>
+            <h3>Single-occurrence &amp; single-module diffs</h3>
+            <p><code>DependencyDiffer</code> retains the shallowest occurrence per <code>groupId:artifactId[:classifier]</code> matching Maven nearest-definition mediation. Multi-module reactor diffs and secondary duplicate paths are not yet supported.</p>
+          </article>
+
+          <article class="lim-card">
+            <span class="badge badge-neutral">Local server security</span>
+            <h3>Loopback-only &mdash; never expose publicly</h3>
+            <p>The <code>/analyze/</code> backend binds exclusively to <code>127.0.0.1</code>, enforces <code>X-BumpTrace-Token</code> auth, exact Origin/CORS parsing, <code>github.com</code>-only HTTPS fetching with public DNS validation, hardened ZIP checks, minimal subprocess env allowlists, and secret redaction. Even so, executing arbitrary Maven projects is <strong>not</strong> sandboxed and must remain local-only.</p>
+          </article>
+
+          <article class="lim-card">
+            <span class="badge badge-neutral">Report export</span>
+            <h3>PDF rendered via PyCairo, not LibreOffice</h3>
+            <p>Because LibreOffice (<code>soffice</code>) was not installed on the build host, the companion PDF under <code>docs/report/</code> was generated with PyCairo from matching content rather than converted directly from the <code>.docx</code> template.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-tight">
+      <div class="container" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px">
+        <div>
+          <h2 class="section-title" style="font-size:2rem;margin-bottom:4px">Inspect the raw Docker probe evidence.</h2>
+          <p class="section-lead" style="font-size:14.5px">Verify the exact <code>exit 2</code> behavior recorded when <code>--use-docker</code> cannot reach the daemon.</p>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px">
+          <a class="btn btn-primary" href="../demo/assertj-guava-0968864d08/docker-probe.txt">View docker-probe.txt</a>
+          <a class="btn btn-secondary" href="../reports/">Browse report archive</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <div class="brand" style="margin-bottom:10px">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                <path d="M3 3v10h10" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="7" cy="8" r="1.8" fill="#4361EE"/><circle cx="12" cy="4" r="1.8" fill="#FFFFFF"/>
+                <path d="M8.3 6.9l2.4-2" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
+              </svg>
+            </span>
+            BumpTrace
+          </div>
+          <p class="card-copy" style="max-width:34ch;font-size:13px">Deterministic, evidence-first diagnostics for breaking Java/Maven dependency updates.</p>
+        </div>
+        <div class="footer-col">
+          <h4>Product</h4>
+          <a href="../how-it-works/">How it works</a>
+          <a href="../capabilities/">Capabilities</a>
+          <a href="../benchmarks/">Benchmarks</a>
+          <a href="../reports/">Diagnostic reports</a>
+        </div>
+        <div class="footer-col">
+          <h4>Resources</h4>
+          <a href="../docs/">Getting started</a>
+          <a href="../docs/running-analysis/">Running an analysis</a>
+          <a href="../docs/architecture/">Architecture</a>
+          <a href="../limitations/">Limitations</a>
+        </div>
+        <div class="footer-col">
+          <h4>Project</h4>
+          <a href="https://github.com/prayaglohakare-stack/BumpTrace">GitHub repository</a>
+          <a href="../demo/assertj-guava-0968864d08/report.html">Standalone HTML report</a>
+          <a href="../demo/assertj-guava-0968864d08/report.json">Raw report.json</a>
+          <a href="../report/BumpTrace-OpenVerse-R2-Report.pdf">Project report (PDF)</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>MIT License &middot; Team <code>.git ignore</code> (Prayag Lohakare, VIT Pune, solo)</span>
+        <span>Recorded outputs captured on OpenJDK 21.0.13.1 &middot; Static site (no backend)</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/site.js"></script>
+</body>
+</html>

@@ -8,3 +8,4 @@ target/
 *.class
 dependency-reduced-pom.xml
 docs/report/render-tmp/
+.bumptrace-jobs/

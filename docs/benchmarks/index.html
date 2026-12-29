@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Benchmark Case Study: assertj-guava — BumpTrace</title>
+  <meta name="description" content="Technical case study of BUMP benchmark case 0968864d08 (assertj/assertj-guava PR #98), showing dependency tree diff, Maven Enforcer failure, version reversion, automated exclusion, and OSGi bnd-resolver caveats." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../assets/site.css" />
+  <style>
+    .case-meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 20px;
+    }
+    .case-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 24px;
+    }
+    @media (max-width: 820px) { .case-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 480px) { .case-kpis { grid-template-columns: 1fr; } }
+    .case-kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+    }
+    .case-kpi .lbl { font-size: 11.5px; color: var(--text-secondary); margin-bottom: 4px; }
+    .case-kpi .val { font-family: var(--font-mono); font-size: 1.05rem; font-weight: 600; color: var(--text-primary); }
+    .case-kpi .hint { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+    .verdict-meta {
+      display: flex; flex-wrap: wrap; gap: 10px 18px;
+      margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border);
+      font-size: 12.5px; color: var(--text-secondary);
+    }
+    .verdict-meta strong { color: var(--text-primary); font-family: var(--font-mono); }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-nav">
+    <div class="nav-inner">
+      <a class="brand" href="../index.html" aria-label="BumpTrace home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+            <path d="M3 3v10h10" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="7" cy="8" r="1.8" fill="#4361EE"/><circle cx="12" cy="4" r="1.8" fill="#FFFFFF"/>
+            <path d="M8.3 6.9l2.4-2" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+        </span>
+        BumpTrace
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="../analyze/">Analyze</a>
+        <a href="../how-it-works/">How it works</a>
+        <a href="../capabilities/">Capabilities</a>
+        <a href="../benchmarks/" aria-current="page">Benchmarks</a>
+        <a href="../docs/">Docs</a>
+        <a href="../limitations/">Limitations</a>
+        <a href="../reports/">Reports</a>
+      </nav>
+      <div class="nav-right">
+        <a class="nav-cta" href="https://github.com/prayaglohakare-stack/BumpTrace">GitHub</a>
+        <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-label="Toggle navigation menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+    <nav class="nav-drawer" data-nav-drawer aria-label="Mobile">
+      <a href="../index.html">Home</a>
+      <a href="../analyze/">Analyze</a>
+      <a href="../how-it-works/">How it works</a>
+      <a href="../capabilities/">Capabilities</a>
+      <a href="../benchmarks/" aria-current="page">Benchmarks</a>
+      <a href="../docs/">Docs</a>
+      <a href="../limitations/">Limitations</a>
+      <a href="../reports/">Reports</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="page-hero">
+      <div class="aurora" aria-hidden="true"></div>
+      <div class="container">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="../index.html">Home</a><span class="sep">/</span><span>Benchmarks</span>
+        </nav>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px">
+          <span class="badge badge-neutral">Recorded case study &middot; BUMP SANER 2024</span>
+          <span class="badge badge-fail">ENFORCER_FAILURE</span>
+          <span class="badge badge-warn">Run on OpenJDK 21 (BUMP used Java 11)</span>
+        </div>
+        <h1 class="display-title"><code>assertj-guava</code> PR #98:<br/>a minor bump that <em>unshaded</em> Byte Buddy.</h1>
+        <p class="lead">
+          Dependabot bumped <code>org.assertj:assertj-core</code> from <code>3.22.0</code> to <code>3.23.0</code>. The PR diff showed a single line &mdash; yet Maven Enforcer immediately broke on a brand-new transitive compile dependency.
+        </p>
+        <div class="case-meta-strip">
+          <span class="chip">Case: 0968864d08e0fce1e5e1caaf89afddd2cc1b2569</span>
+          <span class="chip">Pre: 5705970602</span>
+          <span class="chip">Goals: verify</span>
+          <a class="btn btn-primary btn-sm" href="../demo/assertj-guava-0968864d08/report.html">Open full HTML report</a>
+        </div>
+
+        <div class="case-kpis">
+          <div class="case-kpi">
+            <div class="lbl">Pre-update baseline</div>
+            <div class="val" style="color:var(--success)">PASS &middot; 18,103 ms</div>
+            <div class="hint">Exit 0 (Maven total 15.844 s)</div>
+          </div>
+          <div class="case-kpi">
+            <div class="lbl">Breaking update</div>
+            <div class="val" style="color:var(--failure)">FAIL &middot; 4,417 ms</div>
+            <div class="hint">Exit 1 (ENFORCER_FAILURE)</div>
+          </div>
+          <div class="case-kpi">
+            <div class="lbl">Dependency graph delta</div>
+            <div class="val">1 changed / +1 / -0</div>
+            <div class="hint">Pre 16 nodes &rarr; Post 17 nodes</div>
+          </div>
+          <div class="case-kpi">
+            <div class="lbl">Bytecode diff (ASM)</div>
+            <div class="val">2,260 / 17</div>
+            <div class="hint">Relocated vs. unmatched signatures</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- One-line PR diff + Resolved Tree Diff -->
+    <section class="section">
+      <div class="container">
+        <div class="section-head reveal">
+          <h2 class="section-title">What the PR diff showed vs. what Maven resolved.</h2>
+          <p class="section-lead">
+            The repository's Enforcer <code>bannedDependencies</code> rule restricts <code>compile</code>-scope dependencies to <code>org.assertj:assertj-core</code>. Unshading Byte Buddy silently crossed that boundary.
+          </p>
+        </div>
+
+        <div class="grid-2 reveal">
+          <div class="code-window">
+            <div class="code-window-bar">
+              <span>pom.xml diff (5705970602 &rarr; 0968864d08)</span>
+              <span>direct bump</span>
+            </div>
+            <pre><span class="tok-dim">    &lt;dependency&gt;
+      &lt;groupId&gt;org.assertj&lt;/groupId&gt;
+      &lt;artifactId&gt;assertj-core&lt;/artifactId&gt;</span>
+<span class="tok-err">-     &lt;version&gt;3.22.0&lt;/version&gt;</span>
+<span class="tok-ok">+     &lt;version&gt;3.23.0&lt;/version&gt;</span>
+<span class="tok-dim">    &lt;/dependency&gt;</span></pre>
+          </div>
+
+          <div class="code-window">
+            <div class="code-window-bar">
+              <span>mvn dependency:tree diff</span>
+              <span>16 &rarr; 17 nodes</span>
+            </div>
+            <pre>org.assertj:assertj-guava:jar:3.4.1-SNAPSHOT
+<span class="tok-err">-+- org.assertj:assertj-core:jar:3.22.0:compile</span>
+<span class="tok-ok">++- org.assertj:assertj-core:jar:3.23.0:compile</span>
+<span class="tok-warn">+|  \- net.bytebuddy:byte-buddy:jar:1.12.10:compile</span>
+<span class="tok-dim">+- com.google.guava:guava:jar:31.1-jre:provided
+\- org.junit.jupiter:junit-jupiter:jar:5.8.2:test</span></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dark Enforcer Failure Replay -->
+    <section class="section section-dark on-dark">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="badge badge-dark" style="margin-bottom:12px">Captured failure signature</span>
+          <h2 class="section-title">Exact Maven Enforcer output.</h2>
+          <p class="section-lead">Reproduced via <code>mvn -B -ntp verify</code> on OpenJDK <code>21.0.13.1</code> in a temporary copy of commit <code>0968864d08</code>.</p>
+        </div>
+
+        <div class="code-window reveal">
+          <div class="code-window-bar">
+            <span>breaking-update &middot; exit 1 &middot; 4,417 ms</span>
+            <button class="copy-btn" type="button" data-copy="enforcer-log">Copy</button>
+          </div>
+          <pre id="enforcer-log">[INFO] --- enforcer:3.0.0:enforce (enforce-java-and-dependencies) @ assertj-guava ---
+<span class="tok-warn">[WARNING] Rule 0: org.apache.maven.plugins.enforcer.BannedDependencies failed with message:</span>
+<span class="tok-err">Found Banned Dependency: net.bytebuddy:byte-buddy:jar:1.12.10</span>
+Use 'mvn dependency:tree' to locate the source of the banned dependencies.
+[INFO] BUILD FAILURE
+<span class="tok-err">[ERROR] Failed to execute goal org.apache.maven.plugins:maven-enforcer-plugin:3.0.0:enforce (enforce-java-and-dependencies) on project assertj-guava: Some Enforcer rules have failed.</span></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Experimental Verification: CONFIRMED_CAUSE vs TRIGGER_LOCATED -->
+    <section class="section">
+      <div class="container">
+        <div class="section-head reveal">
+          <h2 class="section-title">Two separate experiments, two distinct meanings.</h2>
+          <p class="section-lead">
+            BumpTrace never conflates reverting a breaking upgrade with excluding a transitive dependency. Both interventions ran automatically in <code>analyze --goals verify</code>.
+          </p>
+        </div>
+
+        <div class="grid-2 reveal">
+          <div class="verdict-ring">
+            <div class="verdict-ring-inner">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+                <span class="badge badge-pass">CONFIRMED_CAUSE</span>
+                <span class="mono" style="font-size:11.5px;color:var(--text-secondary)">Version reversion</span>
+              </div>
+              <h3 class="card-title">Pin <code>org.assertj:assertj-core</code> &rarr; <code>3.22.0</code></h3>
+              <p class="card-copy">
+                Modifying the direct dependency version and re-running <code>dependency:tree</code> verified <code>assertj-core</code> resolved to <code>3.22.0</code> (removing Byte Buddy from the tree). Executing <code>mvn -B -ntp verify</code> restored a green build.
+              </p>
+              <div class="verdict-meta">
+                <span>Tree verified: <strong>true</strong></span>
+                <span>Exit: <strong>0</strong></span>
+                <span>Duration: <strong>17,219 ms</strong></span>
+                <span>Maven total: <strong>14.993 s</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="verdict-ring verdict-ring-warn">
+            <div class="verdict-ring-inner">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+                <span class="badge badge-warn">TRIGGER_LOCATED &middot; not a safe fix</span>
+                <span class="mono" style="font-size:11.5px;color:var(--text-secondary)">Transitive exclusion</span>
+              </div>
+              <h3 class="card-title">Exclude <code>net.bytebuddy:byte-buddy</code> from <code>assertj-core</code></h3>
+              <p class="card-copy">
+                Inserting <code>&lt;exclusion&gt;</code> under <code>assertj-core</code> removed Byte Buddy from Maven's resolved dependency tree and allowed <code>mvn -B -ntp verify</code> to pass. This locates the Maven Enforcer trigger &mdash; it does <strong>not</strong> prove runtime safety.
+              </p>
+              <div class="verdict-meta">
+                <span>Tree absent: <strong>true</strong></span>
+                <span>Exit: <strong>0</strong></span>
+                <span>Duration: <strong>17,779 ms</strong></span>
+                <span>Maven total: <strong>15.647 s</strong></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="callout reveal" style="margin-top:20px">
+          <strong>Important OSGi &amp; runtime caveat (from standalone verification):</strong>
+          In the separate <a href="../demo/assertj-guava-0968864d08/byte-buddy-exclusion-experiment.txt"><code>byte-buddy-exclusion-experiment.txt</code></a> run, even after Maven's <code>&lt;exclusion&gt;</code> satisfied Enforcer and all <strong>355</strong> unit tests passed, <code>bnd-resolver:6.2.0:resolve (osgi-integration-resolving)</code> still resolved <code>net.bytebuddy.byte-buddy;version='[1.12.9,1.12.10)'</code> independently into OSGi <code>-runbundles</code>. Downstream callers invoking Byte Buddy-backed AssertJ APIs at runtime could hit <code>NoClassDefFoundError</code>.
+        </div>
+
+        <!-- Standalone verify comparison table -->
+        <h3 style="margin:34px 0 12px;font-size:16px">Standalone <code>mvn -B -ntp verify</code> control matrix</h3>
+        <div class="table-wrap reveal">
+          <table>
+            <thead>
+              <tr>
+                <th>Configuration</th>
+                <th><code>byte-buddy</code> in Maven tree</th>
+                <th>Exit code</th>
+                <th>Unit tests</th>
+                <th>Total time</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>breaking</code> (<code>assertj-core:3.23.0</code>)</td>
+                <td><span class="badge badge-warn">PRESENT (1.12.10)</span></td>
+                <td><code>1</code> (<code>ENFORCER_FAILURE</code>)</td>
+                <td>not run</td>
+                <td><code>9.141 s</code></td>
+              </tr>
+              <tr>
+                <td><code>reverted</code> (<code>assertj-core:3.22.0</code>)</td>
+                <td><span class="badge badge-pass">ABSENT</span></td>
+                <td><code>0</code> (<code>BUILD SUCCESS</code>)</td>
+                <td><code>355 run, 0 fail, 0 err, 0 skip</code></td>
+                <td><code>02:11 min</code></td>
+              </tr>
+              <tr>
+                <td><code>excluded</code> (<code>3.23.0</code> + <code>&lt;exclusion&gt;</code>)</td>
+                <td><span class="badge badge-pass">ABSENT</span> (still in OSGi <code>-runbundles</code>)</td>
+                <td><code>0</code> (<code>BUILD SUCCESS</code>)</td>
+                <td><code>355 run, 0 fail, 0 err, 0 skip</code></td>
+                <td><code>17.099 s</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bytecode Findings Nuance -->
+    <section class="section section-surface">
+      <div class="container">
+        <div class="section-head reveal">
+          <h2 class="section-title">What the 17 unmatched ASM signatures actually are.</h2>
+          <p class="section-lead">
+            BumpTrace separated <strong>2,260 relocated Byte Buddy classes</strong> and kept 17 unmatched signatures. Independent <code>javap</code> inspection confirms the 13 AssertJ entries are visibility or generic-bound changes &mdash; <strong>not</strong> confirmed API deletions.
+          </p>
+        </div>
+
+        <div class="grid-3 reveal">
+          <div class="card">
+            <span class="badge badge-neutral" style="margin-bottom:10px">4 entries</span>
+            <h3 class="card-title">Nested Byte Buddy classes</h3>
+            <p class="card-copy">Four nested classes under <code>org.assertj.core.internal.bytebuddy</code> absent from companion artifact <code>byte-buddy:1.12.10</code>.</p>
+          </div>
+          <div class="card">
+            <span class="badge badge-warn" style="margin-bottom:10px">2 entries</span>
+            <h3 class="card-title">Visibility narrowings</h3>
+            <p class="card-copy"><code>Fail.&lt;init&gt;()</code> narrowed <code>protected &rarr; private</code> on a <code>final</code> class; <code>Comparables.checkBoundsValidity</code> narrowed <code>protected &rarr; private</code> and erased <code>Comparable &rarr; Object</code>.</p>
+          </div>
+          <div class="card">
+            <span class="badge badge-accent" style="margin-bottom:10px">11 entries</span>
+            <h3 class="card-title">Generic-bound erasures</h3>
+            <p class="card-copy">Eleven <code>public</code> <code>Comparables</code> methods changed <code>&lt;T extends Comparable&lt;? super T&gt;&gt;</code> to <code>&lt;T&gt;</code>, changing erased bytecode descriptors without deleting the methods.</p>
+          </div>
+        </div>
+
+        <div style="margin-top:26px;display:flex;flex-wrap:wrap;gap:12px" class="reveal">
+          <a class="btn btn-primary" href="../demo/assertj-guava-0968864d08/report.html">Open standalone HTML report</a>
+          <a class="btn btn-secondary" href="../demo/assertj-guava-0968864d08/report.json">Download report.json</a>
+          <a class="btn btn-secondary" href="../demo/assertj-guava-0968864d08/byte-buddy-exclusion-experiment.txt">View exclusion logs</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <div class="brand" style="margin-bottom:10px">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                <path d="M3 3v10h10" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="7" cy="8" r="1.8" fill="#4361EE"/><circle cx="12" cy="4" r="1.8" fill="#FFFFFF"/>
+                <path d="M8.3 6.9l2.4-2" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
+              </svg>
+            </span>
+            BumpTrace
+          </div>
+          <p class="card-copy" style="max-width:34ch;font-size:13px">Deterministic, evidence-first diagnostics for breaking Java/Maven dependency updates.</p>
+        </div>
+        <div class="footer-col">
+          <h4>Product</h4>
+          <a href="../how-it-works/">How it works</a>
+          <a href="../capabilities/">Capabilities</a>
+          <a href="../benchmarks/">Benchmarks</a>
+          <a href="../reports/">Diagnostic reports</a>
+        </div>
+        <div class="footer-col">
+          <h4>Resources</h4>
+          <a href="../docs/">Getting started</a>
+          <a href="../docs/running-analysis/">Running an analysis</a>
+          <a href="../docs/architecture/">Architecture</a>
+          <a href="../limitations/">Limitations</a>
+        </div>
+        <div class="footer-col">
+          <h4>Project</h4>
+          <a href="https://github.com/prayaglohakare-stack/BumpTrace">GitHub repository</a>
+          <a href="../demo/assertj-guava-0968864d08/report.html">Standalone HTML report</a>
+          <a href="../demo/assertj-guava-0968864d08/report.json">Raw report.json</a>
+          <a href="../report/BumpTrace-OpenVerse-R2-Report.pdf">Project report (PDF)</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>MIT License &middot; Team <code>.git ignore</code> (Prayag Lohakare, VIT Pune, solo)</span>
+        <span>Recorded outputs captured on OpenJDK 21.0.13.1 &middot; Static site (no backend)</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../assets/site.js"></script>
+</body>
+</html>

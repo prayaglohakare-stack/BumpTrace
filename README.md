@@ -42,11 +42,11 @@ mvn -B -ntp clean test package
 
 Output executable JAR: `target/bumptrace-0.1.0-SNAPSHOT.jar`.
 
-Latest verified test run (`mvn -B -ntp clean verify`, **`BUILD SUCCESS` in `11.988 s`**): **`29` tests run, `0` failures, `0` errors, `0` skipped** across 7 test classes (`BytecodeApiDifferTest`: 4, `CounterfactualInvestigatorTest`: 10, `DependencyDifferTest`: 2, `FailureClassifierTest`: 6, `LocalIsolatedBuildRunnerTest`: 2, `PomPatcherTest`: 4, `ReportWritersTest`: 1).
+Latest verified test run (`mvn -B -ntp clean verify`, **`BUILD SUCCESS` in `16.447 s`**): **`44` tests run, `0` failures, `0` errors, `0` skipped** across 11 test classes (`BumpTraceServerTest`: 2, `BytecodeApiDifferTest`: 4, `CounterfactualInvestigatorTest`: 10, `DependencyDifferTest`: 2, `FailureClassifierTest`: 6, `GitRepoFetcherTest`: 3, `LocalIsolatedBuildRunnerTest`: 2, `LogSanitizerAndStreamingTest`: 3, `PomPatcherTest`: 4, `ReportWritersTest`: 3, `ZipSafetyExtractorTest`: 5).
 
 CI workflow: `.github/workflows/ci.yml` runs `mvn -B -ntp clean test package` on Java 21 (`temurin`) with Maven caching for pushes (`main`, `master`, `feat/bumptrace-prototype`) and pull requests.
 
-Static recorded demo page: [`docs/index.html`](docs/index.html) (self-contained inside `docs/` for GitHub Pages).
+Multi-page static website: [`docs/index.html`](docs/index.html) (GitHub Pages `/docs`), including the **Analyze Your Project** UI at [`docs/analyze/index.html`](docs/analyze/index.html) (connects to the local loopback backend).
 
 ---
 
@@ -81,6 +81,48 @@ java -jar target/bumptrace-0.1.0-SNAPSHOT.jar analyze \
 ```
 
 Pass `--use-docker` to require container execution (returns exit code `2` with `ENVIRONMENT_ERROR` if Docker daemon access is unavailable). Pass `--offline` to forward `-o` to Maven builds.
+
+---
+
+## Local Web Backend (`server` — Analyze Your Project)
+
+BumpTrace includes a **local-only** HTTP backend (`BumpTraceServer`) bound strictly to `127.0.0.1` for the `/analyze/` web interface. It reuses `AnalysisPipeline`, `JsonReportWriter`, and `HtmlReportWriter` directly with no database or external runtime dependencies.
+
+```bash
+# Start the local backend + serve docs/ on the same loopback origin
+export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+java -jar target/bumptrace-0.1.0-SNAPSHOT.jar server \
+  --port 8090 \
+  --jobs-dir .bumptrace-jobs \
+  --static-dir docs \
+  --java-home "$JAVA_HOME"
+```
+
+On startup, the server prints a **random 256-bit local API token** once to stdout (or accepts `--token` / `BUMPTRACE_API_TOKEN`, minimum 16 characters). Paste it into the **Local API token** field at `http://127.0.0.1:8090/analyze/` (stored in `sessionStorage` only; never placed in URLs or query parameters).
+
+### Local HTTP API Reference
+
+| Method & Endpoint | Auth (`X-BumpTrace-Token`) | Purpose |
+|---|---|---|
+| `GET /api/health` | No | Non-secret server status, Java/Maven/Docker probe (omits host `javaHome` and token), allowed goals, limits |
+| `POST /api/validate` | Required | Preflight validation for GitHub JSON (`repoUrl`, `preRef`, `breakingRef`) or multipart ZIP pair (`preZip`, `breakingZip`) |
+| `POST /api/jobs` | Required | Queues an asynchronous analysis job (`202 Accepted`) on a single-worker executor |
+| `GET /api/jobs` | Required | Lists persisted local jobs from `.bumptrace-jobs` |
+| `GET /api/jobs/{id}` | Required | Job status, lifecycle stage, verdict, and report flags |
+| `GET /api/jobs/{id}/logs` | Required | Live-streamed, ANSI-stripped, secret-redacted Maven & pipeline logs (capped at 1 MiB/job; `?format=json` optional) |
+| `GET /api/jobs/{id}/report.json` | Required | Generated schema v1.0 JSON report (`409` if not ready) |
+| `GET /api/jobs/{id}/report.html` | Required | Standalone HTML report with restrictive CSP (`409` if not ready) |
+| `DELETE /api/jobs/{id}` | Required | Deletes a terminal job directory (`409` while queued/running, `404` if missing) |
+
+### Security Boundaries (Local-Only Prototype)
+
+- **Not a secure sandbox:** Submitted Maven projects execute arbitrary plugins and tests. Temporary-copy execution shares the host OS, network, and `~/.m2/repository`. **Do not expose this server publicly.**
+- **Loopback + exact Origin/CORS:** Bound exclusively to `127.0.0.1`. `Origin` headers are parsed into exact `(scheme, host, port)` tuples and matched against `http://127.0.0.1:<port>`, `http://localhost:<port>`, and `https://prayaglohakare-stack.github.io` (spoofed prefixes or wrong ports return `403`).
+- **Token auth:** State-changing and sensitive endpoints verify `X-BumpTrace-Token` in constant time (`MessageDigest.isEqual`). Query-parameter tokens are rejected (`401`). The UI opens reports via authenticated `fetch` → `Blob` URLs.
+- **Git fetch hardening:** Restricted strictly to `https://github.com/<owner>/<repo>[.git]` (no other hosts, custom ports, credentials, queries, fragments, or `..`). Rejects DNS results resolving to loopback/private/link-local/multicast IPs, disables system/global git config, hooks (`core.hooksPath=/dev/null`), `file://` protocol, symlinks, and HTTP redirects, and caps extracted worktrees at `200 MiB`.
+- **ZIP extraction hardening:** Enforces `50 MiB` compressed cap, `200 MiB` total extracted cap, `50 MiB`/entry, `5,000` entries, compression-ratio check, Zip Slip/absolute/backslash/Windows-drive/null-byte rejection, case-insensitive duplicate normalized path rejection, and ambiguous multi-root `pom.xml` rejection. `ZipInputStream` does not create OS symlinks.
+- **Subprocess environment & log redaction:** Maven and Git subprocesses run with a minimal env allowlist (stripping `GITHUB_TOKEN`, `AWS_SECRET_ACCESS_KEY`, `BUMPTRACE_API_TOKEN`, etc.). `LogSanitizer` redacts bearer tokens, `X-BumpTrace-Token`, URL credentials, API keys, and passwords from captured output and 1 MiB-capped job logs.
+- **Single-worker queue & restart behavior:** Jobs run sequentially on a single worker thread to avoid `~/.m2/repository` contention. In-flight jobs interrupted by a server shutdown are marked `FAILED` on reload; corrupt `job.json` entries are skipped safely.
 
 ---
 
@@ -170,9 +212,9 @@ Regenerated benchmark outputs (`report.json`, `report.html`, `cli-output.txt`, `
 
 | Path | Description |
 |---|---|
-| `src/main/java/dev/bumptrace/` | Modular Java 21 prototype (`resolver`, `bytecode`, `runner`, `experiment`, `report`, `model`, `service`, `BumpTraceCli`) |
-| `src/test/java/dev/bumptrace/` | JUnit 5 automated test suite (`29` tests) |
-| `docs/index.html` | Static recorded demo page for GitHub Pages (`/docs`) |
+| `src/main/java/dev/bumptrace/` | Modular Java 21 prototype (`resolver`, `bytecode`, `runner`, `experiment`, `report`, `model`, `service`, `server`, `BumpTraceCli`) |
+| `src/test/java/dev/bumptrace/` | JUnit 5 automated test suite (`44` tests across 11 classes) |
+| `docs/` | Multi-page website for GitHub Pages (`/docs`), including `/analyze/` UI |
 | `docs/demo/assertj-guava-0968864d08/` | Self-contained copies of recorded report & logs for GitHub Pages |
 | `.github/workflows/ci.yml` | GitHub Actions CI (`mvn -B -ntp clean test package` on Java 21) |
 | `LICENSE` | MIT License (`Copyright (c) 2026 Prayag Lohakare`) |

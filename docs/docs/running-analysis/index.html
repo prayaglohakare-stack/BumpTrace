@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Running an Analysis — BumpTrace Docs</title>
+  <meta name="description" content="Complete reference for running bumptrace analyze, reproducing the assertj-guava benchmark, exit codes, and reading diagnostic verdicts." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../../assets/site.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-nav">
+    <div class="nav-inner">
+      <a class="brand" href="../../index.html" aria-label="BumpTrace home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+            <path d="M3 3v10h10" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="7" cy="8" r="1.8" fill="#4361EE"/><circle cx="12" cy="4" r="1.8" fill="#FFFFFF"/>
+            <path d="M8.3 6.9l2.4-2" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+        </span>
+        BumpTrace
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="../../analyze/">Analyze</a>
+        <a href="../../how-it-works/">How it works</a>
+        <a href="../../capabilities/">Capabilities</a>
+        <a href="../../benchmarks/">Benchmarks</a>
+        <a href="../../docs/" aria-current="page">Docs</a>
+        <a href="../../limitations/">Limitations</a>
+        <a href="../../reports/">Reports</a>
+      </nav>
+      <div class="nav-right">
+        <a class="nav-cta" href="https://github.com/prayaglohakare-stack/BumpTrace">GitHub</a>
+        <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-label="Toggle navigation menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+    <nav class="nav-drawer" data-nav-drawer aria-label="Mobile">
+      <a href="../../index.html">Home</a>
+      <a href="../../analyze/">Analyze</a>
+      <a href="../../how-it-works/">How it works</a>
+      <a href="../../capabilities/">Capabilities</a>
+      <a href="../../benchmarks/">Benchmarks</a>
+      <a href="../../docs/" aria-current="page">Docs</a>
+      <a href="../../limitations/">Limitations</a>
+      <a href="../../reports/">Reports</a>
+    </nav>
+  </header>
+
+  <main id="main" class="container">
+    <div class="docs-layout">
+      <aside class="docs-sidebar" aria-label="Documentation">
+        <div class="docs-nav-group">DOCUMENTATION</div>
+        <a href="../../docs/">Getting started</a>
+        <a href="../../docs/running-analysis/" aria-current="page">Running an analysis</a>
+        <a href="../../docs/architecture/">Report formats &amp; architecture</a>
+        <div class="docs-nav-group" style="margin-top:14px">RELATED</div>
+        <a href="../../benchmarks/">Benchmark case study</a>
+        <a href="../../limitations/">Limitations</a>
+        <a href="../../reports/">Report archive</a>
+      </aside>
+
+      <article class="docs-article">
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="../../index.html">Home</a><span class="sep">/</span><a href="../../docs/">Docs</a><span class="sep">/</span><span>Running an analysis</span>
+        </nav>
+        <h1 class="display-title" style="font-size:clamp(2.2rem,4vw,3.1rem)">Running an analysis</h1>
+        <p class="lead">Exact CLI flags from <code>BumpTraceCli.java</code>, reproduction steps for <code>assertj/assertj-guava</code>, exit codes, and how to interpret each verdict.</p>
+
+        <h2>Reproduce the validated BUMP case</h2>
+        <div class="code-window" style="margin:14px 0 22px">
+          <div class="code-window-bar">
+            <span>bash &middot; shallow worktrees</span>
+            <button class="copy-btn" type="button" data-copy="cmd-repro">Copy</button>
+          </div>
+          <pre id="cmd-repro">WORK_DIR=$(mktemp -d)
+git clone --filter=blob:none --no-checkout https://github.com/assertj/assertj-guava.git "$WORK_DIR/assertj-guava"
+git -C "$WORK_DIR/assertj-guava" fetch --depth=2 origin 0968864d08e0fce1e5e1caaf89afddd2cc1b2569
+git -C "$WORK_DIR/assertj-guava" worktree add --detach "$WORK_DIR/pre" 5705970602ede90f3dc8c001d0d749461c20d56f
+git -C "$WORK_DIR/assertj-guava" worktree add --detach "$WORK_DIR/breaking" 0968864d08e0fce1e5e1caaf89afddd2cc1b2569
+
+java -jar target/bumptrace-0.1.0-SNAPSHOT.jar analyze \
+  --case-id 0968864d08e0fce1e5e1caaf89afddd2cc1b2569 \
+  --project assertj/assertj-guava \
+  --pre-ref 5705970602 \
+  --breaking-ref 0968864d08 \
+  --pre "$WORK_DIR/pre" \
+  --breaking "$WORK_DIR/breaking" \
+  --goals verify \
+  --timeout-seconds 360 \
+  --json-out examples/assertj-guava-0968864d08/report.json \
+  --html-out examples/assertj-guava-0968864d08/report.html \
+  --java-home "$JAVA_HOME"</pre>
+        </div>
+
+        <h2><code>analyze</code> options</h2>
+        <div class="table-wrap" style="margin:12px 0 22px">
+          <table>
+            <thead>
+              <tr><th>Flag</th><th>Default</th><th>Description</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>--pre</code> / <code>--breaking</code></td><td>required</td><td>Paths to pre-update and breaking Maven project directories.</td></tr>
+              <tr><td><code>--json-out</code></td><td>required</td><td>Output file path for schema-v1.0 JSON report.</td></tr>
+              <tr><td><code>--html-out</code></td><td>optional</td><td>Output file path for standalone offline HTML report.</td></tr>
+              <tr><td><code>--goals</code></td><td><code>test-compile</code></td><td>Comma-separated Maven goals executed for baseline, breaking, and experiments.</td></tr>
+              <tr><td><code>--java-home</code></td><td><code>$JAVA_HOME</code></td><td>JDK path used for target Maven builds (BumpTrace itself runs on Java 21).</td></tr>
+              <tr><td><code>--timeout-seconds</code></td><td><code>240</code></td><td>Per-build timeout enforced with async daemon stream draining.</td></tr>
+              <tr><td><code>--max-experiments</code></td><td><code>5</code></td><td>Maximum version-reversion and exclusion experiments per run.</td></tr>
+              <tr><td><code>--max-bytecode-diffs</code></td><td><code>5</code></td><td>Maximum changed JAR pairs inspected via OW2 ASM.</td></tr>
+              <tr><td><code>--offline</code></td><td><code>false</code></td><td>Forwards <code>-o</code> to Maven builds.</td></tr>
+              <tr><td><code>--use-docker</code></td><td><code>false</code></td><td>Runs via <code>DockerBuildRunner</code>; returns exit <code>2</code> if daemon is unreachable.</td></tr>
+              <tr><td><code>--docker-image</code></td><td><code>maven:3.9.12-eclipse-temurin-21</code></td><td>Container image when <code>--use-docker</code> is enabled.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>CLI exit codes &amp; understanding output</h2>
+        <ul>
+          <li><strong>Exit <code>0</code>:</strong> Analysis completed and report files were written (even if the breaking build failed as expected).</li>
+          <li><strong>Exit <code>2</code>:</strong> Either <code>preBuild</code> or <code>breakingBuild</code> encountered <code>ENVIRONMENT_ERROR</code> (e.g., unreachable Docker socket, timeout, missing JDK, Maven transport error).</li>
+        </ul>
+        <div class="callout" style="margin:16px 0 22px">
+          <strong>Reading exclusion results carefully:</strong> Always treat <code>TRIGGER_LOCATED</code> separately from <code>CONFIRMED_CAUSE</code>. An exclusion pass confirms that removing the transitive dependency satisfied the Maven build goals &mdash; not that excluding it is safe at runtime or under separate OSGi resolvers.
+        </div>
+
+        <h2>Running the local <code>/analyze/</code> backend</h2>
+        <p>To submit GitHub repositories or Maven project ZIP archives from your browser, start the loopback-only server:</p>
+        <div class="code-window" style="margin:12px 0 18px">
+          <div class="code-window-bar">
+            <span>bash &middot; local-only server</span>
+            <button class="copy-btn" type="button" data-copy="cmd-srv">Copy</button>
+          </div>
+          <pre id="cmd-srv">export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+java -jar target/bumptrace-0.1.0-SNAPSHOT.jar server \
+  --port 8090 --jobs-dir .bumptrace-jobs --static-dir docs</pre>
+        </div>
+        <p>Copy the random 256-bit <strong>API Token</strong> printed once in the startup banner into the <em>Local API token</em> field at <code>http://127.0.0.1:8090/analyze/</code> (stored in <code>sessionStorage</code> only and sent via <code>X-BumpTrace-Token</code>, never in URLs). Pass <code>--token</code> or set <code>BUMPTRACE_API_TOKEN</code> (min 16 chars) to supply your own token. Logs stream live (ANSI-stripped, secret-redacted, capped at 1 MiB/job). Only <code>https://github.com/&lt;owner&gt;/&lt;repo&gt;</code> URLs and safe Maven ZIPs are accepted.</p>
+
+        <div style="margin-top:26px;display:flex;flex-wrap:wrap;gap:12px">
+          <a class="btn btn-primary btn-sm" href="../../docs/architecture/">Next: Report formats &amp; architecture &rarr;</a>
+          <a class="btn btn-secondary btn-sm" href="../../docs/">Back to Getting started</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <div class="brand" style="margin-bottom:10px">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                <path d="M3 3v10h10" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="7" cy="8" r="1.8" fill="#4361EE"/><circle cx="12" cy="4" r="1.8" fill="#FFFFFF"/>
+                <path d="M8.3 6.9l2.4-2" stroke="#FFFFFF" stroke-width="1.4" stroke-linecap="round"/>
+              </svg>
+            </span>
+            BumpTrace
+          </div>
+          <p class="card-copy" style="max-width:34ch;font-size:13px">Deterministic, evidence-first diagnostics for breaking Java/Maven dependency updates.</p>
+        </div>
+        <div class="footer-col">
+          <h4>Product</h4>
+          <a href="../../how-it-works/">How it works</a>
+          <a href="../../capabilities/">Capabilities</a>
+          <a href="../../benchmarks/">Benchmarks</a>
+          <a href="../../reports/">Diagnostic reports</a>
+        </div>
+        <div class="footer-col">
+          <h4>Resources</h4>
+          <a href="../../docs/">Getting started</a>
+          <a href="../../docs/running-analysis/">Running an analysis</a>
+          <a href="../../docs/architecture/">Architecture</a>
+          <a href="../../limitations/">Limitations</a>
+        </div>
+        <div class="footer-col">
+          <h4>Project</h4>
+          <a href="https://github.com/prayaglohakare-stack/BumpTrace">GitHub repository</a>
+          <a href="../../demo/assertj-guava-0968864d08/report.html">Standalone HTML report</a>
+          <a href="../../demo/assertj-guava-0968864d08/report.json">Raw report.json</a>
+          <a href="../../report/BumpTrace-OpenVerse-R2-Report.pdf">Project report (PDF)</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>MIT License &middot; Team <code>.git ignore</code> (Prayag Lohakare, VIT Pune, solo)</span>
+        <span>Recorded outputs captured on OpenJDK 21.0.13.1 &middot; Static site (no backend)</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../../assets/site.js"></script>
+</body>
+</html>

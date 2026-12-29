@@ -16,6 +16,7 @@ import dev.bumptrace.resolver.MavenTreeResolver;
 import dev.bumptrace.runner.BuildRunner;
 import dev.bumptrace.runner.DockerBuildRunner;
 import dev.bumptrace.runner.LocalIsolatedBuildRunner;
+import dev.bumptrace.server.BumpTraceServer;
 import dev.bumptrace.service.AnalysisPipeline;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
@@ -39,7 +40,8 @@ import java.util.concurrent.Callable;
                 BumpTraceCli.AnalyzeCmd.class,
                 BumpTraceCli.DiffCmd.class,
                 BumpTraceCli.BytecodeDiffCmd.class,
-                BumpTraceCli.DoctorCmd.class
+                BumpTraceCli.DoctorCmd.class,
+                BumpTraceCli.ServerCmd.class
         }
 )
 public final class BumpTraceCli implements Runnable {
@@ -222,6 +224,41 @@ public final class BumpTraceCli implements Runnable {
             boolean envFailure = report.preBuild().status() == BuildOutcome.Status.ENVIRONMENT_ERROR
                     || report.breakingBuild().status() == BuildOutcome.Status.ENVIRONMENT_ERROR;
             return envFailure ? 2 : 0;
+        }
+    }
+
+    @Command(name = "server", description = "Start the local-only HTTP backend (127.0.0.1) for the Analyze Your Project UI.")
+    static final class ServerCmd implements Callable<Integer> {
+        @Option(names = "--port", defaultValue = "8090", description = "Loopback port to listen on (127.0.0.1 only).")
+        int port;
+        @Option(names = "--jobs-dir", defaultValue = ".bumptrace-jobs", description = "Directory for persistent local job metadata and reports.")
+        Path jobsDir;
+        @Option(names = "--static-dir", defaultValue = "docs", description = "Optional static website directory to serve on the same loopback origin.")
+        Path staticDir;
+        @Option(names = "--java-home", description = "Default JAVA_HOME path for target Maven builds.")
+        Path javaHome;
+        @Option(names = "--token", description = "Optional local API token (min 16 chars). Defaults to BUMPTRACE_API_TOKEN or a generated 256-bit random token.")
+        String token;
+
+        @Override
+        public Integer call() throws Exception {
+            Path resolvedJavaHome = javaHome != null ? javaHome
+                    : Path.of(Optional.ofNullable(System.getenv("JAVA_HOME")).filter(s -> !s.isBlank())
+                    .orElse(System.getProperty("java.home")));
+            String effectiveToken = (token != null && !token.isBlank()) ? token : System.getenv("BUMPTRACE_API_TOKEN");
+            BumpTraceServer srv = new BumpTraceServer(port, jobsDir, staticDir, resolvedJavaHome, effectiveToken);
+            Runtime.getRuntime().addShutdownHook(new Thread(srv::close));
+            srv.start();
+            System.out.println("=== BumpTrace Local Server (127.0.0.1 ONLY) ===");
+            System.out.println("Analyze UI : http://127.0.0.1:" + srv.port() + "/analyze/");
+            System.out.println("Health API : http://127.0.0.1:" + srv.port() + "/api/health");
+            System.out.println("API Token  : " + srv.apiToken());
+            System.out.println("             (Paste this into the Analyze UI; do not share, log, or commit it.)");
+            System.out.println("Jobs Dir   : " + jobsDir.toAbsolutePath());
+            System.out.println("JAVA_HOME  : " + resolvedJavaHome.toAbsolutePath());
+            System.out.println("WARNING    : Local-only MVP. Maven projects execute arbitrary plugins/tests (NOT a sandbox).");
+            Thread.currentThread().join();
+            return 0;
         }
     }
 

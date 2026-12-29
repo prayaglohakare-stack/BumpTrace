@@ -25,6 +25,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
 /**
@@ -50,19 +51,29 @@ public final class CounterfactualInvestigator {
     private final PomPatcher pomPatcher;
     private final int maxExperiments;
     private final TreeVerifier treeVerifier;
+    private final Consumer<String> logListener;
 
     public CounterfactualInvestigator(BuildRunner buildRunner, PomPatcher pomPatcher, int maxExperiments) {
-        this(buildRunner, pomPatcher, maxExperiments, null);
+        this(buildRunner, pomPatcher, maxExperiments, null, null);
     }
 
     public CounterfactualInvestigator(BuildRunner buildRunner,
                                       PomPatcher pomPatcher,
                                       int maxExperiments,
                                       TreeVerifier treeVerifier) {
+        this(buildRunner, pomPatcher, maxExperiments, treeVerifier, null);
+    }
+
+    public CounterfactualInvestigator(BuildRunner buildRunner,
+                                      PomPatcher pomPatcher,
+                                      int maxExperiments,
+                                      TreeVerifier treeVerifier,
+                                      Consumer<String> logListener) {
         this.buildRunner = buildRunner;
         this.pomPatcher = pomPatcher;
         this.maxExperiments = Math.max(1, maxExperiments);
         this.treeVerifier = treeVerifier;
+        this.logListener = logListener;
     }
 
     public List<ExperimentResult> investigate(Path breakingProjectDir,
@@ -122,7 +133,7 @@ public final class CounterfactualInvestigator {
                 }
 
                 String label = "revert-" + candidate.artifactId() + "-to-" + candidate.previousVersion();
-                BuildOutcome expOutcome = buildRunner.runBuild(label, tempWorkspace, mavenGoals);
+                BuildOutcome expOutcome = buildRunner.runBuild(label, tempWorkspace, mavenGoals, logListener);
 
                 Verdict verdict;
                 String evidence;
@@ -282,7 +293,7 @@ public final class CounterfactualInvestigator {
                 }
 
                 String label = "exclude-" + candidate.coord().artifactId() + "-from-" + directParts[1];
-                BuildOutcome expOutcome = buildRunner.runBuild(label, tempWorkspace, mavenGoals);
+                BuildOutcome expOutcome = buildRunner.runBuild(label, tempWorkspace, mavenGoals, logListener);
                 boolean verified = verification.state == VerificationState.VERIFIED;
 
                 ExclusionVerdict verdict;
