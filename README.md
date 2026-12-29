@@ -2,23 +2,24 @@
 
 **Evidence-first diagnostics for breaking Java/Maven dependency updates.**
 
-BumpTrace compares pre-update and breaking Maven dependency trees, inspects changed dependency JAR bytecode with **OW2 ASM** (separating relocated/unshaded classes from genuine API removals), reproduces builds in isolated workspace copies, runs controlled single-dependency counterfactual reversion experiments with post-patch tree verification, and generates structured JSON + standalone HTML diagnostic reports.
+BumpTrace compares pre-update and breaking Maven dependency trees, inspects changed dependency JAR bytecode with **OW2 ASM** (separating relocated/unshaded classes, bridge matches, and superclass-moved methods from unmatched signatures), reproduces builds via **local temporary-copy execution**, runs controlled single-dependency counterfactual reversion experiments with post-patch tree verification, and generates structured JSON + standalone HTML diagnostic reports.
 
-> Built as a focused prototype (`v0.1.0-SNAPSHOT`) for **OpenVerse '26**.
+> Built as a focused prototype (`v0.1.0-SNAPSHOT`, not production-ready) for **OpenVerse '26**. Licensed under the [MIT License](LICENSE).
 
 ---
 
 ## Current Capabilities
 
 - **Direct & Transitive Dependency Diffing:** Resolves effective dependency trees via `maven-dependency-plugin:3.8.1:tree` (preserving parent POMs, BOMs, properties, and mediation rules) and surfaces **changed, added, and removed** dependencies with scopes and full provenance paths in CLI output, JSON findings, HTML KPI cards, and tables.
-- **Relocation-Aware OW2 ASM Bytecode Analysis:** Inspects public/protected classes, constructors, methods, and fields using OW2 ASM `9.11.1` (JARs fetched via Eclipse Maven Resolver `1.9.27`). When companion JARs from the post-update classpath (e.g., newly added transitive dependencies) are present, relocated/unshaded classes are reported **separately** from unmatched API removals rather than falsely inflating breakage counts or suppressing real removals.
-- **Evidence-Gated Counterfactual Validation:** Applies single-dependency reversions in temporary workspace copies (`PomPatcher`), **re-resolves the patched dependency tree to verify the pin took effect**, records the exact Maven goals executed, normalizes temporary workspace paths in failure signatures, and emits strict verdicts:
+- **Relocation- & Hierarchy-Aware OW2 ASM Bytecode Analysis:** Inspects public/protected classes, constructors, methods, and fields using OW2 ASM `9.11.1` (JARs fetched via Eclipse Maven Resolver `1.9.27`). Reports relocated/unshaded classes (from companion JARs), covariant bridge-method matches, and non-constructor methods resolved in a superclass within the post-update JAR separately from **unmatched signatures** rather than calling every descriptor change a confirmed breaking API removal.
+- **Evidence-Gated Counterfactual Validation:** Applies single-dependency reversions in temporary workspace copies (`PomPatcher`), **re-resolves the patched dependency tree to verify the pin took effect**, records the exact Maven goals executed, normalizes temporary workspace paths and volatile Surefire `Time elapsed:` timings in failure signatures, and emits strict verdicts:
   - `CONFIRMED_CAUSE` — pre-update passed, breaking failed (non-environment), patched tree verified the reverted version, and running the Maven goals restored `PASS` (`exit 0`).
   - `PATCH_NOT_EFFECTIVE` — Maven still resolved the breaking version after patching (e.g., overridden by a BOM/parent POM/profile).
   - `SIGNATURE_CHANGED` — reverting changed the failure category or normalized signature (partial/interacting cause).
   - `NO_EFFECT` — reverting alone reproduced the same normalized failure signature.
-  - `ENVIRONMENT_ERROR` — network/TLS issues, timeouts, JDK mismatches, or inaccessible Docker socket (never blamed on a dependency).
+  - `ENVIRONMENT_ERROR` — host toolchain/Docker errors, timeouts, or Maven transport/TLS failures (not test-thrown network exceptions like `Connection refused` inside Surefire output).
   - `INCONCLUSIVE` — baseline failed, breaking passed, workspace patch failed, or post-patch tree verification was unavailable.
+- **Failure-Classification Precedence:** Evaluates the terminal `[ERROR] Failed to execute goal ...` plugin artifact before fallback heuristics so an earlier passing Maven Enforcer banner cannot mask a subsequent test failure, and avoids treating test-thrown `Connection refused` exceptions as host environment errors.
 - **Reliable Build Execution:** Uses deadlock-free async stdout/stderr draining (daemon reader thread, 2 MiB capture cap) so timeouts always fire cleanly even on silent hung subprocesses. Strips ANSI CSI escape sequences before trimming version output and exits with code `2` whenever either `preBuild` or `breakingBuild` hits `ENVIRONMENT_ERROR`.
 - **Portable Reports:** Outputs schema v1.0 JSON (`report.json`) and a zero-dependency, HTML-escaped standalone dashboard (`report.html`).
 
@@ -29,7 +30,7 @@ BumpTrace compares pre-update and breaking Maven dependency trees, inspects chan
 - **Java:** **OpenJDK 21** required (`maven.compiler.release=21`). On hosts where another JDK (such as OpenJDK 25) is the system default, set `JAVA_HOME` explicitly to your JDK 21 installation before building and running.
 - **Maven:** Apache Maven 3.9+ (verified on `3.9.12`).
 - **Network access:** Required on first run to resolve Maven Central artifacts into `~/.m2/repository` (subsequent runs can pass `--offline`).
-- **Docker (optional):** BumpTrace probes `docker info` honestly. If the daemon socket is unavailable or permission is denied, `--use-docker` reports `ENVIRONMENT_ERROR` and exits with code `2`.
+- **Docker (optional):** BumpTrace probes `docker info` honestly. If the daemon socket is unavailable or permission is denied, `--use-docker` reports `ENVIRONMENT_ERROR` and exits with code `2`. The Docker execution path has **not** been tested against a live daemon.
 
 ---
 
@@ -46,14 +47,16 @@ mvn -B -ntp clean test package
 
 Output executable JAR: `target/bumptrace-0.1.0-SNAPSHOT.jar`.
 
-Latest verified test run: **19 tests run, 0 failures, 0 errors, 0 skipped** across 7 test classes (`BytecodeApiDifferTest`, `CounterfactualInvestigatorTest`, `DependencyDifferTest`, `FailureClassifierTest`, `LocalIsolatedBuildRunnerTest`, `PomPatcherTest`, `ReportWritersTest`).
+Latest verified test run: **23 tests run, 0 failures, 0 errors, 0 skipped** across 7 test classes (`BytecodeApiDifferTest`: 4, `CounterfactualInvestigatorTest`: 6, `DependencyDifferTest`: 2, `FailureClassifierTest`: 6, `LocalIsolatedBuildRunnerTest`: 2, `PomPatcherTest`: 2, `ReportWritersTest`: 1).
+
+CI workflow: `.github/workflows/ci.yml` runs `mvn -B -ntp clean test package` on Java 21 (`temurin`) with Maven caching for pushes (`main`, `master`, `feat/bumptrace-prototype`) and pull requests.
 
 ---
 
 ## CLI Usage
 
 ```bash
-# 1. Check Java, Maven, and Docker isolation status
+# 1. Check Java, Maven, and Docker daemon status
 java -jar target/bumptrace-0.1.0-SNAPSHOT.jar doctor
 
 # 2. Compare Maven dependency trees (prints changed, added, removed deps with scopes & paths)
@@ -84,9 +87,9 @@ Pass `--use-docker` to require container execution (returns exit code `2` with `
 
 ---
 
-## Reproducing the Validated BUMP Benchmark Case
+## Validated BUMP Benchmark Case & Byte Buddy Causality Experiment
 
-Selected benchmark case: **`assertj/assertj-guava` PR #98** (`0968864d08e0fce1e5e1caaf89afddd2cc1b2569`, pre-commit `5705970602ede90f3dc8c001d0d749461c20d56f`) — a one-line minor bump (`org.assertj:assertj-core` `3.22.0 → 3.23.0`, `ENFORCER_FAILURE`).
+Only **one BUMP benchmark case** has been experimentally validated end-to-end: **`assertj/assertj-guava` PR #98** (`0968864d08e0fce1e5e1caaf89afddd2cc1b2569`, pre-commit `5705970602ede90f3dc8c001d0d749461c20d56f`) — a one-line minor bump (`org.assertj:assertj-core` `3.22.0 → 3.23.0`, `ENFORCER_FAILURE`).
 
 ```bash
 # Clone shallow worktrees into any scratch directory of your choice
@@ -109,26 +112,46 @@ java -jar target/bumptrace-0.1.0-SNAPSHOT.jar analyze \
   --java-home "$JAVA_HOME"
 ```
 
-See `examples/assertj-guava-0968864d08/` for the captured `report.json`, `report.html`, `doctor.txt`, `test-results.txt`, `cli-output.txt`, `docker-probe.txt`, and Firefox screenshots.
+### Independent Byte Buddy `<exclusion>` Experiment (`mvn -B -ntp verify`)
+
+Reverting `assertj-core` alone proves the bump caused the failure, not independently which transitive dependency triggered it. A separate controlled experiment tested excluding `net.bytebuddy:byte-buddy` from `org.assertj:assertj-core:3.23.0` (recorded in [`examples/assertj-guava-0968864d08/byte-buddy-exclusion-experiment.txt`](examples/assertj-guava-0968864d08/byte-buddy-exclusion-experiment.txt)):
+
+| Configuration | `byte-buddy` in `dependency:tree` | `mvn -B -ntp verify` | Unit Tests | Time |
+|---|---|---|---|---|
+| `breaking` (`assertj-core:3.23.0`) | **Present** (`1.12.10`, `compile`) | **Exit 1** (`ENFORCER_FAILURE`: `Found Banned Dependency`) | not run | `9.141 s` |
+| `reverted` (`assertj-core:3.22.0`) | Absent | **Exit 0** (`BUILD SUCCESS`) | `355 run, 0 fail, 0 err, 0 skip` | `02:11 min` |
+| `excluded` (`assertj-core:3.23.0` + `<exclusion>`) | **Absent** | **Exit 0** (`BUILD SUCCESS`) | `355 run, 0 fail, 0 err, 0 skip` | `17.099 s` |
+
+**Caveats on the exclusion experiment:**
+1. `bnd-resolver:6.2.0:resolve (osgi-integration-resolving)` still resolved `net.bytebuddy.byte-buddy;version='[1.12.9,1.12.10)'` independently into OSGi `-runbundles` (even logging undefined POM properties for `net.bytebuddy:byte-buddy-android:1.12.9`). Maven's `<exclusion>` satisfied `maven-enforcer-plugin`, not OSGi bundle resolution.
+2. Passing `assertj-guava`'s 355 unit tests does not guarantee downstream callers invoking Byte Buddy-backed `assertj-core` features at runtime will succeed; they could hit `NoClassDefFoundError`.
+
+### Note on the 17 Unmatched ASM Signatures (`assertj-core` `3.22.0 → 3.23.0`)
+
+BumpTrace separated `2,260` relocated Byte Buddy classes and retained `17` unmatched signatures (`4` nested Byte Buddy classes absent from `byte-buddy:1.12.10` + `13` AssertJ signatures). Independent `javap` inspection confirms the **13 AssertJ entries are not confirmed breaking API deletions**:
+- `org.assertj.core.api.Fail.<init>()V`: visibility narrowed from `protected` to `private` on `public final class org.assertj.core.api.Fail`.
+- `org.assertj.core.internal.Comparables.checkBoundsValidity`: visibility and erased descriptor changed from `protected (Comparable, Comparable, boolean, boolean)V` to `private (Object, Object, boolean, boolean)V`.
+- 11 `public` `org.assertj.core.internal.Comparables` methods (`assertEqualByComparison`, `assertNotEqualByComparison`, `assertLessThan`, `assertIsBefore`, `assertIsBeforeOrEqualTo`, `assertLessThanOrEqualTo`, `assertIsAfter`, `assertGreaterThan`, `assertGreaterThanOrEqualTo`, `assertIsAfterOrEqualTo`, `assertIsBetween`): remained `public`, with generic bound changes (`<T extends Comparable<? super T>>` → `<T>`) altering their erased bytecode descriptors (`Comparable` → `Object`).
+
+Committed benchmark outputs (`report.json`, `report.html`, `report-top.png`, `report-middle.png`) in `examples/assertj-guava-0968864d08/` are preserved untouched as the baseline captured run.
 
 ---
 
 ## Execution Modes & Docker Limitation
 
-- **Local isolated execution (`LOCAL_ISOLATED_TEMP_COPY`, active default):** Copies the target project (excluding `.git` and `target`) into a fresh ephemeral temp directory before running baseline, breaking, and each counterfactual Maven build, leaving the source checkout completely untouched. Builds share the host Maven cache (`~/.m2/repository`).
-- **Docker execution (`--use-docker`):** `DockerBuildRunner` checks `docker info` explicitly before invoking `docker run`. On hosts where `unix:///var/run/docker.sock` returns `permission denied` or the daemon is unreachable, BumpTrace refuses to misrepresent isolation, marks both builds as `ENVIRONMENT_ERROR`, and exits with code `2`.
+- **Local temporary-copy execution (`LOCAL_ISOLATED_TEMP_COPY`, active default):** Copies the target project (excluding `.git` and `target`) into a fresh ephemeral temp directory before running baseline, breaking, and each counterfactual Maven build, leaving the source checkout untouched. This is **not** OS or container isolation: builds share the host OS, network, and Maven cache (`~/.m2/repository`).
+- **Docker execution (`--use-docker`):** `DockerBuildRunner` checks `docker info` explicitly before invoking `docker run`. On hosts where `unix:///var/run/docker.sock` returns `permission denied` or the daemon is unreachable, BumpTrace reports `ENVIRONMENT_ERROR` and exits with code `2`. **Containerized execution has not been tested end-to-end against a live Docker daemon.**
 
 ---
 
 ## Known Limitations
 
-1. **Docker unavailable on development host:** Containerized runs (`DockerBuildRunner`) share the tested `BuildRunner.executeWithTimeout(...)` implementation, but could not be executed against a live container because `unix:///var/run/docker.sock` returned `permission denied`.
-2. **Single benchmark category validated end-to-end:** Live validation covers `ENFORCER_FAILURE` (`assertj/assertj-guava`, running `test-compile`, not `test`). Additional categories (`COMPILATION_FAILURE`, `TEST_FAILURE`, `DEPENDENCY_LOCK_FAILURE`, `DEPENDENCY_RESOLUTION_FAILURE`) are future evaluation work.
-3. **Single-change version-pin counterfactuals:** Experiments revert one `VERSION_CHANGED` dependency at a time. Coupled multi-dependency upgrades may return `NO_EFFECT` or `SIGNATURE_CHANGED`. Newly added transitive dependencies are surfaced clearly in reports/CLI but are not automatically tested via `<exclusion>` counterfactuals.
-4. **Relocation matching scope:** `BytecodeApiDiffer` indexes newly added post-update companion JARs using relocation markers and ≥2-segment package suffixes. Classes relocated into unchanged dependencies or renamed arbitrarily remain in `changes` as unmatched removals.
-5. **Static bytecode scope:** OW2 ASM detects removed public/protected classes, constructors, methods, and fields; behavioral/runtime regressions and modifier/supertype changes are not flagged by static diffing alone.
-6. **Multi-module & secondary paths:** `DependencyDiffer` retains the shallowest occurrence per `groupId:artifactId[:classifier]`; multi-module reactor diffs are not yet supported.
-7. **Report generation note:** The editable DOCX (`docs/report/BumpTrace-OpenVerse-R2-Report.docx`) preserves the original OpenVerse template (`docs/template/openverse-r2-template3-editable.docx`). The matching 10-page A4 PDF (`docs/report/BumpTrace-OpenVerse-R2-Report.pdf`) was rendered with PyCairo because LibreOffice (`soffice`) was not installed on the build host, and reflects the current verified prototype results (`19/19` tests, `17` unmatched ASM removals, `2,260` relocated Byte Buddy classes).
+1. **Docker execution untested end-to-end:** `DockerBuildRunner` shares the tested `BuildRunner.executeWithTimeout(...)` implementation, but could not be run against a live container because `unix:///var/run/docker.sock` returned `permission denied` on the verification host.
+2. **Only one BUMP benchmark case validated:** Live end-to-end validation covers a single `ENFORCER_FAILURE` case (`assertj/assertj-guava` PR #98). `COMPILATION_FAILURE`, `TEST_FAILURE`, `DEPENDENCY_LOCK_FAILURE`, and `DEPENDENCY_RESOLUTION_FAILURE` cases remain future evaluation work.
+3. **No delta debugging:** Counterfactual experiments revert one `VERSION_CHANGED` dependency at a time. **Delta debugging for coupled multi-dependency upgrades is not implemented** and remains future work. Newly added transitive dependencies are reported in CLI/HTML/JSON but are not automatically tested via `<exclusion>` counterfactuals.
+4. **Bytecode comparison limits:** OW2 ASM `BytecodeApiDiffer` separates relocated classes (from newly added companion JARs), public/protected bridge-method matches, and non-constructor superclass moves inside `postApi`. It still does not inspect external superclass JARs, distinguish intentional visibility narrowing from deletion, or detect behavioral/runtime regressions; remaining items are labeled as **unmatched signatures**, not definitive breaking API removals.
+5. **Multi-module & secondary paths:** `DependencyDiffer` retains the shallowest occurrence per `groupId:artifactId[:classifier]`; multi-module reactor diffs are not yet supported.
+6. **Report generation note:** The editable DOCX (`docs/report/BumpTrace-OpenVerse-R2-Report.docx`) preserves the original OpenVerse template (`docs/template/openverse-r2-template3-editable.docx`). The matching 10-page A4 PDF (`docs/report/BumpTrace-OpenVerse-R2-Report.pdf`) was rendered with PyCairo because LibreOffice (`soffice`) was not installed on the build host.
 
 ---
 
@@ -137,9 +160,11 @@ See `examples/assertj-guava-0968864d08/` for the captured `report.json`, `report
 | Path | Description |
 |---|---|
 | `src/main/java/dev/bumptrace/` | Modular Java 21 prototype (`resolver`, `bytecode`, `runner`, `experiment`, `report`, `model`, `service`, `BumpTraceCli`) |
-| `src/test/java/dev/bumptrace/` | JUnit 5 automated test suite (19 tests) |
+| `src/test/java/dev/bumptrace/` | JUnit 5 automated test suite (`23` tests) |
+| `.github/workflows/ci.yml` | GitHub Actions CI (`mvn -B -ntp clean test package` on Java 21) |
+| `LICENSE` | MIT License (`Copyright (c) 2026 Prayag Lohakare`) |
 | `docs/research/phase1-bump-research.md` | BUMP benchmark research, tool comparison & case justification |
-| `examples/assertj-guava-0968864d08/` | Live diagnostic output (`report.json`, `report.html`, CLI logs, screenshots) |
+| `examples/assertj-guava-0968864d08/` | Baseline live diagnostic output + `byte-buddy-exclusion-experiment.txt` |
 | `docs/diagrams/` | Architecture & workflow vector SVGs and rendered PNGs |
 | `docs/template/openverse-r2-template3-editable.docx` | Untouched original OpenVerse project report template |
 | `docs/report/` | Completed editable DOCX and 10-page A4 PDF report |
@@ -150,4 +175,4 @@ See `examples/assertj-guava-0968864d08/` for the captured `report.json`, `report
 
 ## AI Usage Disclosure
 
-Google Antigravity (Gemini) assisted with benchmark lookup, Java/JUnit 5 scaffolding, bug fixes, SVG diagram drafting, and report formatting. All Maven builds, unit tests, benchmark reproductions, Docker unavailability checks, JSON/HTML outputs, and Firefox screenshots were executed locally and verified directly from tool output. Team names/roles remain clearly marked placeholders (`TBD`). BumpTrace itself contains no runtime AI/LLM components.
+Google Antigravity (Gemini) assisted with benchmark lookup, Java/JUnit 5 scaffolding, bug fixes, SVG diagram drafting, and report formatting. All Maven builds, unit tests, benchmark reproductions, Byte Buddy exclusion experiments, `javap` inspections, Docker unavailability checks, JSON/HTML outputs, and Firefox screenshots were executed locally and verified directly from tool output. BumpTrace itself contains no runtime AI/LLM components.

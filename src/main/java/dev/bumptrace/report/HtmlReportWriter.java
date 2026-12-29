@@ -182,7 +182,7 @@ public final class HtmlReportWriter {
         sb.append(kpi("Pre / Breaking Build", report.preBuild().status() + " / " + report.breakingBuild().status(),
                 "Category: " + report.breakingBuild().failureCategory(), "err"));
         sb.append(kpi("Dependency Changes", depVal, depHint, ""));
-        sb.append(kpi("ASM Unmatched Removals", String.valueOf(totalApiRemovals),
+        sb.append(kpi("ASM Unmatched Signatures", String.valueOf(totalApiRemovals),
                 totalRelocated + " relocated/unshaded class(es) reported separately", "warn"));
         sb.append(kpi("Confirmed Causes", String.valueOf(confirmed),
                 report.experiments().size() + " counterfactual run(s)", ""));
@@ -284,12 +284,14 @@ public final class HtmlReportWriter {
                         .append("</code>) &nbsp;|&nbsp; Status: <strong>").append(esc(b.status()))
                         .append("</strong> &nbsp;|&nbsp; Public classes: ").append(b.prePublicClasses())
                         .append(" &rarr; ").append(b.postPublicClasses())
-                        .append(" &nbsp;|&nbsp; Unmatched removals: <strong>").append(b.totalChangesCount())
+                        .append(" &nbsp;|&nbsp; Unmatched signatures: <strong>").append(b.totalChangesCount())
                         .append("</strong> &nbsp;|&nbsp; Relocated/unshaded: <strong>").append(b.totalRelocatedClasses())
+                        .append(b.totalMovedToSuperclass() > 0 ? "</strong> &nbsp;|&nbsp; Superclass-moved: <strong>" + b.totalMovedToSuperclass() : "")
+                        .append(b.totalBridgeMatched() > 0 ? "</strong> &nbsp;|&nbsp; Bridge-matched: <strong>" + b.totalBridgeMatched() : "")
                         .append("</strong><br/>").append(esc(b.note())).append("</p>");
                 if (!b.changes().isEmpty()) {
-                    sb.append("<p class=\"meta-kv\" style=\"margin-top:10px\"><strong>Unmatched Removed Public/Protected Symbols (").append(b.totalChangesCount()).append(")</strong></p>");
-                    sb.append("<table><thead><tr><th>Type</th><th>Owner</th><th>Removed Public/Protected Symbol</th></tr></thead><tbody>");
+                    sb.append("<p class=\"meta-kv\" style=\"margin-top:10px\"><strong>Unmatched Signatures (").append(b.totalChangesCount()).append(") — not definitive breaking removals without caller/source verification</strong></p>");
+                    sb.append("<table><thead><tr><th>Type</th><th>Owner</th><th>Unmatched Public/Protected Signature</th></tr></thead><tbody>");
                     int shown = Math.min(b.changes().size(), 20);
                     for (int i = 0; i < shown; i++) {
                         var ch = b.changes().get(i);

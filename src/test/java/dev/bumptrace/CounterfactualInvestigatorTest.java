@@ -175,6 +175,23 @@ class CounterfactualInvestigatorTest {
     }
 
     @Test
+    void normalizesVolatileElapsedTimesWithoutStrippingUnrelatedNumbers() {
+        String a = "com.example.HttpTest  Time elapsed: 0.012 s  <<< FAILURE! line 42 version 1.12.10";
+        String b = "com.example.HttpTest   Time elapsed:  1.456 sec  <<< FAILURE! line 42 version 1.12.10";
+        String c = "com.example.HttpTest Time elapsed: 9ms <<< FAILURE! line 42 version 1.12.10";
+
+        String na = CounterfactualInvestigator.normalizeSignature(a);
+        String nb = CounterfactualInvestigator.normalizeSignature(b);
+        String nc = CounterfactualInvestigator.normalizeSignature(c);
+
+        assertEquals(na, nb);
+        assertEquals(na, nc);
+        assertTrue(na.contains("Time elapsed: <TIME>"));
+        assertTrue(na.contains("line 42"));
+        assertTrue(na.contains("version 1.12.10"));
+    }
+
+    @Test
     void skipsExperimentsWhenBaselineDidNotPass() throws IOException {
         Path project = createMinimalPomProject(tempDir.resolve("proj2"));
         BuildRunner shouldNotRun = new BuildRunner() {

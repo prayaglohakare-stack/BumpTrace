@@ -300,8 +300,8 @@ def build_pdf():
         ctx.stroke()
 
         stats = [
-            ("19 / 19 Pass", "JUnit 5 automated tests\n0 failures, 0 errors"),
-            ("17 Unmatched", "Genuine ASM removals\n(incl. 13 AssertJ symbols)"),
+            ("23 / 23 Pass", "JUnit 5 automated tests\n0 failures, 0 errors"),
+            ("17 Unmatched", "ASM signatures\n(not confirmed deletions)"),
             ("2,260 Relocated", "Byte Buddy classes\nmatched in companion JAR"),
             ("CONFIRMED", "Tree-verified reversion\nassertj-guava 0968864d08"),
         ]
@@ -415,7 +415,7 @@ def build_pdf():
 
         draw_wrapped(
             ctx,
-            "Note: Percentages match rounded values published in arXiv:2401.09906; raw counts sum to 571. BUMP's bulk Docker archive (bump.tar.gz) is ~149.9 GB; BumpTrace reproduced case 0968864d08 from its pinned GitHub commits using local isolated temporary copies.",
+            "Note: Percentages match rounded values published in arXiv:2401.09906; raw counts sum to 571. BUMP's bulk Docker archive (bump.tar.gz) is ~149.9 GB; BumpTrace reproduced case 0968864d08 from its pinned GitHub commits using local temporary-copy execution.",
             M + 16, cy + 209, cw - 32, 11.5, color=C_MUTED, size=7.8, italic=True
         )
         ctx.show_page()
@@ -428,13 +428,13 @@ def build_pdf():
         draw_card(
             ctx, M, 120, cw, 108,
             "Core idea",
-            "BumpTrace is a modular Java 21 CLI prototype (v0.1.0-SNAPSHOT) that diagnoses failing Maven dependency updates in one deterministic pipeline: (1) compare pre-update and breaking Maven dependency trees, (2) inspect changed JAR bytecode with relocation-aware OW2 ASM diffing, (3) reproduce both builds in local isolated temporary copies, (4) run tree-verified counterfactual reversion experiments, and (5) emit structured JSON + HTML reports.",
+            "BumpTrace is a modular Java 21 CLI prototype (v0.1.0-SNAPSHOT) that diagnoses failing Maven dependency updates in one deterministic pipeline: (1) compare pre-update and breaking Maven dependency trees, (2) inspect changed JAR bytecode with relocation- and hierarchy-aware OW2 ASM diffing, (3) reproduce both builds via local temporary-copy execution, (4) run tree-verified single-change counterfactual reversions, and (5) emit structured JSON + HTML reports.",
             accent=C_TEAL, body_size=9.4, line_h=14.0
         )
         draw_card(
             ctx, M, 240, cw, 130,
             "Key benefit (current live run on BUMP case 0968864d08)",
-            "On assertj/assertj-guava PR #98 (org.assertj:assertj-core 3.22.0 → 3.23.0), BumpTrace:\n• Reproduced pre-update PASS (10,843 ms, exit 0) vs. breaking ENFORCER_FAILURE (4,583 ms, exit 1).\n• Surfaced the hidden transitive addition across CLI, findings & HTML KPI cards: net.bytebuddy:byte-buddy:1.12.10 (compile, depth 2) via assertj-guava → assertj-core → byte-buddy.\n• Separated 2,260 relocated Byte Buddy classes from 17 unmatched ASM removals (4 Byte Buddy nested classes absent from 1.12.10 + 13 genuine AssertJ constructor/method removals).\n• Confirmed org.assertj:assertj-core via tree-verified reversion (goals=test-compile, patchVerified=true, PASS, 10,425 ms).",
+            "On assertj/assertj-guava PR #98 (org.assertj:assertj-core 3.22.0 → 3.23.0), BumpTrace:\n• Reproduced pre-update PASS (10,843 ms, exit 0) vs. breaking ENFORCER_FAILURE (4,583 ms, exit 1).\n• Surfaced added transitive net.bytebuddy:byte-buddy:1.12.10 (compile, depth 2) via assertj-guava → assertj-core → byte-buddy.\n• Separated 2,260 relocated Byte Buddy classes from 17 unmatched signatures (4 nested Byte Buddy classes + 13 AssertJ visibility/generic-bound changes — not confirmed API deletions).\n• Separate <exclusion> test: excluding byte-buddy passed mvn verify (355/355 tests), though bnd-resolver still pulled byte-buddy into OSGi -runbundles.",
             accent=C_OK_INK, body_size=8.9, line_h=13.2
         )
         draw_card(
@@ -471,7 +471,7 @@ def build_pdf():
         ctx.stroke()
         draw_wrapped(
             ctx,
-            "Prototype status: BumpTrace is a focused prototype (not production-ready) validated end-to-end on one benchmark case (ENFORCER_FAILURE) plus 19 automated unit tests. It complements — rather than replaces — updater bots, Enforcer rules, or OpenRewrite.",
+            "Prototype status: BumpTrace is a focused prototype (not production-ready) validated end-to-end on one benchmark case (ENFORCER_FAILURE) plus 23 automated unit tests. Delta debugging for coupled updates is not implemented.",
             M + 14, 761, cw - 28, 12.6, color=C_AMBER, size=8.6, bold=True
         )
         ctx.show_page()
@@ -490,7 +490,7 @@ def build_pdf():
         draw_card(
             ctx, M, 364, cw, 88,
             "Step 1 — User starts & environment probe",
-            "The user supplies --pre and --breaking Maven project directories (plus optional --goals, --java-home, --offline, or --use-docker). `bumptrace doctor` probes Java 21.0.13.1, Maven 3.9.12 (ANSI stripped cleanly), and Docker daemon access. Because unix:///var/run/docker.sock returned permission denied, live runs used LOCAL_ISOLATED_TEMP_COPY.",
+            "The user supplies --pre and --breaking Maven project directories (plus optional --goals, --java-home, --offline, or --use-docker). `bumptrace doctor` probes Java 21.0.13.1, Maven 3.9.12 (ANSI stripped cleanly), and Docker daemon access. Because unix:///var/run/docker.sock returned permission denied, live runs used local temporary-copy execution (LOCAL_ISOLATED_TEMP_COPY, sharing ~/.m2/repository).",
             accent=C_TEAL, body_size=9.0, line_h=13.2
         )
         draw_card(
@@ -540,21 +540,21 @@ def build_pdf():
         draw_card(ctx, M, 114, fw, fh, "Added Transitive Reporting",
                   "Surfaces changed, added, and removed deps with scopes & paths in CLI, keyFindings, and HTML KPIs (1 changed / +1 / -0).",
                   accent=C_TEAL, body_size=8.3, line_h=11.9)
-        draw_card(ctx, M + fw + 12, 114, fw, fh, "Relocation-Aware ASM Diff",
-                  "Separates 2,260 relocated Byte Buddy classes from 17 unmatched removals (4 Byte Buddy nested + 13 AssertJ symbols).",
+        draw_card(ctx, M + fw + 12, 114, fw, fh, "Relocation- & Hierarchy-Aware ASM",
+                  "Separates 2,260 relocated Byte Buddy classes, bridge matches & superclass moves from 17 unmatched signatures (not confirmed deletions).",
                   accent=C_AMBER, body_size=8.3, line_h=11.9)
         draw_card(ctx, M, 216, fw, fh, "Verified Counterfactuals",
-                  "Re-resolves patched trees (VERIFIED / PATCH_NOT_EFFECTIVE), records goals (test-compile), and normalizes temp paths.",
+                  "Re-resolves patched trees (VERIFIED / PATCH_NOT_EFFECTIVE), records goals, normalizes temp paths & elapsed timings.",
                   accent=C_OK_INK, body_size=8.3, line_h=11.9)
-        draw_card(ctx, M + fw + 12, 216, fw, fh, "Async Timeouts & Clean CLI",
-                  "Daemon thread drains stdout/stderr (2 MiB cap) so timeouts fire cleanly; ANSI stripped; SLF4J aligned; exit 2 on env errors.",
+        draw_card(ctx, M + fw + 12, 216, fw, fh, "Runner & Failure Precedence",
+                  "Async stdout/stderr draining (2 MiB cap), terminal-goal precedence, test-vs-infra error split, ANSI strip & exit 2 on env errors.",
                   accent=C_DARK, body_size=8.3, line_h=11.9)
 
         y1 = draw_image_fit(ctx, IMG_TOP, M, 320, cw, 204, border=True)
         ctx.set_source_rgb(*C_MUTED)
         set_font(ctx, FONT, 7.5, italic=True)
         ctx.move_to(M, y1 + 11)
-        ctx.show_text("Figure 2: Real Firefox screenshot — Updated HTML KPIs (1 changed / +1 / -0, 17 unmatched removals, 2,260 relocated classes).")
+        ctx.show_text("Figure 2: Baseline Firefox screenshot — HTML KPIs (1 changed / +1 / -0, 17 unmatched signatures, 2,260 relocated classes).")
 
         y2 = draw_image_fit(ctx, IMG_MID, M, 548, cw, 210, border=True)
         ctx.set_source_rgb(*C_MUTED)
@@ -566,7 +566,7 @@ def build_pdf():
         # =========================================================================
         # PAGE 6: 05 — SYSTEM ARCHITECTURE
         # =========================================================================
-        draw_page_chrome(ctx, 6, "05", "System Architecture", "Modular Java 21 architecture with honest isolation")
+        draw_page_chrome(ctx, 6, "05", "System Architecture", "Modular Java 21 architecture (local temporary copies)")
 
         ay = draw_image_fit(ctx, IMG_ARCH, M, 114, cw, 294, border=True)
         ctx.set_source_rgb(*C_MUTED)
@@ -588,14 +588,14 @@ def build_pdf():
                   accent=C_TEAL, body_size=8.8, line_h=12.8)
         y += 78
         draw_card(ctx, M, y, cw, 84, "External Ecosystem & Docker Environment Constraint",
-                  "Uses Maven Central + ~/.m2 cache, OpenJDK 21 / Maven 3.9.12 subprocesses, and BUMP benchmark JSON metadata from GitHub. Docker daemon execution is unavailable in the current verification environment (unix:///var/run/docker.sock permission denied); the live benchmark ran in local isolated temporary copies (LOCAL_ISOLATED_TEMP_COPY).",
+                  "Uses Maven Central + ~/.m2 cache, OpenJDK 21 / Maven 3.9.12 subprocesses, and BUMP benchmark JSON metadata from GitHub. Docker daemon execution is unavailable in the current verification environment (unix:///var/run/docker.sock permission denied); the live benchmark ran via local temporary-copy execution (LOCAL_ISOLATED_TEMP_COPY) sharing ~/.m2/repository.",
                   accent=C_AMBER, body_size=8.8, line_h=12.8)
         ctx.show_page()
 
         # =========================================================================
-        # PAGE 7: 06 — TECH STACK & 19/19 TEST SUITE
+        # PAGE 7: 06 — TECH STACK & 23/23 TEST SUITE
         # =========================================================================
-        draw_page_chrome(ctx, 7, "06", "Tech Stack", "Verified versions from pom.xml & 19/19 passing tests")
+        draw_page_chrome(ctx, 7, "06", "Tech Stack", "Verified versions from pom.xml & 23/23 passing tests")
 
         ts_end = draw_table(
             ctx, M, 114,
@@ -605,12 +605,12 @@ def build_pdf():
                 ["Language & JDK", "Java 21 (OpenJDK 21.0.13.1)", "Records, pattern matching, explicit JAVA_HOME targeting for reproducible Maven runs."],
                 ["Build System", "Apache Maven 3.9.12", "Matches the BUMP benchmark ecosystem and executes native lifecycle & Enforcer plugins."],
                 ["Dependency Graph", "Eclipse Maven Resolver 1.9.27\n+ dependency-plugin 3.8.1", "Aether resolves JARs & companion artifacts; dependency:tree preserves parent POMs & BOMs."],
-                ["Bytecode Analysis", "OW2 ASM 9.11.1", "Fast bytecode scanner separating relocated/unshaded classes from unmatched API removals."],
+                ["Bytecode Analysis", "OW2 ASM 9.11.1", "Scans bytecode separating relocations, bridge matches & superclass moves from unmatched signatures."],
                 ["Logging", "SLF4J 1.7.36 (api + simple)", "Aligned with Maven Resolver 1.9.27 to eliminate StaticLoggerBinder startup warnings."],
                 ["CLI Interface", "Picocli 4.7.7", "Typed subcommands (doctor, diff, bytecode-diff, analyze) with clean exit codes (2 on env err)."],
                 ["Report Output", "Jackson 2.23.1 + HTML5/CSS3", "Deterministic JSON schema v1.0 plus portable HTML report with escaped logs."],
-                ["Testing", "JUnit Jupiter 5.12.2 + Surefire 3.5.3", "19 automated tests covering ASM relocations, tree verification, timeouts & escaping."],
-                ["Packaging", "maven-shade-plugin 3.6.0", "Builds executable JAR: target/bumptrace-0.1.0-SNAPSHOT.jar (not deployed)."],
+                ["Testing & CI", "JUnit Jupiter 5.12.2 + Surefire 3.5.3\n+ GitHub Actions (ci.yml)", "23 automated tests covering ASM hierarchy, timing norm, precedence & timeouts."],
+                ["Packaging", "maven-shade-plugin 3.6.0", "Builds executable JAR: target/bumptrace-0.1.0-SNAPSHOT.jar (MIT License; not deployed)."],
             ],
             row_h=17, font_size=7.6
         )
@@ -619,21 +619,21 @@ def build_pdf():
         ctx.set_source_rgb(*C_DARK)
         set_font(ctx, FONT, 10.6, bold=True)
         ctx.move_to(M, test_hdr_y)
-        ctx.show_text("Automated Test Suite Results (mvn -B -ntp clean test package  •  19/19 Passed)")
+        ctx.show_text("Automated Test Suite Results (mvn -B -ntp clean test package  •  23/23 Passed)")
 
         tr_end = draw_table(
             ctx, M, test_hdr_y + 9,
             [192, 42, 48, 44, cw - 326],
             ["Test Class", "Tests", "Fail", "Err", "What It Proves"],
             [
-                ["BytecodeApiDifferTest", "3", "0", "0", "Removed ctors/methods, relocation separation (Engine), non-matching Unrelated."],
-                ["CounterfactualInvestigatorTest", "5", "0", "0", "Tree-verified CONFIRMED_CAUSE, PATCH_NOT_EFFECTIVE, path norm, guards."],
+                ["BytecodeApiDifferTest", "4", "0", "0", "Relocations, superclass move, covariant bridge method & genuine removal."],
+                ["CounterfactualInvestigatorTest", "6", "0", "0", "Tree-verified verdict, PATCH_NOT_EFFECTIVE, path & elapsed-time norm."],
                 ["DependencyDifferTest", "2", "0", "0", "Direct vs. transitive diff, added/removed deps & [INFO] tree parser."],
-                ["FailureClassifierTest", "4", "0", "0", "Pass, javac error, Enforcer BannedDependencies, network/timeout errors."],
+                ["FailureClassifierTest", "6", "0", "0", "Terminal-goal precedence, test Connection refused vs. transport env err."],
                 ["LocalIsolatedBuildRunnerTest", "2", "0", "0", "ANSI stripping before trim & 1s timeout firing on silent sleeping process."],
                 ["PomPatcherTest", "2", "0", "0", "Direct version pin & transitive <dependencyManagement> override."],
                 ["ReportWritersTest", "1", "0", "0", "Findings provenance, KPI/relocated HTML tables & <script> escaping."],
-                ["TOTAL (BUILD SUCCESS)", "19", "0", "0", "0 skipped  •  0 failures  •  0 errors  •  BUILD SUCCESS in 15.680 s"],
+                ["TOTAL (BUILD SUCCESS)", "23", "0", "0", "0 skipped  •  0 failures  •  0 errors  •  BUILD SUCCESS in 13.366 s"],
             ],
             row_h=16, font_size=7.45, header_bg=C_TEAL
         )
@@ -661,16 +661,16 @@ def build_pdf():
                   accent=C_TEAL, body_size=9.2, line_h=13.8)
 
         draw_card(ctx, M, 228, cw, 118, "Practical impact & verified evidence",
-                  "• Surfaces hidden transitive dependency additions across CLI, findings, and HTML KPI cards (1 changed / +1 / -0).\n• Eliminates relocation noise: separates 2,260 relocated Byte Buddy classes while surfacing 17 genuine unmatched removals (including 13 AssertJ constructor/method removals previously buried).\n• Verifies counterfactuals against re-resolved trees (goals=test-compile, patchVerified=true, PASS in 10,425 ms) and prevents hanging builds via deadlock-free async process timeouts.\n• Honest environment isolation: --use-docker exits cleanly with code 2 (ENVIRONMENT_ERROR).",
-                  accent=C_OK_INK, body_size=8.9, line_h=13.3)
+                  "• Surfaces hidden transitive additions across CLI, findings & HTML KPIs (1 changed / +1 / -0).\n• Separates 2,260 relocated Byte Buddy classes from 17 unmatched signatures (javap verified: Fail() narrowed protected→private, Comparables.checkBoundsValidity narrowed & erased, 11 public Comparables generic-bound changes — not confirmed API deletions).\n• Controlled byte-buddy <exclusion> experiment passed mvn verify (355/355 tests, exit 0), confirming Byte Buddy caused the Maven Enforcer failure (reverted 3.22.0 also passed 355/355).\n• Terminal-goal precedence & elapsed-time normalization prevent false diagnoses (23/23 tests pass).",
+                  accent=C_OK_INK, body_size=8.45, line_h=12.6)
 
         draw_card(ctx, M, 360, cw, 152, "Known limitations (prototype — not production-ready)",
-                  "• Docker daemon unavailable: unix:///var/run/docker.sock returned permission denied in the current verification environment. The live benchmark ran in local isolated temporary copies sharing ~/.m2/repository; DockerBuildRunner shares the tested async timeout code path but was not executed against a live container.\n• Single live benchmark category: end-to-end validation covers ENFORCER_FAILURE (assertj/assertj-guava, test-compile rather than test). Compilation, test, lock, and resolution cases remain future evaluation work.\n• Counterfactual scope: reverts one VERSION_CHANGED dependency at a time; coupled multi-dependency upgrades or <exclusion> tests for added transitives are not yet automated.\n• Relocation & AST scope: companion matching covers newly added post-update JARs; classes moved to unchanged JARs or behavioral regressions without signature removals are outside current static coverage.",
-                  accent=C_AMBER, body_size=8.6, line_h=12.9)
+                  "• Docker daemon unavailable: unix:///var/run/docker.sock returned permission denied. Live runs used local temporary-copy execution sharing ~/.m2/repository; DockerBuildRunner was not executed end-to-end against a live container.\n• Single live benchmark case: only assertj/assertj-guava PR #98 (ENFORCER_FAILURE) has been experimentally validated. Compilation, test, lock, and resolution cases remain future work.\n• No delta debugging: counterfactuals revert one VERSION_CHANGED dependency at a time; delta debugging for coupled multi-dependency upgrades is not implemented.\n• Exclusion caveat: bnd-resolver:6.2.0:resolve still pulled net.bytebuddy.byte-buddy into OSGi -runbundles even when excluded from Maven's tree, and runtime NoClassDefFoundError risk remains for callers using Byte Buddy-backed AssertJ APIs.",
+                  accent=C_AMBER, body_size=8.35, line_h=12.5)
 
         draw_card(ctx, M, 526, cw, 138, "Future improvements",
-                  "1. Multi-category BUMP evaluation: run BumpTrace across compilation, test, lockfile, and resolution cases (e.g., simplelocalize-cli snakeyaml 1.24 → 2.0, s4u/sign-maven-plugin slf4j-api 1.7.36 → 2.0.2).\n2. Rootless container isolation: Podman or rootless Docker with pinned JDK 11/17/21 images and clean per-run Maven caches.\n3. Delta debugging & exclusions: isolate coupled multi-dependency upgrades and test <exclusion> counterfactuals for newly added transitive dependencies.\n4. Multi-module support & CI PR comments: support reactor POMs and concise GitHub Action diagnostic comments on failing dependency PRs.",
-                  accent=C_DARK, body_size=8.8, line_h=13.2)
+                  "1. Multi-category BUMP evaluation: run BumpTrace across compilation, test, lockfile, and resolution cases (e.g., simplelocalize-cli snakeyaml 1.24 → 2.0, s4u/sign-maven-plugin slf4j-api 1.7.36 → 2.0.2).\n2. Rootless container isolation: Podman or rootless Docker with pinned JDK 11/17/21 images and clean per-run Maven caches.\n3. Delta debugging & exclusions: implement delta debugging for coupled multi-dependency upgrades and automate <exclusion> counterfactuals for newly added transitive dependencies.\n4. Multi-module support & CI PR comments: support reactor POMs and concise GitHub Action diagnostic comments on failing dependency PRs.",
+                  accent=C_DARK, body_size=8.7, line_h=13.0)
 
         rrect(ctx, M, 682, cw, 62, 8)
         ctx.set_source_rgb(*C_SOFT)
@@ -679,7 +679,7 @@ def build_pdf():
         ctx.stroke()
         draw_wrapped(
             ctx,
-            "Current readiness status: Working local prototype (v0.1.0-SNAPSHOT), validated on one BUMP benchmark case with 19/19 passing unit tests. Not deployed as a hosted service and not claimed to be production-ready.",
+            "Current readiness status: Working local prototype (v0.1.0-SNAPSHOT), validated on one BUMP benchmark case with 23/23 passing unit tests. Not deployed as a hosted service and not claimed to be production-ready.",
             M + 16, 706, cw - 32, 13.5, color=C_INK, size=8.7, bold=True
         )
         ctx.show_page()
@@ -692,7 +692,7 @@ def build_pdf():
         draw_card(
             ctx, M, 134, cw, 186,
             "Prayag Lohakare — Team Leader (Solo Developer)",
-            "Team: .git ignore\nCollege: VIT Pune\nTeam Size: 1 (solo)\n\nOwnership & Contributions:\n• End-to-end architecture and Java 21 / Maven implementation of BumpTrace.\n• Maven Resolver / dependency:tree diffing, relocation-aware OW2 ASM bytecode analysis, counterfactual tree verification, deadlock-free async runner timeouts, and CLI/HTML/JSON reporting.\n• Automated JUnit 5 test suite (19/19 passing), live BUMP benchmark reproduction (assertj/assertj-guava 0968864d08), diagrams, and project report.",
+            "Team: .git ignore\nCollege: VIT Pune\nTeam Size: 1 (solo)\n\nOwnership & Contributions:\n• End-to-end architecture and Java 21 / Maven implementation of BumpTrace.\n• Maven Resolver / dependency:tree diffing, relocation- and hierarchy-aware OW2 ASM bytecode analysis, counterfactual tree verification, failure-classification precedence, and CLI/HTML/JSON reporting.\n• Automated JUnit 5 test suite (23/23 passing), GitHub Actions CI, Byte Buddy exclusion experiment, live BUMP benchmark reproduction (assertj/assertj-guava 0968864d08), diagrams, and project report.",
             accent=C_TEAL, body_size=9.5, line_h=14.6
         )
 
@@ -718,9 +718,9 @@ def build_pdf():
                 ["Team / Leader / Size", ".git ignore  •  Prayag Lohakare  •  1 (solo)"],
                 ["Institution", "VIT Pune"],
                 ["Core Stack", "Java 21, Apache Maven 3.9.12, Maven Resolver 1.9.27, OW2 ASM 9.11.1, SLF4J 1.7.36"],
-                ["Automated Tests", "19 / 19 passed (0 failures, 0 errors, 0 skipped)"],
-                ["Validated BUMP Case", "assertj/assertj-guava PR #98 (0968864d08) — ENFORCER_FAILURE"],
-                ["Execution Isolation", "LOCAL_ISOLATED_TEMP_COPY (Docker daemon unavailable on verification host)"],
+                ["Automated Tests", "23 / 23 passed (0 failures, 0 errors, 0 skipped)"],
+                ["Validated BUMP Case", "assertj/assertj-guava PR #98 (0968864d08) — ENFORCER_FAILURE (only case)"],
+                ["Execution Mode", "Local temporary-copy execution (Docker untested end-to-end on host)"],
             ],
             row_h=19, font_size=8.2, header_bg=C_TEAL
         )

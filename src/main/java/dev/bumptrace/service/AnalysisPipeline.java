@@ -185,8 +185,11 @@ public final class AnalysisPipeline {
                 + ", " + breaking.durationMs() + " ms).");
         for (BytecodeDiffResult b : bytecodeDiffs) {
             String msg = "ASM bytecode diff for " + b.artifactGa() + " (" + b.previousVersion() + " -> " + b.newVersion()
-                    + "): " + b.totalChangesCount() + " unmatched removed public/protected API symbol(s), "
-                    + b.totalRelocatedClasses() + " relocated/unshaded class(es) [" + b.status() + "].";
+                    + "): " + b.totalChangesCount() + " unmatched signature(s), "
+                    + b.totalRelocatedClasses() + " relocated/unshaded class(es)"
+                    + (b.totalMovedToSuperclass() > 0 ? ", " + b.totalMovedToSuperclass() + " moved to superclass" : "")
+                    + (b.totalBridgeMatched() > 0 ? ", " + b.totalBridgeMatched() + " bridge-matched" : "")
+                    + " [" + b.status() + "].";
             out.add(msg);
         }
         for (ExperimentResult e : experiments) {
@@ -201,12 +204,12 @@ public final class AnalysisPipeline {
     private static List<String> buildLimitations(EnvironmentStatus env) {
         List<String> lims = new ArrayList<>();
         if (!env.dockerDaemonAccessible()) {
-            lims.add("Docker daemon is not accessible on this host; builds ran in copied local temp workspaces sharing the host Maven repository (~/.m2/repository).");
+            lims.add("Docker daemon is not accessible on this host; builds ran via local temporary-copy execution sharing ~/.m2/repository (not containerized isolation).");
         }
-        lims.add("Single-change reversion experiments test one dependency version at a time and may not isolate coupled multi-dependency updates or newly added transitives without exclusions.");
-        lims.add("OW2 ASM bytecode inspection reports removed public/protected classes, constructors, methods, and fields; behavioral/runtime changes without signature removals require test execution.");
-        lims.add("Relocation detection checks newly added post-update companion JARs; renamed/relocated classes whose package differs from known markers or moved into unchanged JARs may remain unmatched.");
-        lims.add("Maven dependency tree resolution uses maven-dependency-plugin:tree for full parent/BOM/profile accuracy; Aether is used directly for JAR resolution.");
+        lims.add("Single-change reversion experiments test one VERSION_CHANGED dependency at a time; delta debugging for coupled updates is not implemented.");
+        lims.add("ASM bytecode findings report unmatched signatures where descriptor, visibility, or external-superclass changes may not represent definitive breaking API removals.");
+        lims.add("Relocation detection checks newly added post-update companion JARs; renamed classes or classes moved into unchanged JARs may remain unmatched.");
+        lims.add("Only one BUMP benchmark case has been experimentally validated end-to-end; Maven dependency tree resolution uses maven-dependency-plugin:tree.");
         return lims;
     }
 }

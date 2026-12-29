@@ -41,9 +41,9 @@ public interface BuildRunner {
         } else if (dockerAccessible) {
             dockerNote = "Docker daemon accessible and available for containerized runs.";
         } else if (dockerInfo.toLowerCase().contains("permission denied")) {
-            dockerNote = "Docker CLI present (" + dockerVersion.trim() + "), but daemon socket returned permission denied. Falling back to isolated temp-copy Maven runner.";
+            dockerNote = "Docker CLI present (" + dockerVersion.trim() + "), but daemon socket returned permission denied. Falling back to local temporary-copy Maven runner.";
         } else {
-            dockerNote = "Docker CLI present, but daemon is not reachable. Falling back to isolated temp-copy Maven runner.";
+            dockerNote = "Docker CLI present, but daemon is not reachable. Falling back to local temporary-copy Maven runner.";
         }
         String osInfo = System.getProperty("os.name") + " " + System.getProperty("os.version")
                 + " (" + System.getProperty("os.arch") + ")";

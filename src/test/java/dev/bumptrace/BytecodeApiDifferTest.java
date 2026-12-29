@@ -97,6 +97,85 @@ class BytecodeApiDifferTest {
         assertEquals(0, res.totalRelocatedClasses());
     }
 
+    @Test
+    void distinguishesMovedToSuperclassAndCovariantBridgeFromGenuineRemoval() throws Exception {
+        Path v1Src = tempDir.resolve("src-v1");
+        Path v2Src = tempDir.resolve("src-v2");
+        Files.createDirectories(v1Src.resolve("demo"));
+        Files.createDirectories(v2Src.resolve("demo"));
+
+        // v1: Base declares covariant() -> CharSequence; Child declares moved(), overrides covariant() -> CharSequence, and deleted()
+        Files.writeString(v1Src.resolve("demo/Base.java"), """
+                package demo;
+                public class Base {
+                    public CharSequence covariant() { return "base"; }
+                }
+                """);
+        Files.writeString(v1Src.resolve("demo/Child.java"), """
+                package demo;
+                public class Child extends Base {
+                    public void moved() {}
+                    @Override
+                    public CharSequence covariant() { return "a"; }
+                    public void deleted() {}
+                }
+                """);
+
+        // v2: moved() promoted to Base; covariant() narrowed to String (javac emits bridge ()CharSequence); deleted() removed
+        Files.writeString(v2Src.resolve("demo/Base.java"), """
+                package demo;
+                public class Base {
+                    public void moved() {}
+                    public CharSequence covariant() { return "base"; }
+                }
+                """);
+        Files.writeString(v2Src.resolve("demo/Child.java"), """
+                package demo;
+                public class Child extends Base {
+                    @Override
+                    public String covariant() { return "b"; }
+                }
+                """);
+
+        Path v1Jar = compileToJar(v1Src, tempDir.resolve("fixture-v1.jar"), List.of("demo/Base.java", "demo/Child.java"));
+        Path v2Jar = compileToJar(v2Src, tempDir.resolve("fixture-v2.jar"), List.of("demo/Base.java", "demo/Child.java"));
+
+        BytecodeDiffResult res = new BytecodeApiDiffer().diffJars("demo:fixture", "1.0", "2.0", v1Jar, v2Jar);
+        assertEquals("ANALYZED", res.status());
+        assertEquals(1, res.totalMovedToSuperclass(), "moved() promoted to Base should be tracked as moved to superclass");
+        assertEquals(1, res.totalBridgeMatched(), "covariant() returning String emits a bridge method for ()CharSequence");
+        assertEquals(1, res.totalChangesCount(), "Only genuinely deleted() should remain unmatched");
+        assertEquals("deleted", res.changes().get(0).memberName());
+    }
+
+    private Path compileToJar(Path srcRoot, Path jarPath, List<String> relFiles) throws IOException {
+        javax.tools.JavaCompiler compiler = javax.tools.ToolProvider.getSystemJavaCompiler();
+        assertNotNull(compiler, "JDK compiler must be available for fixture tests");
+        Path classesDir = srcRoot.resolve("out");
+        Files.createDirectories(classesDir);
+
+        List<String> args = new java.util.ArrayList<>();
+        args.add("-d");
+        args.add(classesDir.toString());
+        for (String rel : relFiles) {
+            args.add(srcRoot.resolve(rel).toString());
+        }
+        int rc = compiler.run(null, null, null, args.toArray(String[]::new));
+        assertEquals(0, rc, "Fixture compilation failed");
+
+        try (OutputStream out = Files.newOutputStream(jarPath);
+             JarOutputStream jos = new JarOutputStream(out);
+             var walk = Files.walk(classesDir)) {
+            for (Path p : walk.filter(f -> f.toString().endsWith(".class")).toList()) {
+                String entryName = classesDir.relativize(p).toString().replace('\\', '/');
+                jos.putNextEntry(new JarEntry(entryName));
+                jos.write(Files.readAllBytes(p));
+                jos.closeEntry();
+            }
+        }
+        return jarPath;
+    }
+
     private Path buildSampleJar(Path jarPath, boolean includeLegacyApi) throws IOException {
         ClassWriter cw = new ClassWriter(0);
         cw.visit(Opcodes.V17, Opcodes.ACC_PUBLIC, "com/example/SampleParser", null, "java/lang/Object", null);

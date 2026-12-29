@@ -58,4 +58,38 @@ class FailureClassifierTest {
         assertEquals(Status.ENVIRONMENT_ERROR, timeout.status());
         assertEquals("BUILD_TIMEOUT", timeout.signatures().get(0));
     }
+
+    @Test
+    void passingEnforcerBannerDoesNotMaskSubsequentTestFailure() {
+        String log = """
+                [INFO] --- maven-enforcer-plugin:3.0.0:enforce (enforce-rules) @ demo ---
+                [INFO] --- maven-surefire-plugin:3.2.5:test (default-test) @ demo ---
+                [ERROR] Tests run: 5, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 0.123 s <<< FAILURE!
+                [ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.2.5:test (default-test) on project demo: There are test failures.
+                """;
+        var res = classifier.classify(1, false, log);
+        assertEquals(Status.REPRODUCED_FAILURE, res.status());
+        assertEquals(FailureCategory.TEST_FAILURE, res.category());
+    }
+
+    @Test
+    void distinguishesTestConnectionRefusedFromMavenTransportEnvironmentError() {
+        String testFailureLog = """
+                [INFO] --- maven-surefire-plugin:3.2.5:test (default-test) @ demo ---
+                [ERROR] com.example.ClientTest.retriesOnFailure  Time elapsed: 0.042 s  <<< ERROR!
+                java.net.ConnectException: Connection refused
+                [ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.2.5:test (default-test) on project demo: There are test failures.
+                """;
+        var testRes = classifier.classify(1, false, testFailureLog);
+        assertEquals(Status.REPRODUCED_FAILURE, testRes.status());
+        assertEquals(FailureCategory.TEST_FAILURE, testRes.category());
+
+        String infraFailureLog = """
+                [INFO] Downloading from central: https://repo.maven.apache.org/maven2/org/example/lib/1.0/lib-1.0.jar
+                [ERROR] Failed to execute goal on project demo: Could not transfer artifact org.example:lib:jar:1.0 from/to central: Connection refused
+                """;
+        var infraRes = classifier.classify(1, false, infraFailureLog);
+        assertEquals(Status.ENVIRONMENT_ERROR, infraRes.status());
+        assertEquals(FailureCategory.ENVIRONMENT_ERROR, infraRes.category());
+    }
 }

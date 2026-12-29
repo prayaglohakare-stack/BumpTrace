@@ -36,6 +36,7 @@ import java.util.regex.Pattern;
 public final class CounterfactualInvestigator {
 
     private static final Pattern TEMP_EXP_PREFIX = Pattern.compile("/tmp/bumptrace-exp-[^/]+/");
+    private static final Pattern ELAPSED_TIME = Pattern.compile("(?i)\\bTime elapsed:\\s*\\d+(?:\\.\\d+)?\\s*(?:ms|sec|s)\\b");
 
     @FunctionalInterface
     public interface TreeVerifier {
@@ -176,7 +177,7 @@ public final class CounterfactualInvestigator {
                         BuildOutcome.FailureCategory.NONE,
                         -1, 0, "", buildRunner.isolationMode(), "",
                         List.of(e.getClass().getSimpleName() + ": " + e.getMessage()),
-                        "", "Failed to prepare isolated experiment workspace."
+                        "", "Failed to prepare temporary-copy experiment workspace."
                 );
                 results.add(new ExperimentResult(
                         candidate.gaKey(),
@@ -239,14 +240,15 @@ public final class CounterfactualInvestigator {
     }
 
     /**
-     * Normalizes ephemeral temp workspace paths so identical compiler/enforcer errors across
-     * separate isolated copies compare as equal instead of triggering false SIGNATURE_CHANGED verdicts.
+     * Normalizes ephemeral temp workspace paths and volatile Surefire/Maven elapsed times
+     * so identical compiler, enforcer, or test failure signatures compare as equal across runs.
      */
     public static String normalizeSignature(String signature) {
         if (signature == null) {
             return "";
         }
         String s = TEMP_EXP_PREFIX.matcher(signature).replaceAll("<WORKSPACE>/");
+        s = ELAPSED_TIME.matcher(s).replaceAll("Time elapsed: <TIME>");
         return s.replaceAll("\\s+", " ").trim();
     }
 

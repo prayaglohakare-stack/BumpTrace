@@ -24,9 +24,12 @@ public final class FailureClassifier {
     ) {}
 
     private static final Pattern COMPILER_ERROR = Pattern.compile("^\\[ERROR\\]\\s+(/[^:]+\\.java:\\[\\d+,\\d+\\].*)$");
-    private static final Pattern ENFORCER_RULE = Pattern.compile("(?:Rule \\d+:|Found Banned Dependency:|Dependency convergence error|requireUpperBoundDeps|bannedDependencies).*$");
+    private static final Pattern ENFORCER_RULE = Pattern.compile("(?:Rule \\d+:.*failed.*|Found Banned Dependency:.*|Dependency convergence error.*|requireUpperBoundDeps.*|bannedDependencies.*)$");
     private static final Pattern TEST_FAIL_LINE = Pattern.compile("^\\[ERROR\\]\\s+([A-Za-z0-9_$.#]+\\s+Time elapsed:.*|.*<<< (?:FAILURE|ERROR)!|Tests run:.*(?:Failures: [1-9]|Errors: [1-9]).*)$");
     private static final Pattern DEP_RESOLUTION = Pattern.compile("(Could not find artifact .*|Could not resolve dependencies for project .*|Non-resolvable parent POM.*)");
+    private static final Pattern FAILED_GOAL = Pattern.compile("^\\[ERROR\\]\\s+Failed to execute goal\\s+([^\\s]+):([^\\s:]+):[^\\s]+:[^\\s]+");
+    private static final Pattern ENV_NETWORK_LINE = Pattern.compile(".*(UnknownHostException|Connection refused|Connection reset|Temporary failure in name resolution|Network is unreachable|PKIX path building failed).*");
+    private static final Pattern ENV_HARD_LINE = Pattern.compile(".*(Unsupported class file major version|invalid target release:|No compiler is provided in this environment|permission denied while trying to connect to the docker API).*");
 
     public Classification classify(int exitCode, boolean timedOut, String output) {
         String safe = (output == null) ? "" : output;
@@ -47,20 +50,13 @@ public final class FailureClassifier {
             );
         }
 
-        // Check environment / infrastructure failures first so we never misattribute them to a dependency.
+        // 1. Unambiguous build-host / toolchain / Docker environment failures.
         if (containsAny(safe,
-                "UnknownHostException",
-                "Connection refused",
-                "Connection reset",
-                "Temporary failure in name resolution",
-                "Network is unreachable",
-                "PKIX path building failed",
                 "Unsupported class file major version",
                 "invalid target release:",
                 "No compiler is provided in this environment",
                 "permission denied while trying to connect to the docker API")) {
-            List<String> envSigs = extractMatchingLines(safe,
-                    Pattern.compile(".*(UnknownHostException|Connection refused|Connection reset|Network is unreachable|Unsupported class file major version|invalid target release:|PKIX path building failed|permission denied while trying to connect to the docker API).*"));
+            List<String> envSigs = extractMatchingLines(safe, ENV_HARD_LINE);
             return new Classification(
                     Status.ENVIRONMENT_ERROR,
                     FailureCategory.ENVIRONMENT_ERROR,
@@ -69,51 +65,53 @@ public final class FailureClassifier {
             );
         }
 
-        // 1. Maven Enforcer Plugin failures
-        if (containsAny(safe, "maven-enforcer-plugin", "org.apache.maven.plugins:maven-enforcer-plugin",
-                "Failed to execute goal org.apache.maven.plugins:maven-enforcer-plugin",
-                "Dependency convergence error")) {
-            List<String> sigs = extractMatchingLines(safe, ENFORCER_RULE);
-            if (sigs.isEmpty()) {
-                sigs = extractErrorLines(safe, 8);
-            }
+        // Inspect the terminal "[ERROR] Failed to execute goal ..." line if present so earlier passing plugin banners
+        // (e.g., a passing maven-enforcer-plugin run before a failing surefire test) never hijack classification.
+        String terminalGoalArtifact = extractTerminalFailedGoalArtifact(safe);
+        boolean isTestPhaseFailure = "maven-surefire-plugin".equals(terminalGoalArtifact)
+                || "maven-failsafe-plugin".equals(terminalGoalArtifact)
+                || (terminalGoalArtifact == null && hasTestFailureMarkers(safe));
+        boolean isMavenTransportFailure = containsAny(safe,
+                "Could not transfer artifact",
+                "Could not transfer metadata",
+                "PluginResolutionException",
+                "Non-resolvable parent POM",
+                "repo.maven.apache.org",
+                "repo1.maven.org");
+
+        // 2. Network/TLS errors are ENVIRONMENT_ERROR only when NOT simply an exception thrown by an application/test run.
+        if (hasNetworkEnvironmentError(safe) && (!isTestPhaseFailure || isMavenTransportFailure)) {
+            List<String> envSigs = extractMatchingLines(safe, ENV_NETWORK_LINE);
             return new Classification(
-                    Status.REPRODUCED_FAILURE,
-                    FailureCategory.ENFORCER_FAILURE,
-                    sigs,
-                    relevantExcerpt(safe, 40)
+                    Status.ENVIRONMENT_ERROR,
+                    FailureCategory.ENVIRONMENT_ERROR,
+                    envSigs.isEmpty() ? List.of("ENVIRONMENT_ERROR") : envSigs,
+                    relevantExcerpt(safe, 35)
             );
         }
 
-        // 2. Compilation failures
-        if (containsAny(safe, "maven-compiler-plugin", "COMPILATION ERROR", "cannot find symbol", "constructor ")) {
-            List<String> sigs = extractCompilerSignatures(safe);
-            if (!sigs.isEmpty() || containsAny(safe, "COMPILATION ERROR", "Compilation failure")) {
-                return new Classification(
-                        Status.REPRODUCED_FAILURE,
-                        FailureCategory.COMPILATION_FAILURE,
-                        sigs.isEmpty() ? extractErrorLines(safe, 8) : sigs,
-                        relevantExcerpt(safe, 40)
-                );
-            }
+        // 3. Trust the terminal failed Maven plugin goal first.
+        if ("maven-enforcer-plugin".equals(terminalGoalArtifact)) {
+            return enforcerClassification(safe);
+        }
+        if ("maven-compiler-plugin".equals(terminalGoalArtifact)) {
+            return compilationClassification(safe);
+        }
+        if ("maven-surefire-plugin".equals(terminalGoalArtifact)
+                || "maven-failsafe-plugin".equals(terminalGoalArtifact)) {
+            return testClassification(safe);
         }
 
-        // 3. Test failures (Surefire / Failsafe)
-        if (containsAny(safe, "maven-surefire-plugin", "maven-failsafe-plugin", "There are test failures",
-                "<<< FAILURE!", "<<< ERROR!")) {
-            List<String> sigs = extractMatchingLines(safe, TEST_FAIL_LINE);
-            if (sigs.isEmpty()) {
-                sigs = extractErrorLines(safe, 8);
-            }
-            return new Classification(
-                    Status.REPRODUCED_FAILURE,
-                    FailureCategory.TEST_FAILURE,
-                    sigs,
-                    relevantExcerpt(safe, 40)
-            );
+        // 4. Fallback marker-based classification (only explicit failure markers, never bare plugin names).
+        if (hasEnforcerFailureMarkers(safe)) {
+            return enforcerClassification(safe);
         }
-
-        // 4. Dependency lock failures
+        if (hasCompilationFailureMarkers(safe)) {
+            return compilationClassification(safe);
+        }
+        if (hasTestFailureMarkers(safe)) {
+            return testClassification(safe);
+        }
         if (containsAny(safe, "dependency-lock", "lockfile", "locked dependencies")) {
             return new Classification(
                     Status.REPRODUCED_FAILURE,
@@ -122,8 +120,6 @@ public final class FailureClassifier {
                     relevantExcerpt(safe, 35)
             );
         }
-
-        // 5. Dependency resolution failures
         if (containsAny(safe, "Could not resolve dependencies", "Could not find artifact", "Non-resolvable parent POM")) {
             List<String> sigs = extractMatchingLines(safe, DEP_RESOLUTION);
             return new Classification(
@@ -142,6 +138,85 @@ public final class FailureClassifier {
         );
     }
 
+    private Classification enforcerClassification(String safe) {
+        List<String> sigs = extractMatchingLines(safe, ENFORCER_RULE);
+        if (sigs.isEmpty()) {
+            sigs = extractErrorLines(safe, 8);
+        }
+        return new Classification(
+                Status.REPRODUCED_FAILURE,
+                FailureCategory.ENFORCER_FAILURE,
+                sigs,
+                relevantExcerpt(safe, 40)
+        );
+    }
+
+    private Classification compilationClassification(String safe) {
+        List<String> sigs = extractCompilerSignatures(safe);
+        return new Classification(
+                Status.REPRODUCED_FAILURE,
+                FailureCategory.COMPILATION_FAILURE,
+                sigs.isEmpty() ? extractErrorLines(safe, 8) : sigs,
+                relevantExcerpt(safe, 40)
+        );
+    }
+
+    private Classification testClassification(String safe) {
+        List<String> sigs = extractMatchingLines(safe, TEST_FAIL_LINE);
+        if (sigs.isEmpty()) {
+            sigs = extractErrorLines(safe, 8);
+        }
+        return new Classification(
+                Status.REPRODUCED_FAILURE,
+                FailureCategory.TEST_FAILURE,
+                sigs,
+                relevantExcerpt(safe, 40)
+        );
+    }
+
+    private static String extractTerminalFailedGoalArtifact(String output) {
+        String lastArtifact = null;
+        for (String line : output.split("\\R")) {
+            Matcher m = FAILED_GOAL.matcher(line.trim());
+            if (m.find()) {
+                lastArtifact = m.group(2);
+            }
+        }
+        return lastArtifact;
+    }
+
+    private static boolean hasNetworkEnvironmentError(String safe) {
+        return containsAny(safe,
+                "UnknownHostException",
+                "Connection refused",
+                "Connection reset",
+                "Temporary failure in name resolution",
+                "Network is unreachable",
+                "PKIX path building failed");
+    }
+
+    private static boolean hasEnforcerFailureMarkers(String safe) {
+        return containsAny(safe,
+                "Some Enforcer rules have failed",
+                "Found Banned Dependency:",
+                "Dependency convergence error",
+                "failed with message:");
+    }
+
+    private static boolean hasCompilationFailureMarkers(String safe) {
+        return containsAny(safe,
+                "COMPILATION ERROR",
+                "Compilation failure",
+                "cannot find symbol");
+    }
+
+    private static boolean hasTestFailureMarkers(String safe) {
+        return containsAny(safe,
+                "There are test failures",
+                "<<< FAILURE!",
+                "<<< ERROR!");
+    }
+
     private List<String> extractCompilerSignatures(String output) {
         Set<String> sigs = new LinkedHashSet<>();
         String[] lines = output.split("\\R");
@@ -150,7 +225,6 @@ public final class FailureClassifier {
             Matcher m = COMPILER_ERROR.matcher(line);
             if (m.matches()) {
                 String sig = m.group(1);
-                // Append the next 1-2 lines when javac explains symbol/required/found details
                 for (int j = i + 1; j < Math.min(lines.length, i + 4); j++) {
                     String next = lines[j].trim();
                     if (next.startsWith("symbol:") || next.startsWith("required:")

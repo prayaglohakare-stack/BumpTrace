@@ -55,7 +55,7 @@ class ReportWritersTest {
         assertTrue(findings.stream().anyMatch(f ->
                 f.contains("net.bytebuddy:byte-buddy:1.12.10") && f.contains("org.assertj:assertj-guava -> org.assertj:assertj-core -> net.bytebuddy:byte-buddy")));
         assertTrue(findings.stream().anyMatch(f ->
-                f.contains("0 unmatched removed public/protected API symbol(s)") && f.contains("1 relocated/unshaded class(es)")));
+                f.contains("0 unmatched signature(s)") && f.contains("1 relocated/unshaded class(es)")));
 
         String json = new JsonReportWriter().toJson(report);
         assertTrue(json.contains("\"caseId\" : \"case-1\""));

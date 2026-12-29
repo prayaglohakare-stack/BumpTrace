@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Enumeration;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -27,12 +28,14 @@ import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 
 /**
- * Inspects public/protected API surfaces of two JAR files using OW2 ASM
- * to identify removed classes, constructors, methods, and fields.
+ * Inspects public/protected API surfaces of two JAR files using OW2 ASM.
  *
- * When companion JARs from the post-update classpath are supplied (e.g., newly added transitive JARs),
- * classes missing from {@code postJar} are checked for package relocation/unshading before being
- * reported as genuine API removals. Unmatched removals are NEVER suppressed.
+ * Distinguishes:
+ *   1. Unmatched removed signatures (retained conservatively; not definitively proven breaking
+ *      when superclasses live outside the JAR or descriptor/visibility changes may still be source-compatible).
+ *   2. Classes matched as relocated/unshaded in post-update companion JARs.
+ *   3. Methods moved from a subclass to a superclass inside {@code postJar}.
+ *   4. Methods whose previous descriptor is still satisfied by a JVM bridge method (covariant return override).
  */
 public final class BytecodeApiDiffer {
 
@@ -62,7 +65,7 @@ public final class BytecodeApiDiffer {
                     artifactGa, previousVersion, newVersion,
                     "UNAVAILABLE",
                     "One or both JAR files could not be resolved for bytecode inspection.",
-                    0, 0, 0, List.of(), 0, List.of()
+                    0, 0, 0, List.of(), 0, List.of(), 0, 0
             );
         }
 
@@ -73,6 +76,8 @@ public final class BytecodeApiDiffer {
 
             List<ApiChange> changes = new ArrayList<>();
             List<RelocatedClass> relocated = new ArrayList<>();
+            int movedToSuperclass = 0;
+            int bridgeMatched = 0;
 
             for (Map.Entry<String, ClassSurface> entry : preApi.entrySet()) {
                 String internalName = entry.getKey();
@@ -98,19 +103,30 @@ public final class BytecodeApiDiffer {
                 }
 
                 for (String methodKey : preCls.methods) {
-                    if (!postCls.methods.contains(methodKey)) {
-                        int sep = methodKey.indexOf('|');
-                        String name = methodKey.substring(0, sep);
-                        String desc = methodKey.substring(sep + 1);
-                        boolean isCtor = "<init>".equals(name);
-                        changes.add(new ApiChange(
-                                isCtor ? ChangeType.REMOVED_CONSTRUCTOR : ChangeType.REMOVED_METHOD,
-                                dottedName,
-                                name,
-                                desc,
-                                formatMethodSignature(dottedName, name, desc)
-                        ));
+                    if (postCls.methods.contains(methodKey)) {
+                        continue;
                     }
+                    // Covariant return override: javac preserves JVM binary compatibility via a bridge method.
+                    if (postCls.bridgeMethods.contains(methodKey)) {
+                        bridgeMatched++;
+                        continue;
+                    }
+                    // Constructors are never inherited; non-constructor methods may move to a superclass in postJar.
+                    boolean isCtor = methodKey.startsWith("<init>|");
+                    if (!isCtor && isPresentInSuperclass(postApi, postCls, methodKey)) {
+                        movedToSuperclass++;
+                        continue;
+                    }
+                    int sep = methodKey.indexOf('|');
+                    String name = methodKey.substring(0, sep);
+                    String desc = methodKey.substring(sep + 1);
+                    changes.add(new ApiChange(
+                            isCtor ? ChangeType.REMOVED_CONSTRUCTOR : ChangeType.REMOVED_METHOD,
+                            dottedName,
+                            name,
+                            desc,
+                            formatMethodSignature(dottedName, name, desc)
+                    ));
                 }
 
                 for (String fieldKey : preCls.fields) {
@@ -142,13 +158,21 @@ public final class BytecodeApiDiffer {
             StringBuilder note = new StringBuilder();
             if (totalFound > MAX_REPORTED_CHANGES) {
                 note.append("Showing first ").append(MAX_REPORTED_CHANGES)
-                        .append(" of ").append(totalFound).append(" unmatched removed public/protected API symbol(s).");
+                        .append(" of ").append(totalFound).append(" unmatched signature(s).");
             } else {
-                note.append("Inspected all public/protected non-synthetic classes, constructors, methods, and fields via OW2 ASM.");
+                note.append("Unmatched signatures reflect bytecode descriptors/visibility not matched in post JAR.");
             }
             if (totalRelocated > 0) {
-                note.append(" Identified ").append(totalRelocated)
-                        .append(" class(es) relocated/unshaded into post-update companion JAR(s) and reported separately.");
+                note.append(" ").append(totalRelocated)
+                        .append(" class(es) matched as relocated/unshaded in companion JAR(s).");
+            }
+            if (movedToSuperclass > 0) {
+                note.append(" ").append(movedToSuperclass)
+                        .append(" method(s) matched in a superclass inside post JAR.");
+            }
+            if (bridgeMatched > 0) {
+                note.append(" ").append(bridgeMatched)
+                        .append(" method(s) matched via JVM bridge method (covariant override).");
             }
             List<ApiChange> boundedChanges = totalFound > MAX_REPORTED_CHANGES
                     ? List.copyOf(changes.subList(0, MAX_REPORTED_CHANGES))
@@ -162,15 +186,40 @@ public final class BytecodeApiDiffer {
                     "ANALYZED", note.toString(),
                     preApi.size(), postApi.size(),
                     totalFound, boundedChanges,
-                    totalRelocated, boundedRelocated
+                    totalRelocated, boundedRelocated,
+                    movedToSuperclass, bridgeMatched
             );
         } catch (IOException e) {
             return new BytecodeDiffResult(
                     artifactGa, previousVersion, newVersion,
                     "ERROR", "Failed to read JAR bytecode: " + e.getMessage(),
-                    0, 0, 0, List.of(), 0, List.of()
+                    0, 0, 0, List.of(), 0, List.of(), 0, 0
             );
         }
+    }
+
+    /**
+     * Walks the declared superclass chain strictly within {@code postApi} (cycle-safe)
+     * to check whether a non-static/public/protected method moved to a parent class inside the same JAR.
+     * Note: external superclasses and interfaces outside the JAR are not resolved.
+     */
+    private static boolean isPresentInSuperclass(Map<String, ClassSurface> postApi,
+                                                 ClassSurface startClass,
+                                                 String methodKey) {
+        Set<String> visited = new HashSet<>();
+        visited.add(startClass.name);
+        String nextSuper = startClass.superName;
+        while (nextSuper != null && !"java/lang/Object".equals(nextSuper) && visited.add(nextSuper)) {
+            ClassSurface sup = postApi.get(nextSuper);
+            if (sup == null) {
+                return false;
+            }
+            if (sup.methods.contains(methodKey) || sup.bridgeMethods.contains(methodKey)) {
+                return true;
+            }
+            nextSuper = sup.superName;
+        }
+        return false;
     }
 
     private CompanionIndex buildCompanionIndex(List<CompanionJar> companionJars) throws IOException {
@@ -200,7 +249,6 @@ public final class BytecodeApiDiffer {
                 if (entry.isDirectory() || !name.endsWith(".class")) {
                     continue;
                 }
-                // Skip module-info, package-info, and multi-release versioned duplicates under META-INF/versions
                 if (name.equals("module-info.class") || name.endsWith("/module-info.class")
                         || name.endsWith("/package-info.class") || name.startsWith("META-INF/")) {
                     continue;
@@ -217,16 +265,21 @@ public final class BytecodeApiDiffer {
                             if (isExported(access) && (access & Opcodes.ACC_SYNTHETIC) == 0) {
                                 exported[0] = true;
                                 surface.name = clsName;
+                                surface.superName = superName;
                             }
                         }
 
                         @Override
                         public MethodVisitor visitMethod(int access, String methodName, String descriptor,
                                                          String signature, String[] exceptions) {
-                            if (exported[0] && isExported(access)
-                                    && (access & Opcodes.ACC_SYNTHETIC) == 0
-                                    && (access & Opcodes.ACC_BRIDGE) == 0
-                                    && !"<clinit>".equals(methodName)) {
+                            if (!exported[0] || !isExported(access) || "<clinit>".equals(methodName)) {
+                                return null;
+                            }
+                            if ((access & Opcodes.ACC_BRIDGE) != 0) {
+                                surface.bridgeMethods.add(methodName + "|" + descriptor);
+                                return null;
+                            }
+                            if ((access & Opcodes.ACC_SYNTHETIC) == 0) {
                                 surface.methods.add(methodName + "|" + descriptor);
                             }
                             return null;
@@ -283,14 +336,12 @@ public final class BytecodeApiDiffer {
 
     private static final class CompanionIndex {
         private final Map<String, CompanionEntry> byFullName = new HashMap<>();
-        // Maps trailing package+class suffixes (at least 2 segments, e.g., "bytebuddy/ByteBuddy") to companion entries.
         private final Map<String, List<CompanionEntry>> bySuffix = new HashMap<>();
 
         void add(String artifactGa, String version, ClassSurface surface) {
             CompanionEntry entry = new CompanionEntry(artifactGa, version, surface);
             byFullName.putIfAbsent(surface.name, entry);
             String[] parts = surface.name.split("/");
-            // Require at least 2 segments (pkg/Class) to avoid spurious single-name collisions.
             for (int start = 0; start <= parts.length - 2; start++) {
                 String suffix = joinFrom(parts, start);
                 bySuffix.computeIfAbsent(suffix, k -> new ArrayList<>()).add(entry);
@@ -298,14 +349,11 @@ public final class BytecodeApiDiffer {
         }
 
         CompanionMatch findRelocation(String missingInternalName, ClassSurface preCls) {
-            // 1. Exact internal class name moved into a companion JAR (split/extracted module without shading).
             CompanionEntry exact = byFullName.get(missingInternalName);
             if (exact != null) {
                 return new CompanionMatch(exact.artifactGa, exact.version, exact.surface,
                         membersMatch(preCls, exact.surface));
             }
-
-            // 2. Relocated/unshaded class: check suffix after known relocation markers first, then longest suffix >= 2 segments.
             for (String marker : RELOCATION_MARKERS) {
                 int idx = missingInternalName.indexOf(marker);
                 if (idx >= 0) {
@@ -318,9 +366,7 @@ public final class BytecodeApiDiffer {
                     }
                 }
             }
-
             String[] parts = missingInternalName.split("/");
-            // Require at least 2 segments (pkg/Class) to avoid matching unrelated classes by simple name.
             for (int start = 1; start <= parts.length - 2; start++) {
                 String suffix = joinFrom(parts, start);
                 CompanionMatch m = bestMatchForSuffix(suffix, preCls);
@@ -340,7 +386,6 @@ public final class BytecodeApiDiffer {
                 CompanionEntry e = entries.get(0);
                 return new CompanionMatch(e.artifactGa, e.version, e.surface, membersMatch(preCls, e.surface));
             }
-            // Ambiguous suffix: only match if exactly one candidate shares the exact member set.
             CompanionEntry uniqueExact = null;
             for (CompanionEntry e : entries) {
                 if (membersMatch(preCls, e.surface)) {
@@ -356,13 +401,10 @@ public final class BytecodeApiDiffer {
         }
 
         private static boolean membersMatch(ClassSurface pre, ClassSurface post) {
-            // Note: descriptors referencing shaded prefixes may differ after unshading, so compare member names when exact sets differ.
             if (pre.methods.equals(post.methods) && pre.fields.equals(post.fields)) {
                 return true;
             }
-            Set<String> preNames = memberNames(pre);
-            Set<String> postNames = memberNames(post);
-            return preNames.equals(postNames);
+            return memberNames(pre).equals(memberNames(post));
         }
 
         private static Set<String> memberNames(ClassSurface s) {
@@ -390,7 +432,9 @@ public final class BytecodeApiDiffer {
 
     private static final class ClassSurface {
         String name;
+        String superName;
         final Set<String> methods = new LinkedHashSet<>();
+        final Set<String> bridgeMethods = new LinkedHashSet<>();
         final Set<String> fields = new LinkedHashSet<>();
     }
 }

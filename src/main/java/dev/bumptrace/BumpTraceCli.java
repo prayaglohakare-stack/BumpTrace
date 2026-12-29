@@ -198,9 +198,11 @@ public final class BumpTraceCli implements Runnable {
             System.out.println("Brk Build : " + report.breakingBuild().status() + " (" + report.breakingBuild().failureCategory() + ")");
             printDependencySummary(report.dependencyDiff());
             for (BytecodeDiffResult b : report.bytecodeDiffs()) {
-                System.out.printf("ASM Diff  : %s (%s -> %s) — %d unmatched removal(s), %d relocated class(es)%n",
+                System.out.printf("ASM Diff  : %s (%s -> %s) — %d unmatched signature(s), %d relocated class(es)%s%s%n",
                         b.artifactGa(), b.previousVersion(), b.newVersion(),
-                        b.totalChangesCount(), b.totalRelocatedClasses());
+                        b.totalChangesCount(), b.totalRelocatedClasses(),
+                        b.totalMovedToSuperclass() > 0 ? ", " + b.totalMovedToSuperclass() + " moved to superclass" : "",
+                        b.totalBridgeMatched() > 0 ? ", " + b.totalBridgeMatched() + " bridge-matched" : "");
             }
             System.out.println("JSON      : " + jsonOut);
             if (htmlOut != null) {
