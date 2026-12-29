@@ -84,11 +84,15 @@ class ModuleLocalCounterfactualTest {
                 <dependency><groupId>org.slf4j</groupId><artifactId>slf4j-api</artifactId><version>2.0.4</version></dependency>
                 """, "");
 
-        MavenTreeResolver mtr = offlineMtr();
+        MavenTreeResolver mtr = reactorTestResolver();
         ReactorTreeResult preTree = mtr.resolveReactorTrees(pre);
         ReactorTreeResult brkTree = mtr.resolveReactorTrees(brk);
+        assertEquals(3, preTree.analyzedCount(), () -> "Pre reactor modules failed:\n" + formatModuleDiagnostics("preTree", preTree));
+        assertEquals(3, brkTree.analyzedCount(), () -> "Breaking reactor modules failed:\n" + formatModuleDiagnostics("brkTree", brkTree));
         ReactorDependencySummary summary = differ.diffReactor(preTree, brkTree, "test");
+        assertFalse(summary.partialCoverage(), () -> "Expected complete reactor coverage, got:\n" + formatSummaryDiagnostics(summary));
         DependencyDiff agg = differ.aggregate(summary, "test");
+        assertFalse(agg.changed().isEmpty(), () -> "Expected slf4j-api change in aggregated diff:\n" + formatSummaryDiagnostics(summary));
 
         PatchPlan plan = resolver.plan(brk, agg.changed().get(0), summary);
         assertEquals(OwnershipConfidence.UNIQUE, plan.confidence());
@@ -326,10 +330,43 @@ class ModuleLocalCounterfactualTest {
         assertFalse(r3.get(0).patchVerified());
     }
 
-    private static MavenTreeResolver offlineMtr() {
+    private static MavenTreeResolver reactorTestResolver() {
+        // offline=false so clean CI runners can fetch maven-dependency-plugin:3.8.1 and test artifacts not in BumpTrace's pom.xml.
         return new MavenTreeResolver(
                 Path.of(System.getProperty("user.home"), ".m2", "repository"),
-                "mvn", Path.of(System.getProperty("java.home")), true, 120);
+                "mvn", Path.of(System.getProperty("java.home")), false, 180);
+    }
+
+    private static String formatModuleDiagnostics(String label, ReactorTreeResult reactor) {
+        StringBuilder sb = new StringBuilder(label).append(" (")
+                .append(reactor.analyzedCount()).append("/").append(reactor.modules().size()).append(" analyzed):\n");
+        for (ModuleTreeResult m : reactor.modules()) {
+            sb.append("  - ").append(m.moduleId())
+                    .append(" [").append(m.relativeModulePath()).append("]: ")
+                    .append(m.status());
+            if (!m.error().isBlank()) {
+                sb.append(" — ").append(m.error());
+            }
+            sb.append('\n');
+        }
+        return sb.toString();
+    }
+
+    private static String formatSummaryDiagnostics(ReactorDependencySummary summary) {
+        StringBuilder sb = new StringBuilder("summary (")
+                .append(summary.modulesAnalyzed()).append("/").append(summary.modulesDiscovered())
+                .append(" analyzed, affected=").append(summary.affectedModules())
+                .append(", partial=").append(summary.partialCoverage()).append("):\n");
+        for (ModuleDependencyDiff m : summary.modules()) {
+            sb.append("  - ").append(m.moduleId())
+                    .append(" [").append(m.relativeModulePath()).append("]: ")
+                    .append(m.status());
+            if (!m.error().isBlank()) {
+                sb.append(" — ").append(m.error());
+            }
+            sb.append('\n');
+        }
+        return sb.toString();
     }
 
     private static DependencyChange slf4jChange() {

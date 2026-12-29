@@ -241,18 +241,19 @@ class MultiModuleDependencyTest {
 
         Path m2 = Path.of(System.getProperty("user.home"), ".m2", "repository");
         Path javaHome = Path.of(System.getProperty("java.home"));
-        MavenTreeResolver resolver = new MavenTreeResolver(m2, "mvn", javaHome, true, 120);
+        // offline=false so clean CI runners can fetch maven-dependency-plugin:3.8.1 and test artifacts not in BumpTrace's pom.xml.
+        MavenTreeResolver resolver = new MavenTreeResolver(m2, "mvn", javaHome, false, 180);
 
         ReactorTreeResult preTree = resolver.resolveReactorTrees(preRoot);
         ReactorTreeResult postTree = resolver.resolveReactorTrees(postRoot);
 
         // Root + 3 child modules (mod-empty, mod-a, mod-b)
-        assertEquals(4, preTree.modules().size());
-        assertEquals(4, postTree.modules().size());
-        assertEquals(4, preTree.analyzedCount(), "All modules (including zero-dependency module) must resolve cleanly");
-        assertEquals(4, postTree.analyzedCount(), "All modules (including zero-dependency module) must resolve cleanly");
-        assertFalse(preTree.hasFailures());
-        assertFalse(postTree.hasFailures());
+        assertEquals(4, preTree.modules().size(), () -> formatModuleDiagnostics("preTree", preTree));
+        assertEquals(4, postTree.modules().size(), () -> formatModuleDiagnostics("postTree", postTree));
+        assertEquals(4, preTree.analyzedCount(), () -> "All pre modules must resolve cleanly:\n" + formatModuleDiagnostics("preTree", preTree));
+        assertEquals(4, postTree.analyzedCount(), () -> "All post modules must resolve cleanly:\n" + formatModuleDiagnostics("postTree", postTree));
+        assertFalse(preTree.hasFailures(), () -> formatModuleDiagnostics("preTree", preTree));
+        assertFalse(postTree.hasFailures(), () -> formatModuleDiagnostics("postTree", postTree));
 
         // Confirm per-module temp files were cleaned up in finally across all modules.
         for (Path root : List.of(preRoot, postRoot)) {
@@ -359,5 +360,20 @@ class MultiModuleDependencyTest {
                 """);
 
         return root;
+    }
+
+    private static String formatModuleDiagnostics(String label, ReactorTreeResult reactor) {
+        StringBuilder sb = new StringBuilder(label).append(" (")
+                .append(reactor.analyzedCount()).append("/").append(reactor.modules().size()).append(" analyzed):\n");
+        for (ModuleTreeResult m : reactor.modules()) {
+            sb.append("  - ").append(m.moduleId())
+                    .append(" [").append(m.relativeModulePath()).append("]: ")
+                    .append(m.status());
+            if (!m.error().isBlank()) {
+                sb.append(" — ").append(m.error());
+            }
+            sb.append('\n');
+        }
+        return sb.toString();
     }
 }
