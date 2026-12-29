@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BumpTrace Diagnostic Report —0968864d08e0fce1e5e1caaf89afddd2cc1b2569</title>
+  <style>
+    :root {
+      --teal-dark: #0A3532;
+      --teal: #0F766E;
+      --teal-mid: #1E4A46;
+      --cream: #F7F1E3;
+      --sage-border: #C7DDD8;
+      --ink: #1C2E2B;
+      --muted: #5A6B66;
+      --amber: #B45309;
+      --amber-bg: #FEF3C7;
+      --ok-bg: #DCFCE7;
+      --ok-ink: #166534;
+      --err-bg: #FEE2E2;
+      --err-ink: #991B1B;
+      --info-bg: #E0F2FE;
+      --info-ink: #075985;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Liberation Sans", sans-serif;
+      background: var(--cream);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+    .hero {
+      background: linear-gradient(135deg, var(--teal-dark) 0%, var(--teal-mid) 100%);
+      color: #fff;
+      padding: 28px 36px;
+      border-bottom: 5px solid #F5B921;
+    }
+    .hero .eyebrow {
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #9FC4BC;
+      margin-bottom: 6px;
+    }
+    .hero h1 { margin: 0 0 6px 0; font-size: 28px; font-weight: 700; }
+    .hero .sub { font-size: 13px; color: #D7EAE5; }
+    .container { max-width: 1180px; margin: 24px auto; padding: 0 24px 40px; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .kpi {
+      background: #fff;
+      border: 1px solid var(--sage-border);
+      border-top: 4px solid var(--teal);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .kpi.warn { border-top-color: #F59E0B; }
+    .kpi.err { border-top-color: #B91C1C; }
+    .kpi .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); }
+    .kpi .val { font-size: 22px; font-weight: 700; color: var(--teal-dark); margin-top: 4px; }
+    .kpi .hint { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    section {
+      background: #fff;
+      border: 1px solid var(--sage-border);
+      border-radius: 8px;
+      padding: 20px 22px;
+      margin-bottom: 18px;
+    }
+    h2 {
+      margin: 0 0 12px 0;
+      font-size: 16px;
+      color: var(--teal-dark);
+      border-bottom: 2px solid var(--sage-border);
+      padding-bottom: 6px;
+    }
+    .verdict-banner {
+      background: var(--amber-bg);
+      border-left: 5px solid #F59E0B;
+      padding: 12px 16px;
+      border-radius: 6px;
+      margin-bottom: 18px;
+      font-weight: 600;
+      color: #78350F;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+    .badge-pass { background: var(--ok-bg); color: var(--ok-ink); }
+    .badge-fail { background: var(--err-bg); color: var(--err-ink); }
+    .badge-env { background: var(--amber-bg); color: var(--amber); }
+    .badge-info { background: var(--info-bg); color: var(--info-ink); }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #E6EFEA; vertical-align: top; }
+    th { background: #F0F6F4; color: var(--teal-dark); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.4px; }
+    code, pre {
+      font-family: "JetBrains Mono", "Fira Code", "Liberation Mono", monospace;
+      font-size: 11.5px;
+    }
+    pre {
+      background: #0F2321;
+      color: #E5F2EE;
+      padding: 12px 14px;
+      border-radius: 6px;
+      overflow-x: auto;
+      max-height: 260px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 8px 0 0;
+    }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .meta-kv { font-size: 12.5px; color: var(--muted); }
+    .meta-kv strong { color: var(--teal-dark); }
+    ul.clean { margin: 8px 0 0 18px; padding: 0; font-size: 13px; }
+    ul.clean li { margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+<div class="hero">
+  <div class="eyebrow">BumpTrace v0.1.0-SNAPSHOT &bull; Evidence-Based Dependency Failure Diagnostics</div><h1>assertj/assertj-guava</h1><div class="sub">Case: <code>0968864d08e0fce1e5e1caaf89afddd2cc1b2569</code> &nbsp;|&nbsp; Pre: <code>5705970602</code> &nbsp;&rarr;&nbsp; Breaking: <code>0968864d08</code> &nbsp;|&nbsp; Generated: 2026-12-29T07:51:56.093048805Z</div></div>
+<div class="container">
+<div class="verdict-banner">Summary Verdict: CONFIRMED_CAUSE — Verified reversion confirmed responsibility: org.assertj:assertj-core.</div>
+<div class="kpi-grid"><div class="kpi err"><div class="label">Pre / Breaking Build</div><div class="val">PASS / REPRODUCED_FAILURE</div><div class="hint">Category: ENFORCER_FAILURE</div></div><div class="kpi"><div class="label">Dependency Changes</div><div class="val">1 changed / +1 / -0</div><div class="hint">1 direct, 0 transitive (1 transitive added)</div></div><div class="kpi warn"><div class="label">ASM Unmatched Signatures</div><div class="val">17</div><div class="hint">2260 relocated/unshaded class(es) reported separately</div></div><div class="kpi"><div class="label">Confirmed Causes</div><div class="val">1</div><div class="hint">1 counterfactual run(s)</div></div></div>
+<section><h2>Key Findings</h2><ul class="clean"><li>Dependency tree diff found 1 changed (1 direct, 0 transitive), 1 added, and 0 removed dependencies.</li><li>Added transitive dependency: net.bytebuddy:byte-buddy:1.12.10 (compile) via org.assertj:assertj-guava -&gt; org.assertj:assertj-core -&gt; net.bytebuddy:byte-buddy.</li><li>Baseline build: PASS (NONE, exit 0, 18103 ms). Breaking build: REPRODUCED_FAILURE (ENFORCER_FAILURE, exit 1, 4417 ms).</li><li>ASM bytecode diff for org.assertj:assertj-core (3.22.0 -&gt; 3.23.0): 17 unmatched signature(s), 2260 relocated/unshaded class(es) [ANALYZED].</li><li>Experiment [org.assertj:assertj-core -&gt; 3.22.0, goals=verify, patchVerified=true]: CONFIRMED_CAUSE (PASS, exit 0).</li><li>Exclusion experiment [exclude net.bytebuddy:byte-buddy from org.assertj:assertj-core, goals=verify, patchVerified=true]: TRIGGER_LOCATED (PASS, exit 0) — trigger located, NOT a safe fix.</li></ul></section>
+<section><h2>1. Controlled Build Reproduction</h2><div class="two-col"><div><p class="meta-kv"><strong>Pre-Update Baseline:</strong> <span class="badge badge-pass">PASS</span> &nbsp; <code>NONE</code><br/>Exit: <strong>0</strong> &nbsp;|&nbsp; Duration: <strong>18103 ms</strong> &nbsp;|&nbsp; JDK: <code>java-21-openjdk-amd64</code><br/>Cmd: <code>mvn -B -ntp verify</code></p><pre>[INFO] 
+[INFO] --- jacoco:0.8.8:report (jacoco-report) @ assertj-guava ---
+[INFO] Loading execution data file /tmp/bumptrace-exp-pre-6302420099219487541/target/jacoco.exec
+[INFO] Analyzed bundle &#39;AssertJ fluent assertions for Guava&#39; with 38 classes
+[INFO] 
+[INFO] --- jacoco:0.8.8:check (default-check) @ assertj-guava ---
+[INFO] Loading execution data file /tmp/bumptrace-exp-pre-6302420099219487541/target/jacoco.exec
+[INFO] Analyzed bundle &#39;assertj-guava&#39; with 38 classes
+[INFO] All coverage checks have been met.
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  15.844 s
+[INFO] Finished at: 2026-12-29T13:21:06+05:30
+[INFO] ------------------------------------------------------------------------</pre></div><div><p class="meta-kv"><strong>Breaking Update:</strong> <span class="badge badge-fail">REPRODUCED_FAILURE</span> &nbsp; <code>ENFORCER_FAILURE</code><br/>Exit: <strong>1</strong> &nbsp;|&nbsp; Duration: <strong>4417 ms</strong> &nbsp;|&nbsp; JDK: <code>java-21-openjdk-amd64</code><br/>Cmd: <code>mvn -B -ntp verify</code></p><p class="meta-kv"><strong>Extracted Signatures:</strong></p><ul class="clean"><li><code>Rule 0: org.apache.maven.plugins.enforcer.BannedDependencies failed with message:</code></li><li><code>Found Banned Dependency: net.bytebuddy:byte-buddy:jar:1.12.10</code></li></ul><pre>[WARNING] Rule 0: org.apache.maven.plugins.enforcer.BannedDependencies failed with message:
+Found Banned Dependency: net.bytebuddy:byte-buddy:jar:1.12.10
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-enforcer-plugin:3.0.0:enforce (enforce-java-and-dependencies) on project assertj-guava: Some Enforcer rules have failed. Look above for specific messages explaining why the rule failed. -&gt; [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoExecutionException</pre></div></div></section>
+<section><h2>2. Dependency Tree Comparison (maven-dependency-plugin:3.8.1:tree + aether-jar-resolver)</h2><p class="meta-kv">Pre nodes: <strong>16</strong> &nbsp;|&nbsp; Post nodes: <strong>17</strong> &nbsp;|&nbsp; Changed: <strong>1</strong> &nbsp;|&nbsp; Added: <strong>1</strong> &nbsp;|&nbsp; Removed: <strong>0</strong></p><table><thead><tr><th>Dependency</th><th>Layer</th><th>Version / Scope Change</th><th>Depth</th><th>Dependency Path</th></tr></thead><tbody><tr><td><code>org.assertj:assertj-core</code></td><td><span class="badge badge-info">DIRECT</span></td><td><code>3.22.0</code> &rarr; <code>3.23.0</code></td><td>1 &rarr; 1</td><td><code>org.assertj:assertj-guava → org.assertj:assertj-core</code></td></tr></tbody></table><p class="meta-kv" style="margin-top:14px"><strong>Added Dependencies (1)</strong></p><table><thead><tr><th>Dependency</th><th>Layer</th><th>Version / Scope</th><th>Dependency Path</th></tr></thead><tbody><tr><td><code>net.bytebuddy:byte-buddy</code></td><td><span class="badge badge-env">TRANSITIVE</span></td><td><code>1.12.10</code> (compile)</td><td><code>org.assertj:assertj-guava → org.assertj:assertj-core → net.bytebuddy:byte-buddy</code></td></tr></tbody></table></section>
+<section><h2>3. Controlled Version-Reversion Experiments</h2><table><thead><tr><th>Candidate</th><th>Intervention &amp; Goals</th><th>Tree Verified</th><th>Build Outcome</th><th>Verdict</th><th>Evidence</th></tr></thead><tbody><tr><td><code>org.assertj:assertj-core</code><br/><span class="meta-kv">Direct</span></td><td>Pinned direct &lt;dependency&gt; org.assertj:assertj-core -&gt; 3.22.0<br/><span class="meta-kv">Goals: <code>verify</code></span></td><td><span class="badge badge-pass">VERIFIED</span><br/><span class="meta-kv">Verified resolved tree: org.assertj:assertj-core resolved to 3.22.0 (was 3.23.0).</span></td><td><span class="badge badge-pass">PASS</span><br/><span class="meta-kv">exit 0, 17219 ms</span></td><td><span class="badge badge-pass">CONFIRMED_CAUSE</span></td><td>Baseline pre-update passed, breaking build failed (ENFORCER_FAILURE), resolved tree verified org.assertj:assertj-core=3.22.0, and executing verify restored PASS (exit 0).</td></tr></tbody></table></section>
+<section><h2>3b. Added Transitive Exclusion Experiments (Separate from Version Reversion)</h2><p class="meta-kv"><strong>Interpretation:</strong> A <code>TRIGGER_LOCATED</code> pass means excluding the added transitive dependency removed the build failure trigger — it does <strong>not</strong> mean excluding it is a safe fix. Separate resolvers (e.g., OSGi <code>bnd-resolver</code>) or runtime callers may still require the artifact.</p><table><thead><tr><th>Excluded Transitive</th><th>Introducing Direct Dep &amp; Intervention</th><th>Tree Verified Absent</th><th>Build Outcome</th><th>Verdict</th><th>Evidence</th></tr></thead><tbody><tr><td><code>net.bytebuddy:byte-buddy:1.12.10</code><br/><span class="meta-kv">Path: <code>org.assertj:assertj-guava → org.assertj:assertj-core → net.bytebuddy:byte-buddy</code></span></td><td><code>org.assertj:assertj-core</code><br/>Added &lt;exclusion&gt; net.bytebuddy:byte-buddy under direct &lt;dependency&gt; org.assertj:assertj-core<br/><span class="meta-kv">Goals: <code>verify</code></span></td><td><span class="badge badge-pass">ABSENT</span><br/><span class="meta-kv">Verified resolved tree: net.bytebuddy:byte-buddy is absent after exclusion.</span></td><td><span class="badge badge-pass">PASS</span><br/><span class="meta-kv">exit 0, 17779 ms</span></td><td><span class="badge badge-env">TRIGGER_LOCATED (not a safe fix)</span></td><td>Trigger located (not a safe fix): excluding net.bytebuddy:byte-buddy from org.assertj:assertj-core removed it from the resolved Maven tree and verify passed (exit 0). Separate resolvers (e.g., OSGi bnd-resolver) or runtime callers may still require this artifact.</td></tr></tbody></table></section>
+<section><h2>4. Bytecode API Compatibility Diff (OW2 ASM)</h2><p class="meta-kv"><strong>org.assertj:assertj-core</strong> (<code>3.22.0</code> &rarr; <code>3.23.0</code>) &nbsp;|&nbsp; Status: <strong>ANALYZED</strong> &nbsp;|&nbsp; Public classes: 2985 &rarr; 737 &nbsp;|&nbsp; Unmatched signatures: <strong>17</strong> &nbsp;|&nbsp; Relocated/unshaded: <strong>2260</strong><br/>Unmatched signatures reflect bytecode descriptors/visibility not matched in post JAR. 2260 class(es) matched as relocated/unshaded in companion JAR(s).</p><p class="meta-kv" style="margin-top:10px"><strong>Unmatched Signatures (17) — not definitive breaking removals without caller/source verification</strong></p><table><thead><tr><th>Type</th><th>Owner</th><th>Unmatched Public/Protected Signature</th></tr></thead><tbody><tr><td><span class="badge badge-fail">REMOVED_CLASS</span></td><td><code>org.assertj.core.internal.bytebuddy.dynamic.loading.ClassLoadingStrategy$ForPreloadedTypes</code></td><td><code>class org.assertj.core.internal.bytebuddy.dynamic.loading.ClassLoadingStrategy$ForPreloadedTypes</code></td></tr><tr><td><span class="badge badge-fail">REMOVED_CLASS</span></td><td><code>org.assertj.core.internal.bytebuddy.implementation.bind.annotation.Pipe$Binder$Redirection</code></td><td><code>class org.assertj.core.internal.bytebuddy.implementation.bind.annotation.Pipe$Binder$Redirection</code></td></tr><tr><td><span class="badge badge-fail">REMOVED_CLASS</span></td><td><code>org.assertj.core.internal.bytebuddy.implementation.bind.annotation.Pipe$Binder$Redirection$ConstructorCall</code></td><td><code>class org.assertj.core.internal.bytebuddy.implementation.bind.annotation.Pipe$Binder$Redirection$ConstructorCall</code></td></tr><tr><td><span class="badge badge-fail">REMOVED_CLASS</span></td><td><code>org.assertj.core.internal.bytebuddy.implementation.bind.annotation.Pipe$Binder$Redirection$MethodCall</code></td><td><code>class org.assertj.core.internal.bytebuddy.implementation.bind.annotation.Pipe$Binder$Redirection$MethodCall</code></td></tr><tr><td><span class="badge badge-fail">REMOVED_CONSTRUCTOR</span></td><td><code>org.assertj.core.api.Fail</code></td><td><code>org.assertj.core.api.Fail.Fail()</code></td></tr><tr><td><span class="badge badge-fail">REMOVED_METHOD</span></td><td><code>org.assertj.core.internal.Comparables</code></td><td><code>void org.assertj.core.internal.Comparables.assertEqualByComparison(org.assertj.core.api.AssertionInfo, Comparable, Comparable)</code></td></tr><tr><td><span class="badge badge-fail">REMOVED_METHOD</span></td><td><code>org.assertj.core.internal.Comparables</code></td><td><code>void org.assertj.core.internal.Comparables.assertGreaterThan(org.assertj.core.api.AssertionInfo, Comparable, Comparable)</code></td></tr><tr><td><span class="badge badge-fail">REMOVED_METHOD</span></td><td><code>org.assertj.core.internal.Comparables</code></td><td><code>void org.assertj.core.internal.Comparables.assertGreaterThanOrEqualTo(org.assertj.core.api.AssertionInfo, Comparable, Comparable)</code></td></tr><tr><td><span class="badge badge-fail">REMOVED_METHOD</span></td><td><code>org.assertj.core.internal.Comparables</code></td><td><code>void org.assertj.core.internal.Comparables.assertIsAfter(org.assertj.core.api.AssertionInfo, Comparable, Comparable)</code></td></tr><tr><td><span class="badge badge-fail">REMOVED_METHOD</span></td><td><code>org.assertj.core.internal.Comparables</code></td><td><code>void org.assertj.core.internal.Comparables.assertIsAfterOrEqualTo(org.assertj.core.api.AssertionInfo, Comparable, Comparable)</code></td></tr><tr><td><span class="badge badge-fail">REMOVED_METHOD</span></td><td><code>org.assertj.core.internal.Comparables</code></td><td><code>void org.assertj.core.internal.Comparables.assertIsBefore(org.assertj.core.api.AssertionInfo, Comparable, Comparable)</code></td></tr><tr><td><span class="badge badge-fail">REMOVED_METHOD</span></td><td><code>org.assertj.core.internal.Comparables</code></td><td><code>void org.assertj.core.internal.Comparables.assertIsBeforeOrEqualTo(org.assertj.core.api.AssertionInfo, Comparable, Comparable)</code></td></tr><tr><td><span class="badge badge-fail">REMOVED_METHOD</span></td><td><code>org.assertj.core.internal.Comparables</code></td><td><code>void org.assertj.core.internal.Comparables.assertIsBetween(org.assertj.core.api.AssertionInfo, Comparable, Comparable, Comparable, boolean, boolean)</code></td></tr><tr><td><span class="badge badge-fail">REMOVED_METHOD</span></td><td><code>org.assertj.core.internal.Comparables</code></td><td><code>void org.assertj.core.internal.Comparables.assertLessThan(org.assertj.core.api.AssertionInfo, Comparable, Comparable)</code></td></tr><tr><td><span class="badge badge-fail">REMOVED_METHOD</span></td><td><code>org.assertj.core.internal.Comparables</code></td><td><code>void org.assertj.core.internal.Comparables.assertLessThanOrEqualTo(org.assertj.core.api.AssertionInfo, Comparable, Comparable)</code></td></tr><tr><td><span class="badge badge-fail">REMOVED_METHOD</span></td><td><code>org.assertj.core.internal.Comparables</code></td><td><code>void org.assertj.core.internal.Comparables.assertNotEqualByComparison(org.assertj.core.api.AssertionInfo, Comparable, Comparable)</code></td></tr><tr><td><span class="badge badge-fail">REMOVED_METHOD</span></td><td><code>org.assertj.core.internal.Comparables</code></td><td><code>void org.assertj.core.internal.Comparables.checkBoundsValidity(Comparable, Comparable, boolean, boolean)</code></td></tr></tbody></table><p class="meta-kv" style="margin-top:14px"><strong>Relocated / Unshaded Classes Matched in Companion JARs (2260)</strong></p><table><thead><tr><th>Original Class</th><th>Relocated Class</th><th>Companion Artifact</th><th>Members</th></tr></thead><tbody><tr><td><code>org.assertj.core.internal.bytebuddy.ByteBuddy</code></td><td><code>net.bytebuddy.ByteBuddy</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td><span class="badge badge-pass">EXACT</span></td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.ByteBuddy$EnumerationImplementation</code></td><td><code>net.bytebuddy.ByteBuddy$EnumerationImplementation</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td><span class="badge badge-pass">EXACT</span></td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.ByteBuddy$EnumerationImplementation$InitializationAppender</code></td><td><code>net.bytebuddy.ByteBuddy$EnumerationImplementation$InitializationAppender</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td><span class="badge badge-pass">EXACT</span></td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.ByteBuddy$EnumerationImplementation$ValuesMethodAppender</code></td><td><code>net.bytebuddy.ByteBuddy$EnumerationImplementation$ValuesMethodAppender</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td><span class="badge badge-pass">EXACT</span></td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.ByteBuddy$RecordConstructorStrategy</code></td><td><code>net.bytebuddy.ByteBuddy$RecordConstructorStrategy</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td><span class="badge badge-pass">EXACT</span></td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.ByteBuddy$RecordConstructorStrategy$Appender</code></td><td><code>net.bytebuddy.ByteBuddy$RecordConstructorStrategy$Appender</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td><span class="badge badge-pass">EXACT</span></td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.ByteBuddy$RecordObjectMethod</code></td><td><code>net.bytebuddy.ByteBuddy$RecordObjectMethod</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td><span class="badge badge-pass">EXACT</span></td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.ClassFileVersion</code></td><td><code>net.bytebuddy.ClassFileVersion</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td><span class="badge badge-info">PARTIAL</span></td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.ClassFileVersion$VersionLocator</code></td><td><code>net.bytebuddy.ClassFileVersion$VersionLocator</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td><span class="badge badge-pass">EXACT</span></td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.ClassFileVersion$VersionLocator$Resolved</code></td><td><code>net.bytebuddy.ClassFileVersion$VersionLocator$Resolved</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td><span class="badge badge-pass">EXACT</span></td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.ClassFileVersion$VersionLocator$Resolver</code></td><td><code>net.bytebuddy.ClassFileVersion$VersionLocator$Resolver</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td><span class="badge badge-pass">EXACT</span></td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.ClassFileVersion$VersionLocator$Unresolved</code></td><td><code>net.bytebuddy.ClassFileVersion$VersionLocator$Unresolved</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td><span class="badge badge-pass">EXACT</span></td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.NamingStrategy</code></td><td><code>net.bytebuddy.NamingStrategy</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td><span class="badge badge-pass">EXACT</span></td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.NamingStrategy$AbstractBase</code></td><td><code>net.bytebuddy.NamingStrategy$AbstractBase</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td><span class="badge badge-pass">EXACT</span></td></tr><tr><td><code>org.assertj.core.internal.bytebuddy.NamingStrategy$PrefixingRandom</code></td><td><code>net.bytebuddy.NamingStrategy$PrefixingRandom</code></td><td><code>net.bytebuddy:byte-buddy:1.12.10</code></td><td><span class="badge badge-pass">EXACT</span></td></tr></tbody></table><p class="meta-kv">Showing top 15 of 2260 relocated classes; exported entries are in the JSON report.</p></section>
+<section><h2>5. Execution Environment &amp; Honest Limitations</h2><div class="two-col"><div><p class="meta-kv"><strong>Java:</strong> 21.0.13.1<br/><strong>JAVA_HOME:</strong> <code>/usr/lib/jvm/java-21-openjdk-amd64</code><br/><strong>Maven:</strong> Apache Maven 3.9.12<br/><strong>OS:</strong> Linux 7.0.0-56-generic (amd64)<br/><strong>Isolation Mode:</strong> <code>LOCAL_ISOLATED_TEMP_COPY</code><br/><strong>Docker Status:</strong> Docker CLI present (Docker version 29.10.2, build 57d3ebd), but daemon socket returned permission denied. Falling back to local temporary-copy Maven runner.</p></div><div><strong>Limitations</strong><ul class="clean"><li>Docker daemon is not accessible on this host; builds ran via local temporary-copy execution sharing ~/.m2/repository (not containerized isolation).</li><li>Single-change reversion experiments test one VERSION_CHANGED dependency at a time; delta debugging for coupled updates is not implemented.</li><li>Added transitive exclusion experiments locate build-failure triggers only; a TRIGGER_LOCATED pass does NOT mean excluding the dependency is a safe fix (separate resolvers such as OSGi bnd-resolver or runtime callers may still need it).</li><li>ASM bytecode findings report unmatched signatures where descriptor, visibility, or external-superclass changes may not represent definitive breaking API removals.</li><li>Relocation detection checks newly added post-update companion JARs; renamed classes or classes moved into unchanged JARs may remain unmatched.</li><li>Only one BUMP benchmark case has been experimentally validated end-to-end; Maven dependency tree resolution uses maven-dependency-plugin:tree.</li></ul></div></div></section>
+</div></body></html>

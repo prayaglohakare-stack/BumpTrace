@@ -1,0 +1,9 @@
+=== BumpTrace Environment Check ===
+Java Version : 21.0.13.1
+JAVA_HOME    : /usr/lib/jvm/java-21-openjdk-amd64
+Maven        : Apache Maven 3.9.12
+OS           : Linux 7.0.0-56-generic (amd64)
+Docker CLI   : true
+Docker Daemon: false
+Docker Note  : Docker CLI present (Docker version 29.10.2, build 57d3ebd), but daemon socket returned permission denied. Falling back to local temporary-copy Maven runner.
+Active Mode  : LOCAL_ISOLATED_TEMP_COPY

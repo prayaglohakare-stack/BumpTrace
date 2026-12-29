@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BumpTrace — Recorded Diagnostic Demo (assertj-guava 0968864d08)</title>
+  <style>
+    :root {
+      --teal-dark: #0A3532;
+      --teal: #0F766E;
+      --teal-mid: #1E4A46;
+      --cream: #F7F1E3;
+      --sage: #C7DDD8;
+      --ink: #1C2E2B;
+      --muted: #5A6B66;
+      --amber: #B45309;
+      --amber-bg: #FEF3C7;
+      --gold: #F5B921;
+      --ok-bg: #DCFCE7;
+      --ok-ink: #166534;
+      --err-bg: #FEE2E2;
+      --err-ink: #991B1B;
+      --soft: #F0F6F4;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Liberation Sans", sans-serif;
+      background: var(--cream);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    .hero {
+      background: linear-gradient(135deg, var(--teal-dark) 0%, var(--teal-mid) 100%);
+      color: #fff;
+      padding: 36px 24px 32px;
+      border-bottom: 5px solid var(--gold);
+    }
+    .hero-inner { max-width: 1040px; margin: 0 auto; }
+    .eyebrow {
+      font-size: 11px;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+      color: #9FC4BC;
+      margin-bottom: 8px;
+    }
+    h1 { margin: 0 0 8px; font-size: 34px; font-weight: 800; letter-spacing: -0.3px; }
+    .subtitle { margin: 0 0 18px; color: #D7EAE5; font-size: 15.5px; max-width: 780px; }
+    .notice-pill {
+      display: inline-block;
+      background: rgba(245, 185, 33, 0.16);
+      border: 1px solid var(--gold);
+      color: #FDE68A;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+    .btn {
+      display: inline-block;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 9px 16px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+    }
+    .btn-primary { background: var(--gold); color: var(--teal-dark); }
+    .btn-secondary { background: rgba(255,255,255,0.1); color: #fff; border-color: rgba(199,221,216,0.45); }
+    .btn:hover { opacity: 0.92; }
+    .container { max-width: 1040px; margin: 26px auto 48px; padding: 0 24px; }
+    section {
+      background: #fff;
+      border: 1px solid var(--sage);
+      border-radius: 10px;
+      padding: 22px 24px;
+      margin-bottom: 20px;
+    }
+    h2 {
+      margin: 0 0 12px;
+      font-size: 18px;
+      color: var(--teal-dark);
+      border-bottom: 2px solid var(--sage);
+      padding-bottom: 6px;
+    }
+    .step-num {
+      display: inline-block;
+      background: var(--teal-dark);
+      color: var(--gold);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-right: 8px;
+      vertical-align: 1px;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    @media (max-width: 760px) { .grid-2 { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--soft);
+      border: 1px solid var(--sage);
+      border-left: 4px solid var(--teal);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .card.err { border-left-color: #B91C1C; background: #FFF8F8; }
+    .card.ok { border-left-color: var(--ok-ink); background: #F4FBF6; }
+    .card.warn { border-left-color: #D97706; background: #FFFBEB; }
+    .card h3 { margin: 0 0 6px; font-size: 14.5px; color: var(--teal-dark); }
+    .card p { margin: 0; font-size: 13.5px; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+    .badge-pass { background: var(--ok-bg); color: var(--ok-ink); }
+    .badge-fail { background: var(--err-bg); color: var(--err-ink); }
+    .badge-warn { background: var(--amber-bg); color: var(--amber); }
+    .path-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: #0F2321;
+      color: #E5F2EE;
+      padding: 14px 16px;
+      border-radius: 8px;
+      font-family: "JetBrains Mono", "Fira Code", "Liberation Mono", monospace;
+      font-size: 13px;
+      margin: 10px 0 12px;
+    }
+    .path-node {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(199,221,216,0.35);
+      padding: 5px 10px;
+      border-radius: 6px;
+    }
+    .path-node.added {
+      background: rgba(245,185,33,0.18);
+      border-color: var(--gold);
+      color: #FDE68A;
+      font-weight: 700;
+    }
+    .arrow { color: var(--gold); font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid #E6EFEA; vertical-align: top; }
+    th { background: var(--soft); color: var(--teal-dark); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.4px; }
+    code {
+      font-family: "JetBrains Mono", "Fira Code", "Liberation Mono", monospace;
+      font-size: 12px;
+      background: #EDF4F2;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+    .dark-code { background: transparent; padding: 0; color: inherit; }
+    .shot {
+      width: 100%;
+      border: 1px solid var(--sage);
+      border-radius: 8px;
+      display: block;
+      margin-top: 10px;
+    }
+    .caption { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    ul.clean { margin: 8px 0 0 18px; padding: 0; font-size: 13.5px; }
+    ul.clean li { margin-bottom: 6px; }
+    .links-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 10px; }
+    .link-card {
+      display: block;
+      text-decoration: none;
+      background: var(--soft);
+      border: 1px solid var(--sage);
+      border-radius: 8px;
+      padding: 12px 14px;
+      color: var(--teal-dark);
+    }
+    .link-card:hover { border-color: var(--teal); background: #E7F2EF; }
+    .link-card strong { display: block; font-size: 13.5px; }
+    .link-card span { font-size: 12px; color: var(--muted); }
+    footer {
+      max-width: 1040px;
+      margin: 0 auto 36px;
+      padding: 0 24px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="eyebrow">BumpTrace v0.1.0-SNAPSHOT &bull; OpenVerse '26 Prototype &bull; Static Demo Page</div>
+      <h1>Recorded Diagnostic Demo</h1>
+      <p class="subtitle">
+        Controlled evidence for a real Maven dependency-breaking update: <code>assertj/assertj-guava</code> PR #98
+        (<code>5705970602</code> &rarr; <code>0968864d08</code>), executed with <code>--goals verify</code>.
+      </p>
+      <div class="notice-pill">RECORDED OUTPUT — Static snapshot captured 2026-12-29 on OpenJDK 21.0.13.1 (BUMP used Java 11)</div>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="./demo/assertj-guava-0968864d08/report.html">Open Full HTML Report</a>
+        <a class="btn btn-secondary" href="./demo/assertj-guava-0968864d08/report.json">Raw report.json</a>
+        <a class="btn btn-secondary" href="./report/BumpTrace-OpenVerse-R2-Report.pdf">Project Report (PDF)</a>
+        <a class="btn btn-secondary" href="https://github.com/prayaglohakare-stack/BumpTrace">GitHub Repository</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 1. The Failing Upgrade -->
+    <section>
+      <h2><span class="step-num">1</span>The Failing Upgrade</h2>
+      <p style="margin:0 0 12px;font-size:14px;">
+        <strong>Case:</strong> BUMP benchmark commit <code>0968864d08e0fce1e5e1caaf89afddd2cc1b2569</code>
+        (pre-update: <code>5705970602</code>) on <code>assertj/assertj-guava</code> — a one-line direct bump:
+        <code>org.assertj:assertj-core</code> <strong><code>3.22.0</code> &rarr; <code>3.23.0</code></strong>.
+        Target builds were executed with <strong>OpenJDK <code>21.0.13.1</code></strong> (no JDK 11 was installed on the recording host; BUMP originally used Java 11).
+      </p>
+      <div class="grid-2">
+        <div class="card ok">
+          <h3>Pre-Update Baseline (<code>5705970602</code>) <span class="badge badge-pass">PASS</span></h3>
+          <p>Goals: <code>mvn -B -ntp verify</code><br/>Exit: <code>0</code> &bull; Duration: <strong><code>18,103 ms</code></strong> (Maven total <code>15.844 s</code>)<br/>Failure category: <code>NONE</code> &bull; JDK: <code>java-21-openjdk-amd64</code></p>
+        </div>
+        <div class="card err">
+          <h3>Breaking Update (<code>0968864d08</code>) <span class="badge badge-fail">ENFORCER_FAILURE</span></h3>
+          <p>Goals: <code>mvn -B -ntp verify</code><br/>Exit: <code>1</code> &bull; Duration: <strong><code>4,417 ms</code></strong><br/><code>Rule 0: BannedDependencies</code> — <code>Found Banned Dependency: net.bytebuddy:byte-buddy:jar:1.12.10</code></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. The Hidden Transitive Dependency Path -->
+    <section>
+      <h2><span class="step-num">2</span>The Hidden Dependency Path</h2>
+      <p style="margin:0 0 8px;font-size:14px;">
+        The PR diff only showed <code>assertj-core</code> moving from <code>3.22.0</code> to <code>3.23.0</code>.
+        In <code>3.23.0</code>, AssertJ unshaded Byte Buddy into a brand-new transitive <code>compile</code> dependency (depth 2):
+      </p>
+      <div class="path-box">
+        <span class="path-node">org.assertj:assertj-guava</span>
+        <span class="arrow">&rarr;</span>
+        <span class="path-node">org.assertj:assertj-core:3.23.0 <small>(direct bump)</small></span>
+        <span class="arrow">&rarr;</span>
+        <span class="path-node added">net.bytebuddy:byte-buddy:1.12.10 (compile, ADDED TRANSITIVE)</span>
+      </div>
+      <p style="margin:0;font-size:13.5px;color:var(--muted);">
+        OW2 ASM bytecode diff on <code>assertj-core</code> (<code>3.22.0</code> &rarr; <code>3.23.0</code>):
+        <strong><code>2,260</code> relocated/unshaded Byte Buddy classes</strong> matched in companion JAR <code>net.bytebuddy:byte-buddy:1.12.10</code>
+        and reported separately from <strong><code>17</code> unmatched signatures</strong>
+        (<code>4</code> nested Byte Buddy classes + <code>13</code> AssertJ visibility/generic-bound changes — <em>not</em> confirmed API deletions).
+      </p>
+    </section>
+
+    <!-- 3. Both Controlled Experiments -->
+    <section>
+      <h2><span class="step-num">3</span>Both Controlled Experiments (<code>--goals verify</code>)</h2>
+      <p style="margin:0 0 10px;font-size:13.5px;color:var(--muted);">
+        BumpTrace runs version-reversion counterfactuals and added-transitive exclusion experiments <strong>separately</strong>,
+        verifying every patch against a re-resolved Maven <code>dependency:tree</code> before executing the build.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Experiment Type</th>
+            <th>Intervention (temp copy)</th>
+            <th>Tree Verified</th>
+            <th>Build Result</th>
+            <th>Verdict</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Version Reversion</strong></td>
+            <td>Pinned direct <code>org.assertj:assertj-core</code> &rarr; <code>3.22.0</code><br/>Goals: <code>verify</code></td>
+            <td><span class="badge badge-pass">VERIFIED</span><br/>Resolved to <code>3.22.0</code></td>
+            <td><span class="badge badge-pass">PASS</span><br/>exit <code>0</code> &bull; <strong><code>17,219 ms</code></strong><br/>(Maven total <code>14.993 s</code>)</td>
+            <td><span class="badge badge-pass">CONFIRMED_CAUSE</span><br/>Bumping <code>assertj-core</code> caused the failure.</td>
+          </tr>
+          <tr>
+            <td><strong>Automated Exclusion</strong><br/><span style="font-size:11.5px;color:var(--muted);">Separate from reversion</span></td>
+            <td>Added <code>&lt;exclusion&gt;</code> for <code>net.bytebuddy:byte-buddy</code> under <code>org.assertj:assertj-core</code><br/>Goals: <code>verify</code></td>
+            <td><span class="badge badge-pass">ABSENT</span><br/>Confirmed gone from Maven <code>dependency:tree</code></td>
+            <td><span class="badge badge-pass">PASS</span><br/>exit <code>0</code> &bull; <strong><code>17,779 ms</code></strong><br/>(Maven total <code>15.647 s</code>)</td>
+            <td><span class="badge badge-warn">TRIGGER_LOCATED</span><br/><strong>Not a safe fix</strong> — see limits below.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 4. Honest Limits & Caveats -->
+    <section>
+      <h2><span class="step-num">4</span>Limits &amp; What Is Not Proven</h2>
+      <div class="grid-2">
+        <div class="card warn">
+          <h3>OSGi <code>bnd-resolver</code> Still Pulled Byte Buddy</h3>
+          <p>
+            In the standalone verification log, even when Maven's <code>&lt;exclusion&gt;</code> removed Byte Buddy from
+            <code>dependency:tree</code> and satisfied Enforcer, <code>bnd-resolver:6.2.0:resolve</code> still resolved
+            <code>net.bytebuddy.byte-buddy;version='[1.12.9,1.12.10)'</code> into OSGi <code>-runbundles</code>.
+          </p>
+        </div>
+        <div class="card warn">
+          <h3><code>TRIGGER_LOCATED</code> &ne; Safe Fix</h3>
+          <p>
+            Passing <code>assertj-guava</code>'s unit tests (<code>355</code> tests in the standalone experiment) does not prove
+            downstream callers invoking Byte Buddy-backed <code>assertj-core</code> APIs won't throw <code>NoClassDefFoundError</code> at runtime.
+          </p>
+        </div>
+        <div class="card">
+          <h3>JDK &amp; Container Limitations</h3>
+          <p>
+            Recorded on <strong>OpenJDK 21.0.13.1</strong> (no JDK 11 available; BUMP used Java 11).
+            Docker socket returned <code>permission denied</code> (<code>--use-docker</code> exited <code>2</code> with <code>ENVIRONMENT_ERROR</code>);
+            builds used local temporary-copy execution sharing <code>~/.m2/repository</code>.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Evaluation Scope</h3>
+          <p>
+            Only <strong>one BUMP case</strong> (<code>ENFORCER_FAILURE</code>) has been validated end-to-end.
+            Delta debugging for coupled multi-dependency updates is <strong>not implemented</strong>.
+            ASM unmatched signatures are not confirmed breaking API deletions.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Recorded Report Screenshots & Direct Links -->
+    <section>
+      <h2><span class="step-num">5</span>Recorded Output Artifacts &amp; Screenshots</h2>
+      <p style="margin:0 0 6px;font-size:13.5px;color:var(--muted);">
+        All files below are static copies inside <code>docs/demo/assertj-guava-0968864d08/</code> so relative links work when GitHub Pages serves <code>/docs</code>.
+      </p>
+      <div class="links-grid">
+        <a class="link-card" href="./demo/assertj-guava-0968864d08/report.html">
+          <strong>report.html</strong>
+          <span>Full standalone diagnostic dashboard</span>
+        </a>
+        <a class="link-card" href="./demo/assertj-guava-0968864d08/report.json">
+          <strong>report.json</strong>
+          <span>Schema v1.0 structured JSON output</span>
+        </a>
+        <a class="link-card" href="./demo/assertj-guava-0968864d08/cli-output.txt">
+          <strong>cli-output.txt</strong>
+          <span>Recorded stdout from --goals verify</span>
+        </a>
+        <a class="link-card" href="./demo/assertj-guava-0968864d08/byte-buddy-exclusion-experiment.txt">
+          <strong>byte-buddy-exclusion-experiment.txt</strong>
+          <span>Standalone tree diffs, POM diffs &amp; bnd-resolver log</span>
+        </a>
+        <a class="link-card" href="./demo/assertj-guava-0968864d08/docker-probe.txt">
+          <strong>docker-probe.txt</strong>
+          <span>Honest --use-docker exit 2 probe</span>
+        </a>
+        <a class="link-card" href="./demo/assertj-guava-0968864d08/test-results.txt">
+          <strong>test-results.txt</strong>
+          <span>29/29 JUnit 5 Surefire summary</span>
+        </a>
+      </div>
+
+      <img class="shot" src="./demo/assertj-guava-0968864d08/report-top.png" alt="Recorded BumpTrace HTML report top summary showing CONFIRMED_CAUSE and KPI cards" />
+      <div class="caption">Recorded screenshot 1: Hero summary, KPI cards, Key Findings, and baseline vs. breaking build excerpts (<code>--goals verify</code>, JDK 21).</div>
+
+      <img class="shot" src="./demo/assertj-guava-0968864d08/report-middle.png" alt="Recorded BumpTrace HTML report middle sections showing dependency path, version reversion, and section 3b exclusion experiment" />
+      <div class="caption">Recorded screenshot 2: Dependency path (<code>net.bytebuddy:byte-buddy:1.12.10</code>), Section 3 (<code>CONFIRMED_CAUSE</code>), and Section 3b (<code>TRIGGER_LOCATED (not a safe fix)</code>).</div>
+    </section>
+  </main>
+
+  <footer>
+    <strong>BumpTrace v0.1.0-SNAPSHOT</strong> (prototype, not production-ready) &bull; Team <code>.git ignore</code> (Prayag Lohakare, VIT Pune, solo) &bull; MIT License &bull;
+    All metrics on this page come from recorded local execution on 2026-12-29 (<code>29/29</code> automated unit tests passing).
+  </footer>
+</body>
+</html>
