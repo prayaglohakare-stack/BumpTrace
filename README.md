@@ -129,11 +129,19 @@ On startup, the server prints a **random 256-bit local API token** once to stdou
 
 ---
 
-## Validated BUMP Benchmark Case & Experiments (`--goals verify`)
+## Validated BUMP Benchmark Cases (`3` End-to-End Across `3` Categories)
 
-Only **one BUMP benchmark case** has been experimentally validated end-to-end: **`assertj/assertj-guava` PR #98** (`0968864d08e0fce1e5e1caaf89afddd2cc1b2569`, pre-commit `5705970602ede90f3dc8c001d0d749461c20d56f`) — a one-line minor bump (`org.assertj:assertj-core` `3.22.0 → 3.23.0`, `ENFORCER_FAILURE`).
+**Three real-world BUMP benchmark cases** (out of 571 dataset records; 6 attempted total across Phases 1–5) have been reproduced and diagnosed end-to-end with `--goals verify --repeat-confirmations 2`. The `58` JUnit 5 unit tests and synthetic fixtures are **not** counted as benchmark cases.
 
-> **JDK note:** BUMP originally reproduced this case on **Java 11**. No JDK 11 is installed on this host, so target builds ran on **OpenJDK `21.0.13.1`** via `--java-home /usr/lib/jvm/java-21-openjdk-amd64`.
+| Case | BUMP Category | Observed | Update | ASM Diff | Verdict | Confirm | Artifacts |
+|---|---|---|---|---|---|---|---|
+| `assertj/assertj-guava` PR #98 (`0968864d08`) | `ENFORCER_FAILURE` | `ENFORCER_FAILURE` | `assertj-core` `3.22.0 → 3.23.0` | `20` unmatched, `2,260` relocated | **`CONFIRMED_CAUSE`** *(exclusion `TRIGGER_LOCATED`, not safe fix)* | `2/2` | [`examples/assertj-guava-0968864d08/`](examples/assertj-guava-0968864d08/) |
+| `simplelocalize/simplelocalize-cli` PR #74 (`0a11c04038`) | `COMPILATION_FAILURE` | `COMPILATION_FAILURE` | `snakeyaml` `1.24 → 2.0` | `52` unmatched, `10` moved to superclass | **`CONFIRMED_CAUSE`** | `2/2` | [`examples/simplelocalize-cli-0a11c04038/`](examples/simplelocalize-cli-0a11c04038/) |
+| `feedzai/pdb` PR #364 (`04c07b066b`) | `TEST_FAILURE` | `TEST_FAILURE` | `slf4j-api` `1.7.36 → 2.0.4` | `12` unmatched | **`CONFIRMED_CAUSE`** | `2/2` | [`examples/pdb-04c07b066b/`](examples/pdb-04c07b066b/) |
+
+Attempted but **not** validated on OpenJDK 21 (honestly recorded in [`docs/research/phase1-bump-research.md`](docs/research/phase1-bump-research.md)): `damianszczepanik/cucumber-reporting` (`12684ee6cf`, baseline failed with JMockit `Unsupported class file major version 65`), `jcabi/jcabi-http` (`bd46a7fe95`, baseline failed with Lombok `JCTree$JCImport.qualid`), and `artipie/http` (`60c05d7f41`, GitHub `Repository not found`).
+
+> **JDK note:** BUMP originally reproduced all three validated cases on **Java 11**. No JDK 11 is installed on this host, so target builds ran on **OpenJDK `21.0.13.1`** via `--java-home /usr/lib/jvm/java-21-openjdk-amd64`.
 
 ```bash
 # Clone shallow worktrees into any scratch directory of your choice
@@ -203,7 +211,7 @@ Regenerated benchmark outputs (`report.json`, `report.html`, `cli-output.txt`, `
 ## Known Limitations
 
 1. **Docker execution untested end-to-end:** `DockerBuildRunner` shares the tested `BuildRunner.executeWithTimeout(...)` implementation, but could not be run against a live container because `unix:///var/run/docker.sock` returned `permission denied` on the verification host.
-2. **Only one BUMP benchmark case validated:** Live end-to-end validation covers a single `ENFORCER_FAILURE` case (`assertj/assertj-guava` PR #98). `COMPILATION_FAILURE`, `TEST_FAILURE`, `DEPENDENCY_LOCK_FAILURE`, and `DEPENDENCY_RESOLUTION_FAILURE` cases remain future evaluation work.
+2. **Three of five BUMP benchmark categories validated:** Live end-to-end validation covers `ENFORCER_FAILURE` (`assertj/assertj-guava` PR #98), `COMPILATION_FAILURE` (`simplelocalize/simplelocalize-cli` PR #74), and `TEST_FAILURE` (`feedzai/pdb` PR #364). `DEPENDENCY_LOCK_FAILURE` and real `DEPENDENCY_RESOLUTION_FAILURE` BUMP cases remain future evaluation work.
 3. **No delta debugging:** Version-reversion experiments revert one `VERSION_CHANGED` dependency at a time. **Delta debugging for coupled multi-dependency upgrades is not implemented** and remains future work. Automated added-transitive `<exclusion>` experiments locate triggers only and do not guarantee runtime safety or OSGi resolution compatibility.
 4. **Bytecode comparison limits:** OW2 ASM `BytecodeApiDiffer` separates relocated classes (from newly added companion JARs), public/protected bridge-method matches, and non-constructor superclass moves inside `postApi`. It still does not inspect external superclass JARs, distinguish intentional visibility narrowing from deletion, or detect behavioral/runtime regressions; remaining items are labeled as **unmatched signatures**, not definitive breaking API removals.
 5. **Multi-module & secondary paths:** `DependencyDiffer` retains the shallowest occurrence per `groupId:artifactId[:classifier]`; multi-module reactor diffs are not yet supported.

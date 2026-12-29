@@ -1,0 +1,12 @@
+=== BumpTrace Diagnostic Summary ===
+Verdict   : CONFIRMED_CAUSE — Verified reversion confirmed responsibility: org.slf4j:slf4j-api.
+Pre Build : PASS (NONE)
+Brk Build : REPRODUCED_FAILURE (TEST_FAILURE)
+Changed   : 1 (1 direct, 0 transitive)
+  [DIRECT] org.slf4j:slf4j-api: 1.7.36 -> 2.0.4 (depth 1->1) via com.feedzai:pdb -> org.slf4j:slf4j-api
+Added     : 0
+Removed   : 0
+ASM Diff  : org.slf4j:slf4j-api (1.7.36 -> 2.0.4) — 12 unmatched signature(s), 0 relocated class(es)
+Revert    : org.slf4j:slf4j-api -> 1.7.36 [CONFIRMED_CAUSE, treeVerified=true, exit=0]
+JSON      : examples/pdb-04c07b066b/report.json
+HTML      : examples/pdb-04c07b066b/report.html

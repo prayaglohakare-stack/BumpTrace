@@ -1,0 +1,424 @@
+{
+  "schemaVersion" : "1.0",
+  "generatedAt" : "2026-12-29T11:21:20.873488386Z",
+  "toolVersion" : "0.1.0-SNAPSHOT",
+  "caseId" : "0a11c04038eae517540051dbf51f7f26b7221f20",
+  "projectName" : "simplelocalize/simplelocalize-cli",
+  "preRef" : "0f6ea0c6de",
+  "breakingRef" : "0a11c04038",
+  "environment" : {
+    "javaVersion" : "21.0.13.1",
+    "javaHome" : "/usr/lib/jvm/java-21-openjdk-amd64",
+    "mavenVersion" : "Apache Maven 3.9.12",
+    "dockerCliAvailable" : true,
+    "dockerDaemonAccessible" : false,
+    "dockerNote" : "Docker CLI present (Docker version 29.10.2, build 57d3ebd), but daemon socket returned permission denied. Falling back to local temporary-copy Maven runner.",
+    "activeIsolationMode" : "LOCAL_ISOLATED_TEMP_COPY",
+    "osInfo" : "Linux 7.0.0-56-generic (amd64)"
+  },
+  "preBuild" : {
+    "label" : "pre-update",
+    "status" : "PASS",
+    "failureCategory" : "NONE",
+    "exitCode" : 0,
+    "durationMs" : 100423,
+    "command" : "/usr/bin/mvn -B -ntp verify",
+    "isolationMode" : "LOCAL_ISOLATED_TEMP_COPY",
+    "javaVersionUsed" : "java-21-openjdk-amd64",
+    "signatures" : [ ],
+    "logExcerpt" : "[INFO] --- jacoco:0.8.7:prepare-agent-integration (default-prepare-agent-integration) @ simplelocalize-cli ---\n[INFO] argLine set to -javaagent:/home/prayag/.m2/repository/org/jacoco/org.jacoco.agent/0.8.7/org.jacoco.agent-0.8.7-runtime.jar=destfile=/tmp/bumptrace-exp-pre-1171863911301112055/target/jacoco-it.exec\n[INFO] \n[INFO] --- jacoco:0.8.7:report (default-report) @ simplelocalize-cli ---\n[INFO] Loading execution data file /tmp/bumptrace-exp-pre-1171863911301112055/target/jacoco.exec\n[INFO] Analyzed bundle 'simplelocalize-cli' with 55 classes\n[INFO] \n[INFO] --- jacoco:0.8.7:report-integration (default-report-integration) @ simplelocalize-cli ---\n[INFO] Skipping JaCoCo execution due to missing execution data file.\n[INFO] ------------------------------------------------------------------------\n[INFO] BUILD SUCCESS\n[INFO] ------------------------------------------------------------------------\n[INFO] Total time:  01:36 min\n[INFO] Finished at: 2026-12-29T16:50:00+05:30\n[INFO] ------------------------------------------------------------------------",
+    "notes" : "Build succeeded cleanly."
+  },
+  "breakingBuild" : {
+    "label" : "breaking-update",
+    "status" : "REPRODUCED_FAILURE",
+    "failureCategory" : "COMPILATION_FAILURE",
+    "exitCode" : 1,
+    "durationMs" : 8718,
+    "command" : "/usr/bin/mvn -B -ntp verify",
+    "isolationMode" : "LOCAL_ISOLATED_TEMP_COPY",
+    "javaVersionUsed" : "java-21-openjdk-amd64",
+    "signatures" : [ "/tmp/bumptrace-exp-breaking-1798744142333501942/src/main/java/io/simplelocalize/cli/configuration/ConfigurationLoader.java:[39,64] incompatible types: java.lang.Class<io.simplelocalize.cli.configuration.Configuration> cannot be converted to org.yaml.snakeyaml.LoaderOptions" ],
+    "logExcerpt" : "[ERROR] COMPILATION ERROR : \n[ERROR] /tmp/bumptrace-exp-breaking-1798744142333501942/src/main/java/io/simplelocalize/cli/configuration/ConfigurationLoader.java:[39,64] incompatible types: java.lang.Class<io.simplelocalize.cli.configuration.Configuration> cannot be converted to org.yaml.snakeyaml.LoaderOptions\n[ERROR] Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.8.1:compile (default-compile) on project simplelocalize-cli: Compilation failure\n[ERROR] /tmp/bumptrace-exp-breaking-1798744142333501942/src/main/java/io/simplelocalize/cli/configuration/ConfigurationLoader.java:[39,64] incompatible types: java.lang.Class<io.simplelocalize.cli.configuration.Configuration> cannot be converted to org.yaml.snakeyaml.LoaderOptions\n[ERROR] -> [Help 1]\n[ERROR] \n[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.\n[ERROR] Re-run Maven using the -X switch to enable full debug logging.\n[ERROR] \n[ERROR] For more information about the errors and possible solutions, please read the following articles:\n[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException",
+    "notes" : "Build exited with code 1."
+  },
+  "dependencyDiff" : {
+    "resolverUsed" : "maven-dependency-plugin:3.8.1:tree + aether-jar-resolver",
+    "preTotalCount" : 170,
+    "postTotalCount" : 170,
+    "changed" : [ {
+      "gaKey" : "org.yaml:snakeyaml",
+      "groupId" : "org.yaml",
+      "artifactId" : "snakeyaml",
+      "classifier" : "",
+      "previousVersion" : "1.24",
+      "newVersion" : "2.0",
+      "previousScope" : "compile",
+      "newScope" : "compile",
+      "direct" : true,
+      "previousDepth" : 1,
+      "newDepth" : 1,
+      "prePath" : [ "io.simplelocalize:simplelocalize-cli", "org.yaml:snakeyaml" ],
+      "postPath" : [ "io.simplelocalize:simplelocalize-cli", "org.yaml:snakeyaml" ],
+      "kind" : "VERSION_CHANGED"
+    } ],
+    "added" : [ ],
+    "removed" : [ ]
+  },
+  "bytecodeDiffs" : [ {
+    "artifactGa" : "org.yaml:snakeyaml",
+    "previousVersion" : "1.24",
+    "newVersion" : "2.0",
+    "status" : "ANALYZED",
+    "note" : "Unmatched signatures reflect bytecode descriptors/visibility not matched in post JAR. 10 method(s) matched in a superclass inside post JAR.",
+    "prePublicClasses" : 145,
+    "postPublicClasses" : 158,
+    "totalChangesCount" : 52,
+    "changes" : [ {
+      "type" : "REMOVED_CLASS",
+      "ownerClass" : "org.yaml.snakeyaml.tokens.WhitespaceToken",
+      "memberName" : "",
+      "descriptor" : "",
+      "signatureDisplay" : "class org.yaml.snakeyaml.tokens.WhitespaceToken"
+    }, {
+      "type" : "REMOVED_CONSTRUCTOR",
+      "ownerClass" : "org.yaml.snakeyaml.composer.Composer",
+      "memberName" : "<init>",
+      "descriptor" : "(Lorg/yaml/snakeyaml/parser/Parser;Lorg/yaml/snakeyaml/resolver/Resolver;)V",
+      "signatureDisplay" : "org.yaml.snakeyaml.composer.Composer.Composer(org.yaml.snakeyaml.parser.Parser, org.yaml.snakeyaml.resolver.Resolver)"
+    }, {
+      "type" : "REMOVED_CONSTRUCTOR",
+      "ownerClass" : "org.yaml.snakeyaml.constructor.BaseConstructor",
+      "memberName" : "<init>",
+      "descriptor" : "()V",
+      "signatureDisplay" : "org.yaml.snakeyaml.constructor.BaseConstructor.BaseConstructor()"
+    }, {
+      "type" : "REMOVED_CONSTRUCTOR",
+      "ownerClass" : "org.yaml.snakeyaml.constructor.Constructor",
+      "memberName" : "<init>",
+      "descriptor" : "()V",
+      "signatureDisplay" : "org.yaml.snakeyaml.constructor.Constructor.Constructor()"
+    }, {
+      "type" : "REMOVED_CONSTRUCTOR",
+      "ownerClass" : "org.yaml.snakeyaml.constructor.Constructor",
+      "memberName" : "<init>",
+      "descriptor" : "(Ljava/lang/Class;)V",
+      "signatureDisplay" : "org.yaml.snakeyaml.constructor.Constructor.Constructor(Class)"
+    }, {
+      "type" : "REMOVED_CONSTRUCTOR",
+      "ownerClass" : "org.yaml.snakeyaml.constructor.Constructor",
+      "memberName" : "<init>",
+      "descriptor" : "(Ljava/lang/String;)V",
+      "signatureDisplay" : "org.yaml.snakeyaml.constructor.Constructor.Constructor(String)"
+    }, {
+      "type" : "REMOVED_CONSTRUCTOR",
+      "ownerClass" : "org.yaml.snakeyaml.constructor.Constructor",
+      "memberName" : "<init>",
+      "descriptor" : "(Lorg/yaml/snakeyaml/TypeDescription;)V",
+      "signatureDisplay" : "org.yaml.snakeyaml.constructor.Constructor.Constructor(org.yaml.snakeyaml.TypeDescription)"
+    }, {
+      "type" : "REMOVED_CONSTRUCTOR",
+      "ownerClass" : "org.yaml.snakeyaml.constructor.Constructor",
+      "memberName" : "<init>",
+      "descriptor" : "(Lorg/yaml/snakeyaml/TypeDescription;Ljava/util/Collection;)V",
+      "signatureDisplay" : "org.yaml.snakeyaml.constructor.Constructor.Constructor(org.yaml.snakeyaml.TypeDescription, java.util.Collection)"
+    }, {
+      "type" : "REMOVED_CONSTRUCTOR",
+      "ownerClass" : "org.yaml.snakeyaml.constructor.CustomClassLoaderConstructor",
+      "memberName" : "<init>",
+      "descriptor" : "(Ljava/lang/Class;Ljava/lang/ClassLoader;)V",
+      "signatureDisplay" : "org.yaml.snakeyaml.constructor.CustomClassLoaderConstructor.CustomClassLoaderConstructor(Class, ClassLoader)"
+    }, {
+      "type" : "REMOVED_CONSTRUCTOR",
+      "ownerClass" : "org.yaml.snakeyaml.constructor.CustomClassLoaderConstructor",
+      "memberName" : "<init>",
+      "descriptor" : "(Ljava/lang/ClassLoader;)V",
+      "signatureDisplay" : "org.yaml.snakeyaml.constructor.CustomClassLoaderConstructor.CustomClassLoaderConstructor(ClassLoader)"
+    }, {
+      "type" : "REMOVED_CONSTRUCTOR",
+      "ownerClass" : "org.yaml.snakeyaml.constructor.SafeConstructor",
+      "memberName" : "<init>",
+      "descriptor" : "()V",
+      "signatureDisplay" : "org.yaml.snakeyaml.constructor.SafeConstructor.SafeConstructor()"
+    }, {
+      "type" : "REMOVED_CONSTRUCTOR",
+      "ownerClass" : "org.yaml.snakeyaml.error.Mark",
+      "memberName" : "<init>",
+      "descriptor" : "(Ljava/lang/String;IIILjava/lang/String;I)V",
+      "signatureDisplay" : "org.yaml.snakeyaml.error.Mark.Mark(String, int, int, int, String, int)"
+    }, {
+      "type" : "REMOVED_CONSTRUCTOR",
+      "ownerClass" : "org.yaml.snakeyaml.events.CollectionStartEvent",
+      "memberName" : "<init>",
+      "descriptor" : "(Ljava/lang/String;Ljava/lang/String;ZLorg/yaml/snakeyaml/error/Mark;Lorg/yaml/snakeyaml/error/Mark;Ljava/lang/Boolean;)V",
+      "signatureDisplay" : "org.yaml.snakeyaml.events.CollectionStartEvent.CollectionStartEvent(String, String, boolean, org.yaml.snakeyaml.error.Mark, org.yaml.snakeyaml.error.Mark, Boolean)"
+    }, {
+      "type" : "REMOVED_CONSTRUCTOR",
+      "ownerClass" : "org.yaml.snakeyaml.events.MappingStartEvent",
+      "memberName" : "<init>",
+      "descriptor" : "(Ljava/lang/String;Ljava/lang/String;ZLorg/yaml/snakeyaml/error/Mark;Lorg/yaml/snakeyaml/error/Mark;Ljava/lang/Boolean;)V",
+      "signatureDisplay" : "org.yaml.snakeyaml.events.MappingStartEvent.MappingStartEvent(String, String, boolean, org.yaml.snakeyaml.error.Mark, org.yaml.snakeyaml.error.Mark, Boolean)"
+    }, {
+      "type" : "REMOVED_CONSTRUCTOR",
+      "ownerClass" : "org.yaml.snakeyaml.events.ScalarEvent",
+      "memberName" : "<init>",
+      "descriptor" : "(Ljava/lang/String;Ljava/lang/String;Lorg/yaml/snakeyaml/events/ImplicitTuple;Ljava/lang/String;Lorg/yaml/snakeyaml/error/Mark;Lorg/yaml/snakeyaml/error/Mark;Ljava/lang/Character;)V",
+      "signatureDisplay" : "org.yaml.snakeyaml.events.ScalarEvent.ScalarEvent(String, String, org.yaml.snakeyaml.events.ImplicitTuple, String, org.yaml.snakeyaml.error.Mark, org.yaml.snakeyaml.error.Mark, Character)"
+    }, {
+      "type" : "REMOVED_CONSTRUCTOR",
+      "ownerClass" : "org.yaml.snakeyaml.events.SequenceStartEvent",
+      "memberName" : "<init>",
+      "descriptor" : "(Ljava/lang/String;Ljava/lang/String;ZLorg/yaml/snakeyaml/error/Mark;Lorg/yaml/snakeyaml/error/Mark;Ljava/lang/Boolean;)V",
+      "signatureDisplay" : "org.yaml.snakeyaml.events.SequenceStartEvent.SequenceStartEvent(String, String, boolean, org.yaml.snakeyaml.error.Mark, org.yaml.snakeyaml.error.Mark, Boolean)"
+    }, {
+      "type" : "REMOVED_CONSTRUCTOR",
+      "ownerClass" : "org.yaml.snakeyaml.nodes.CollectionNode",
+      "memberName" : "<init>",
+      "descriptor" : "(Lorg/yaml/snakeyaml/nodes/Tag;Lorg/yaml/snakeyaml/error/Mark;Lorg/yaml/snakeyaml/error/Mark;Ljava/lang/Boolean;)V",
+      "signatureDisplay" : "org.yaml.snakeyaml.nodes.CollectionNode.CollectionNode(org.yaml.snakeyaml.nodes.Tag, org.yaml.snakeyaml.error.Mark, org.yaml.snakeyaml.error.Mark, Boolean)"
+    }, {
+      "type" : "REMOVED_CONSTRUCTOR",
+      "ownerClass" : "org.yaml.snakeyaml.nodes.MappingNode",
+      "memberName" : "<init>",
+      "descriptor" : "(Lorg/yaml/snakeyaml/nodes/Tag;ZLjava/util/List;Lorg/yaml/snakeyaml/error/Mark;Lorg/yaml/snakeyaml/error/Mark;Ljava/lang/Boolean;)V",
+      "signatureDisplay" : "org.yaml.snakeyaml.nodes.MappingNode.MappingNode(org.yaml.snakeyaml.nodes.Tag, boolean, java.util.List, org.yaml.snakeyaml.error.Mark, org.yaml.snakeyaml.error.Mark, Boolean)"
+    }, {
+      "type" : "REMOVED_CONSTRUCTOR",
+      "ownerClass" : "org.yaml.snakeyaml.nodes.MappingNode",
+      "memberName" : "<init>",
+      "descriptor" : "(Lorg/yaml/snakeyaml/nodes/Tag;Ljava/util/List;Ljava/lang/Boolean;)V",
+      "signatureDisplay" : "org.yaml.snakeyaml.nodes.MappingNode.MappingNode(org.yaml.snakeyaml.nodes.Tag, java.util.List, Boolean)"
+    }, {
+      "type" : "REMOVED_CONSTRUCTOR",
+      "ownerClass" : "org.yaml.snakeyaml.nodes.ScalarNode",
+      "memberName" : "<init>",
+      "descriptor" : "(Lorg/yaml/snakeyaml/nodes/Tag;Ljava/lang/String;Lorg/yaml/snakeyaml/error/Mark;Lorg/yaml/snakeyaml/error/Mark;Ljava/lang/Character;)V",
+      "signatureDisplay" : "org.yaml.snakeyaml.nodes.ScalarNode.ScalarNode(org.yaml.snakeyaml.nodes.Tag, String, org.yaml.snakeyaml.error.Mark, org.yaml.snakeyaml.error.Mark, Character)"
+    }, {
+      "type" : "REMOVED_CONSTRUCTOR",
+      "ownerClass" : "org.yaml.snakeyaml.nodes.ScalarNode",
+      "memberName" : "<init>",
+      "descriptor" : "(Lorg/yaml/snakeyaml/nodes/Tag;ZLjava/lang/String;Lorg/yaml/snakeyaml/error/Mark;Lorg/yaml/snakeyaml/error/Mark;Ljava/lang/Character;)V",
+      "signatureDisplay" : "org.yaml.snakeyaml.nodes.ScalarNode.ScalarNode(org.yaml.snakeyaml.nodes.Tag, boolean, String, org.yaml.snakeyaml.error.Mark, org.yaml.snakeyaml.error.Mark, Character)"
+    }, {
+      "type" : "REMOVED_CONSTRUCTOR",
+      "ownerClass" : "org.yaml.snakeyaml.nodes.SequenceNode",
+      "memberName" : "<init>",
+      "descriptor" : "(Lorg/yaml/snakeyaml/nodes/Tag;ZLjava/util/List;Lorg/yaml/snakeyaml/error/Mark;Lorg/yaml/snakeyaml/error/Mark;Ljava/lang/Boolean;)V",
+      "signatureDisplay" : "org.yaml.snakeyaml.nodes.SequenceNode.SequenceNode(org.yaml.snakeyaml.nodes.Tag, boolean, java.util.List, org.yaml.snakeyaml.error.Mark, org.yaml.snakeyaml.error.Mark, Boolean)"
+    }, {
+      "type" : "REMOVED_CONSTRUCTOR",
+      "ownerClass" : "org.yaml.snakeyaml.nodes.SequenceNode",
+      "memberName" : "<init>",
+      "descriptor" : "(Lorg/yaml/snakeyaml/nodes/Tag;Ljava/util/List;Ljava/lang/Boolean;)V",
+      "signatureDisplay" : "org.yaml.snakeyaml.nodes.SequenceNode.SequenceNode(org.yaml.snakeyaml.nodes.Tag, java.util.List, Boolean)"
+    }, {
+      "type" : "REMOVED_CONSTRUCTOR",
+      "ownerClass" : "org.yaml.snakeyaml.nodes.Tag",
+      "memberName" : "<init>",
+      "descriptor" : "(Ljava/net/URI;)V",
+      "signatureDisplay" : "org.yaml.snakeyaml.nodes.Tag.Tag(java.net.URI)"
+    }, {
+      "type" : "REMOVED_CONSTRUCTOR",
+      "ownerClass" : "org.yaml.snakeyaml.parser.ParserImpl",
+      "memberName" : "<init>",
+      "descriptor" : "(Lorg/yaml/snakeyaml/reader/StreamReader;)V",
+      "signatureDisplay" : "org.yaml.snakeyaml.parser.ParserImpl.ParserImpl(org.yaml.snakeyaml.reader.StreamReader)"
+    }, {
+      "type" : "REMOVED_CONSTRUCTOR",
+      "ownerClass" : "org.yaml.snakeyaml.representer.Representer",
+      "memberName" : "<init>",
+      "descriptor" : "()V",
+      "signatureDisplay" : "org.yaml.snakeyaml.representer.Representer.Representer()"
+    }, {
+      "type" : "REMOVED_CONSTRUCTOR",
+      "ownerClass" : "org.yaml.snakeyaml.scanner.ScannerImpl",
+      "memberName" : "<init>",
+      "descriptor" : "(Lorg/yaml/snakeyaml/reader/StreamReader;)V",
+      "signatureDisplay" : "org.yaml.snakeyaml.scanner.ScannerImpl.ScannerImpl(org.yaml.snakeyaml.reader.StreamReader)"
+    }, {
+      "type" : "REMOVED_CONSTRUCTOR",
+      "ownerClass" : "org.yaml.snakeyaml.tokens.CommentToken",
+      "memberName" : "<init>",
+      "descriptor" : "(Lorg/yaml/snakeyaml/error/Mark;Lorg/yaml/snakeyaml/error/Mark;)V",
+      "signatureDisplay" : "org.yaml.snakeyaml.tokens.CommentToken.CommentToken(org.yaml.snakeyaml.error.Mark, org.yaml.snakeyaml.error.Mark)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "org.yaml.snakeyaml.DumperOptions$FlowStyle",
+      "memberName" : "getStyleBoolean",
+      "descriptor" : "()Ljava/lang/Boolean;",
+      "signatureDisplay" : "Boolean org.yaml.snakeyaml.DumperOptions$FlowStyle.getStyleBoolean()"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "org.yaml.snakeyaml.DumperOptions$FlowStyle",
+      "memberName" : "fromBoolean",
+      "descriptor" : "(Ljava/lang/Boolean;)Lorg/yaml/snakeyaml/DumperOptions$FlowStyle;",
+      "signatureDisplay" : "org.yaml.snakeyaml.DumperOptions$FlowStyle org.yaml.snakeyaml.DumperOptions$FlowStyle.fromBoolean(Boolean)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "org.yaml.snakeyaml.TypeDescription",
+      "memberName" : "getListPropertyType",
+      "descriptor" : "(Ljava/lang/String;)Ljava/lang/Class;",
+      "signatureDisplay" : "Class org.yaml.snakeyaml.TypeDescription.getListPropertyType(String)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "org.yaml.snakeyaml.TypeDescription",
+      "memberName" : "getMapKeyType",
+      "descriptor" : "(Ljava/lang/String;)Ljava/lang/Class;",
+      "signatureDisplay" : "Class org.yaml.snakeyaml.TypeDescription.getMapKeyType(String)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "org.yaml.snakeyaml.TypeDescription",
+      "memberName" : "getMapValueType",
+      "descriptor" : "(Ljava/lang/String;)Ljava/lang/Class;",
+      "signatureDisplay" : "Class org.yaml.snakeyaml.TypeDescription.getMapValueType(String)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "org.yaml.snakeyaml.TypeDescription",
+      "memberName" : "setTag",
+      "descriptor" : "(Ljava/lang/String;)V",
+      "signatureDisplay" : "void org.yaml.snakeyaml.TypeDescription.setTag(String)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "org.yaml.snakeyaml.TypeDescription",
+      "memberName" : "setTag",
+      "descriptor" : "(Lorg/yaml/snakeyaml/nodes/Tag;)V",
+      "signatureDisplay" : "void org.yaml.snakeyaml.TypeDescription.setTag(org.yaml.snakeyaml.nodes.Tag)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "org.yaml.snakeyaml.composer.Composer",
+      "memberName" : "composeScalarNode",
+      "descriptor" : "(Ljava/lang/String;)Lorg/yaml/snakeyaml/nodes/Node;",
+      "signatureDisplay" : "org.yaml.snakeyaml.nodes.Node org.yaml.snakeyaml.composer.Composer.composeScalarNode(String)"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "org.yaml.snakeyaml.events.ScalarEvent",
+      "memberName" : "getStyle",
+      "descriptor" : "()Ljava/lang/Character;",
+      "signatureDisplay" : "Character org.yaml.snakeyaml.events.ScalarEvent.getStyle()"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "org.yaml.snakeyaml.nodes.Node",
+      "memberName" : "isResolved",
+      "descriptor" : "()Z",
+      "signatureDisplay" : "boolean org.yaml.snakeyaml.nodes.Node.isResolved()"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "org.yaml.snakeyaml.nodes.ScalarNode",
+      "memberName" : "getStyle",
+      "descriptor" : "()Ljava/lang/Character;",
+      "signatureDisplay" : "Character org.yaml.snakeyaml.nodes.ScalarNode.getStyle()"
+    }, {
+      "type" : "REMOVED_FIELD",
+      "ownerClass" : "org.yaml.snakeyaml.emitter.ScalarAnalysis",
+      "memberName" : "allowBlock",
+      "descriptor" : "Z",
+      "signatureDisplay" : "org.yaml.snakeyaml.emitter.ScalarAnalysis.allowBlock : boolean"
+    }, {
+      "type" : "REMOVED_FIELD",
+      "ownerClass" : "org.yaml.snakeyaml.emitter.ScalarAnalysis",
+      "memberName" : "allowBlockPlain",
+      "descriptor" : "Z",
+      "signatureDisplay" : "org.yaml.snakeyaml.emitter.ScalarAnalysis.allowBlockPlain : boolean"
+    }, {
+      "type" : "REMOVED_FIELD",
+      "ownerClass" : "org.yaml.snakeyaml.emitter.ScalarAnalysis",
+      "memberName" : "allowFlowPlain",
+      "descriptor" : "Z",
+      "signatureDisplay" : "org.yaml.snakeyaml.emitter.ScalarAnalysis.allowFlowPlain : boolean"
+    }, {
+      "type" : "REMOVED_FIELD",
+      "ownerClass" : "org.yaml.snakeyaml.emitter.ScalarAnalysis",
+      "memberName" : "allowSingleQuoted",
+      "descriptor" : "Z",
+      "signatureDisplay" : "org.yaml.snakeyaml.emitter.ScalarAnalysis.allowSingleQuoted : boolean"
+    }, {
+      "type" : "REMOVED_FIELD",
+      "ownerClass" : "org.yaml.snakeyaml.emitter.ScalarAnalysis",
+      "memberName" : "empty",
+      "descriptor" : "Z",
+      "signatureDisplay" : "org.yaml.snakeyaml.emitter.ScalarAnalysis.empty : boolean"
+    }, {
+      "type" : "REMOVED_FIELD",
+      "ownerClass" : "org.yaml.snakeyaml.emitter.ScalarAnalysis",
+      "memberName" : "multiline",
+      "descriptor" : "Z",
+      "signatureDisplay" : "org.yaml.snakeyaml.emitter.ScalarAnalysis.multiline : boolean"
+    }, {
+      "type" : "REMOVED_FIELD",
+      "ownerClass" : "org.yaml.snakeyaml.emitter.ScalarAnalysis",
+      "memberName" : "scalar",
+      "descriptor" : "Ljava/lang/String;",
+      "signatureDisplay" : "org.yaml.snakeyaml.emitter.ScalarAnalysis.scalar : java.lang.String"
+    }, {
+      "type" : "REMOVED_FIELD",
+      "ownerClass" : "org.yaml.snakeyaml.nodes.Tag",
+      "memberName" : "COMPATIBILITY_MAP",
+      "descriptor" : "Ljava/util/Map;",
+      "signatureDisplay" : "org.yaml.snakeyaml.nodes.Tag.COMPATIBILITY_MAP : java.util.Map"
+    }, {
+      "type" : "REMOVED_FIELD",
+      "ownerClass" : "org.yaml.snakeyaml.scanner.Constant",
+      "memberName" : "FULL_LINEBR",
+      "descriptor" : "Lorg/yaml/snakeyaml/scanner/Constant;",
+      "signatureDisplay" : "org.yaml.snakeyaml.scanner.Constant.FULL_LINEBR : org.yaml.snakeyaml.scanner.Constant"
+    }, {
+      "type" : "MODIFIER_CHANGED",
+      "ownerClass" : "org.yaml.snakeyaml.LoaderOptions",
+      "memberName" : "isAllowDuplicateKeys",
+      "descriptor" : "()Z",
+      "signatureDisplay" : "boolean org.yaml.snakeyaml.LoaderOptions.isAllowDuplicateKeys() [non-final -> final]"
+    }, {
+      "type" : "MODIFIER_CHANGED",
+      "ownerClass" : "org.yaml.snakeyaml.LoaderOptions",
+      "memberName" : "isWrappedToRootException",
+      "descriptor" : "()Z",
+      "signatureDisplay" : "boolean org.yaml.snakeyaml.LoaderOptions.isWrappedToRootException() [non-final -> final]"
+    }, {
+      "type" : "MODIFIER_CHANGED",
+      "ownerClass" : "org.yaml.snakeyaml.events.Event",
+      "memberName" : "is",
+      "descriptor" : "(Lorg/yaml/snakeyaml/events/Event$ID;)Z",
+      "signatureDisplay" : "boolean org.yaml.snakeyaml.events.Event.is(org.yaml.snakeyaml.events.Event$ID) [abstract -> concrete]"
+    }, {
+      "type" : "MODIFIER_CHANGED",
+      "ownerClass" : "org.yaml.snakeyaml.tokens.CommentToken",
+      "memberName" : "",
+      "descriptor" : "",
+      "signatureDisplay" : "class org.yaml.snakeyaml.tokens.CommentToken [non-final -> final]"
+    } ],
+    "totalRelocatedClasses" : 0,
+    "relocatedClasses" : [ ],
+    "totalMovedToSuperclass" : 10,
+    "totalBridgeMatched" : 0
+  } ],
+  "experiments" : [ {
+    "candidateGa" : "org.yaml:snakeyaml",
+    "testedVersion" : "1.24",
+    "originalBreakingVersion" : "2.0",
+    "direct" : true,
+    "intervention" : "Pinned direct <dependency> org.yaml:snakeyaml -> 1.24",
+    "goalsExecuted" : [ "verify" ],
+    "patchVerified" : true,
+    "patchVerificationNote" : "Verified resolved tree: org.yaml:snakeyaml resolved to 1.24 (was 2.0).",
+    "buildOutcome" : {
+      "label" : "revert-snakeyaml-to-1.24",
+      "status" : "PASS",
+      "failureCategory" : "NONE",
+      "exitCode" : 0,
+      "durationMs" : 34312,
+      "command" : "/usr/bin/mvn -B -ntp verify",
+      "isolationMode" : "LOCAL_ISOLATED_TEMP_COPY",
+      "javaVersionUsed" : "java-21-openjdk-amd64",
+      "signatures" : [ ],
+      "logExcerpt" : "[INFO] --- jacoco:0.8.7:prepare-agent-integration (default-prepare-agent-integration) @ simplelocalize-cli ---\n[INFO] argLine set to -javaagent:/home/prayag/.m2/repository/org/jacoco/org.jacoco.agent/0.8.7/org.jacoco.agent-0.8.7-runtime.jar=destfile=/tmp/bumptrace-exp-snakeyaml-7919774547691630112/target/jacoco-it.exec\n[INFO] \n[INFO] --- jacoco:0.8.7:report (default-report) @ simplelocalize-cli ---\n[INFO] Loading execution data file /tmp/bumptrace-exp-snakeyaml-7919774547691630112/target/jacoco.exec\n[INFO] Analyzed bundle 'simplelocalize-cli' with 55 classes\n[INFO] \n[INFO] --- jacoco:0.8.7:report-integration (default-report-integration) @ simplelocalize-cli ---\n[INFO] Skipping JaCoCo execution due to missing execution data file.\n[INFO] ------------------------------------------------------------------------\n[INFO] BUILD SUCCESS\n[INFO] ------------------------------------------------------------------------\n[INFO] Total time:  31.054 s\n[INFO] Finished at: 2026-12-29T16:50:49+05:30\n[INFO] ------------------------------------------------------------------------",
+      "notes" : "Build succeeded cleanly."
+    },
+    "verdict" : "CONFIRMED_CAUSE",
+    "evidence" : "Baseline pre-update passed, breaking build failed (COMPILATION_FAILURE), resolved tree verified org.yaml:snakeyaml=1.24, and executing verify restored PASS (exit 0) [attempts: 2/2 passed]."
+  } ],
+  "exclusionExperiments" : [ ],
+  "summaryVerdict" : "CONFIRMED_CAUSE — Verified reversion confirmed responsibility: org.yaml:snakeyaml.",
+  "keyFindings" : [ "Dependency tree diff found 1 changed (1 direct, 0 transitive), 0 added, and 0 removed dependencies.", "Baseline build: PASS (NONE, exit 0, 100423 ms). Breaking build: REPRODUCED_FAILURE (COMPILATION_FAILURE, exit 1, 8718 ms).", "ASM bytecode diff for org.yaml:snakeyaml (1.24 -> 2.0): 52 unmatched signature(s), 0 relocated/unshaded class(es), 10 moved to superclass [ANALYZED].", "Experiment [org.yaml:snakeyaml -> 1.24, goals=verify, patchVerified=true]: CONFIRMED_CAUSE (PASS, exit 0)." ],
+  "limitations" : [ "Docker daemon is not accessible on this host; builds ran via local temporary-copy execution sharing ~/.m2/repository (not containerized isolation).", "Single-change reversion experiments test one VERSION_CHANGED dependency at a time; delta debugging for coupled updates is not implemented.", "Added transitive exclusion experiments locate build-failure triggers only; a TRIGGER_LOCATED pass does NOT mean excluding the dependency is a safe fix (separate resolvers such as OSGi bnd-resolver or runtime callers may still need it).", "ASM bytecode findings report unmatched signatures where descriptor, visibility, or external-superclass changes may not represent definitive breaking API removals.", "Relocation detection checks newly added post-update companion JARs; renamed classes or classes moved into unchanged JARs may remain unmatched." ]
+}

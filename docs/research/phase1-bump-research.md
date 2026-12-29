@@ -79,3 +79,35 @@ Found Banned Dependency: net.bytebuddy:byte-buddy:jar:1.12.10
 Use 'mvn dependency:tree' to locate the source of the banned dependencies.
 [ERROR] Failed to execute goal org.apache.maven.plugins:maven-enforcer-plugin:3.0.0:enforce (enforce-java-and-dependencies) on project assertj-guava: Some Enforcer rules have failed.
 ```
+
+---
+
+## 4. Phase 5 — Expanded Benchmark Validation (3 Real Categories)
+
+In Phase 5, we scanned all **571** JSON records in `chains-project/bump` `data/benchmark/` (excluding the 149.9 GB Zenodo Docker archive), shortlisted **6** distinct candidate cases spanning `COMPILATION_FAILURE` and `TEST_FAILURE`, attempted **4** new cases alongside the existing AssertJ case, and validated **2** new real-world cases end-to-end on OpenJDK `21.0.13.1` (`--goals verify --repeat-confirmations 2`).
+
+### Shortlist & Attempt Outcomes
+
+| BUMP SHA | Project & PR | Category | Dependency Update | Java (BUMP) | Outcome on OpenJDK 21 |
+|---|---|---|---|---|---|
+| `0968864d08` | `assertj/assertj-guava` PR #98 | `ENFORCER_FAILURE` | `org.assertj:assertj-core` `3.22.0 → 3.23.0` (`minor`) | `11` | **Validated** (`CONFIRMED_CAUSE`; exclusion `TRIGGER_LOCATED`, not safe fix) |
+| `0a11c04038` | `simplelocalize/simplelocalize-cli` PR #74 | `COMPILATION_FAILURE` | `org.yaml:snakeyaml` `1.24 → 2.0` (`major`) | `11` | **Validated** (`CONFIRMED_CAUSE`, `2/2` passed) |
+| `04c07b066b` | `feedzai/pdb` PR #364 | `TEST_FAILURE` | `org.slf4j:slf4j-api` `1.7.36 → 2.0.4` (`major`) | `11` | **Validated** (`CONFIRMED_CAUSE`, `2/2` passed) |
+| `12684ee6cf` | `damianszczepanik/cucumber-reporting` PR #1098 | `TEST_FAILURE` | `commons-io:commons-io` `2.7 → 2.11.0` (`minor`) | `11` | Attempted — **baseline failed on JDK 21** (`Unsupported class file major version 65` from JMockit); honestly reported `INCONCLUSIVE` |
+| `60c05d7f41` | `artipie/http` PR #552 | `TEST_FAILURE` | `org.junit.jupiter:junit-jupiter-engine` `5.8.1 → 5.10.0` (`minor`) | `11` | Attempted — **unavailable** (`Repository not found` on GitHub) |
+| `bd46a7fe95` | `jcabi/jcabi-http` PR #408 | `TEST_FAILURE` | `com.fasterxml.jackson.core:jackson-databind` `2.14.1 → 2.15.2` (`minor`) | `11` | Attempted — **baseline failed on JDK 21** (`NoSuchFieldError: JCTree$JCImport.qualid` from Lombok on `javac` 21); honestly reported `INCONCLUSIVE` |
+
+### Comparative Results Table (3 Validated Cases)
+
+| Case | Original BUMP Category | Observed Category | Baseline | Breaking Build | BumpTrace Diagnosis | Reversion | Confirmation |
+|---|---|---|---|---|---|---|---|
+| `assertj/assertj-guava` (`0968864d08`) | `ENFORCER_FAILURE` | `ENFORCER_FAILURE` | `PASS` (`19,178 ms`) | `REPRODUCED_FAILURE` (`4,413 ms`) | `CONFIRMED_CAUSE` (`org.assertj:assertj-core`) | Direct pin `3.22.0` (`treeVerified=true`) | `2/2 passed` |
+| `simplelocalize/simplelocalize-cli` (`0a11c04038`) | `COMPILATION_FAILURE` | `COMPILATION_FAILURE` | `PASS` (`100,423 ms`) | `REPRODUCED_FAILURE` (`8,718 ms`) | `CONFIRMED_CAUSE` (`org.yaml:snakeyaml`) | Direct pin `1.24` (`treeVerified=true`) | `2/2 passed` |
+| `feedzai/pdb` (`04c07b066b`) | `TEST_FAILURE` | `TEST_FAILURE` | `PASS` (`154,972 ms`) | `REPRODUCED_FAILURE` (`26,939 ms`) | `CONFIRMED_CAUSE` (`org.slf4j:slf4j-api`) | `<dependencyManagement>` override `1.7.36` (`treeVerified=true`) | `2/2 passed` |
+
+- **BUMP dataset size:** 571 reproducible records (`data/benchmark/`).
+- **Cases attempted (total across Phases 1–5):** 6 (1 existing + 5 new attempts).
+- **Cases reproduced & diagnosed end-to-end:** **3** (`ENFORCER_FAILURE`, `COMPILATION_FAILURE`, `TEST_FAILURE`).
+- **Artifacts:** `examples/assertj-guava-0968864d08/`, `examples/simplelocalize-cli-0a11c04038/`, `examples/pdb-04c07b066b/`.
+- **Known environment deviation:** BUMP originally reproduced all three cases on **Java 11**; no JDK 11 is installed on this host, so all local runs used **OpenJDK `21.0.13.1`**.
+- **Categories not yet validated:** `DEPENDENCY_LOCK_FAILURE` (14 in BUMP) and `DEPENDENCY_RESOLUTION_FAILURE` (5 in BUMP; tested only via synthetic fixture, not a live BUMP case).
