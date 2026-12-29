@@ -204,7 +204,7 @@ public final class AnalysisPipeline {
 
         // 5. Run controlled counterfactual experiments only when both trees resolved cleanly
         List<ExperimentResult> experiments = bothTreesResolved
-                ? investigator.investigate(breakingDir, preOutcome, breakingOutcome, depDiff, mavenGoals)
+                ? investigator.investigate(breakingDir, preOutcome, breakingOutcome, depDiff, reactorSummary, postReactor, mavenGoals)
                 : List.of();
         List<ExclusionExperimentResult> exclusionExperiments = bothTreesResolved
                 ? investigator.investigateExclusions(breakingDir, preOutcome, breakingOutcome, depDiff, mavenGoals)

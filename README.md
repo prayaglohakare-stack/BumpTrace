@@ -44,7 +44,7 @@ mvn -B -ntp clean verify
 
 Output executable JAR: `target/bumptrace-0.1.0-SNAPSHOT.jar`.
 
-Latest verified test run (`mvn -B -ntp clean verify`, **`BUILD SUCCESS` in `32.277 s`**): **`65` tests run, `0` failures, `0` errors, `0` skipped** across 14 test classes (`BumpTraceServerTest`: 2, `BytecodeApiDifferTest`: 4, `CounterfactualInvestigatorTest`: 10, `DependencyDifferTest`: 2, `FailureClassifierTest`: 6, `GitRepoFetcherTest`: 3, `LocalIsolatedBuildRunnerTest`: 2, `LogSanitizerAndStreamingTest`: 3, `MultiModuleDependencyTest`: 7, `Phase42HardeningTest`: 3, `Phase4RegressionTest`: 11, `PomPatcherTest`: 4, `ReportWritersTest`: 3, `ZipSafetyExtractorTest`: 5).
+Latest verified test run (`mvn -B -ntp clean verify`, **`BUILD SUCCESS` in `43.857 s`**): **`71` tests run, `0` failures, `0` errors, `0` skipped** across 15 test classes (`BumpTraceServerTest`: 2, `BytecodeApiDifferTest`: 4, `CounterfactualInvestigatorTest`: 10, `DependencyDifferTest`: 2, `FailureClassifierTest`: 6, `GitRepoFetcherTest`: 3, `LocalIsolatedBuildRunnerTest`: 2, `LogSanitizerAndStreamingTest`: 3, `ModuleLocalCounterfactualTest`: 6, `MultiModuleDependencyTest`: 7, `Phase42HardeningTest`: 3, `Phase4RegressionTest`: 11, `PomPatcherTest`: 4, `ReportWritersTest`: 3, `ZipSafetyExtractorTest`: 5).
 
 CI workflow: `.github/workflows/ci.yml` runs `mvn -B -ntp clean verify` on a cross-platform Java 21 matrix (`ubuntu-latest`, `macos-latest`, `windows-latest`) using `actions/checkout@v5` and `actions/setup-java@v5` with Maven caching. Baseline Run #5 ([`52506826600`](https://github.com/prayaglohakare-stack/BumpTrace/actions/runs/52506826600), commit `6b2c444067161555553aee8d3446390e330bf29e`, prior `clean test package` command) passed on all three platforms (`ubuntu-latest`, `macos-latest`, `windows-latest`).
 
@@ -131,7 +131,7 @@ On startup, the server prints a **random 256-bit local API token** once to stdou
 
 ## Validated BUMP Benchmark Cases (`5` `CONFIRMED_CAUSE` + `2` `REPRODUCED_BUT_UNCONFIRMED`)
 
-Out of **571** BUMP dataset records (**8** attempted total across Phases 1–7; `1` unavailable GitHub repo `artipie/http` PR #552), BumpTrace has reproduced **all 5 BUMP failure categories** end-to-end (`--goals verify --repeat-confirmations 2`). The `65` JUnit 5 tests and synthetic fixtures are **not** counted as benchmark cases, and these selected cases are **not** a general accuracy percentage.
+Out of **571** BUMP dataset records (**8** attempted total across Phases 1–7; `1` unavailable GitHub repo `artipie/http` PR #552), BumpTrace has reproduced **all 5 BUMP failure categories** end-to-end (`--goals verify --repeat-confirmations 2`). The `71` JUnit 5 tests and synthetic fixtures are **not** counted as benchmark cases, and these selected cases are **not** a general accuracy percentage.
 
 ### `CONFIRMED_CAUSE` (`5` cases, all `2/2` repeat confirmations)
 
@@ -225,7 +225,7 @@ Regenerated benchmark outputs (`report.json`, `report.html`, `cli-output.txt`, `
 2. **Benchmark coverage (`5` `CONFIRMED_CAUSE` + `2` `REPRODUCED_BUT_UNCONFIRMED`):** All five BUMP failure categories have been reproduced end-to-end across selected cases (`8` attempted; `1` unavailable GitHub repo `artipie/http`). These selected cases are **not** a statistically representative accuracy evaluation. `DEPENDENCY_LOCK_FAILURE` remains `REPRODUCED_BUT_UNCONFIRMED` (no lockfile-aware diff/patch), and `cucumber-reporting` remained `REPRODUCED_BUT_UNCONFIRMED` (flaky `1/2` confirmation).
 3. **No delta debugging:** Version-reversion experiments revert one `VERSION_CHANGED` dependency at a time. **Delta debugging for coupled multi-dependency upgrades is not implemented** and remains future work. Automated added-transitive `<exclusion>` experiments locate triggers only and do not guarantee runtime safety or OSGi resolution compatibility.
 4. **Bytecode comparison limits:** OW2 ASM `BytecodeApiDiffer` separates relocated classes (from newly added companion JARs), public/protected bridge-method matches, and non-constructor superclass moves inside `postApi`. It still does not inspect external superclass JARs, distinguish intentional visibility narrowing from deletion, or detect behavioral/runtime regressions; remaining items are labeled as **unmatched signatures**, not definitive breaking API removals.
-5. **Multi-module patching & secondary paths:** Phase 8 captures per-module Maven dependency trees, preserves module-level attribution, deduplicates shared reactor changes, and verifies counterfactual reversions across all analyzed modules (downgrading to `INCONCLUSIVE` if any module fails verification). However, counterfactual POM patching still targets the root `pom.xml` (module-local patching for non-inherited dependencies declared only inside a child module is future work). `DependencyDiffer` retains the shallowest occurrence per `groupId:artifactId[:classifier]`.
+5. **Multi-module patching & secondary paths:** Phase 8 captures per-module Maven dependency trees, preserves module-level attribution, and deduplicates shared reactor changes. Phase 9B adds in-reactor declaration ownership resolution (`DeclarationOwnershipResolver`) supporting literal dependency versions, simple parent/child `${prop}` properties, child property overrides, in-reactor `<dependencyManagement>`, multiple independent child declarations, path-containment guards, and post-patch unrelated side-effect detection. **Unsupported Maven semantics** (BOM `<scope>import</scope>`, `<profiles>`, external parent POMs, composite/chained/built-in properties) are intentionally left unpatched as `INCONCLUSIVE`. `DependencyDiffer` retains the shallowest occurrence per `groupId:artifactId[:classifier]`.
 6. **Report generation note:** The editable DOCX (`docs/report/BumpTrace-OpenVerse-R2-Report.docx`) preserves the original OpenVerse template (`docs/template/openverse-r2-template3-editable.docx`). The matching 10-page A4 PDF (`docs/report/BumpTrace-OpenVerse-R2-Report.pdf`) was rendered with PyCairo because LibreOffice (`soffice`) was not installed on the build host.
 
 ---
@@ -235,7 +235,7 @@ Regenerated benchmark outputs (`report.json`, `report.html`, `cli-output.txt`, `
 | Path | Description |
 |---|---|
 | `src/main/java/dev/bumptrace/` | Modular Java 21 prototype (`resolver`, `bytecode`, `runner`, `experiment`, `report`, `model`, `service`, `server`, `BumpTraceCli`) |
-| `src/test/java/dev/bumptrace/` | JUnit 5 automated test suite (`65` tests across 14 classes) |
+| `src/test/java/dev/bumptrace/` | JUnit 5 automated test suite (`71` tests across 15 classes) |
 | `docs/` | Multi-page website for GitHub Pages (`/docs`), including `/analyze/` UI |
 | `docs/demo/assertj-guava-0968864d08/` | Self-contained copies of recorded report & logs for GitHub Pages |
 | `.github/workflows/ci.yml` | GitHub Actions CI (`mvn -B -ntp clean verify` on Java 21: Ubuntu, macOS, Windows) |

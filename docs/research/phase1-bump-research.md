@@ -197,3 +197,21 @@ Installed user-local **Eclipse Temurin JDK `11.0.33.1+1`** (`OpenJDK11U-jdk_x64_
 ### Updated Test & Benchmark Accounting
 - **Benchmark counts (unchanged):** `8` attempted out of `571` BUMP records → `5` `CONFIRMED_CAUSE`, `2` `REPRODUCED_BUT_UNCONFIRMED`, `1` unavailable (`artipie/http` PR #552).
 - **Automated JUnit 5 tests (counted separately):** **`65`** passing (`0` failures, `0` errors, `0` skipped — original `58` + `7` in `MultiModuleDependencyTest`, including a real synthetic 3-module Maven reactor integration test).
+
+---
+
+## 9. Phase 9B — Module-Local Counterfactual Intelligence
+
+**Scope:** Narrowed in-reactor declaration ownership resolution and safe multi-module patch targeting without guessing unsupported Maven semantics.
+
+### Capabilities Verified
+- `DeclarationOwnershipResolver` walks in-reactor `<parent>` chains with strict workspace path-containment (`ensureContained`, blocking `..` traversal and symlink escapes).
+- Supports: literal `<dependencies>` versions (root or child), simple `${prop}` properties (parent or child override), in-reactor `<dependencyManagement>`, and multiple independent child-module declarations of the same GA (patched in one isolated temp workspace).
+- `PomPatcher.pinPropertyValue(...)` deterministically reverts resolved `<properties>` entries.
+- `CounterfactualInvestigator` enforces `expectedModuleIds` verification across all relevant modules and detects unrelated post-patch dependency version changes (disclosing them and downgrading to `INCONCLUSIVE`).
+- Unsupported/ambiguous cases (`BOM_IMPORT`, `PROFILE_CONTROLLED`, composite/chained/built-in properties, external parents) are skipped as `INCONCLUSIVE`.
+
+### Verification Results
+- **OpenJDK 21 (`mvn -B -ntp clean verify`):** **`71` tests passed, `0` failures, `0` errors, `0` skipped** (`BUILD SUCCESS` in `43.857 s`; original `65` + `6` in `ModuleLocalCounterfactualTest`).
+- **Kauri regression (Temurin `jdk-11.0.33.1+1`, output `/tmp/p9-kauri-out/`):** `4/4` modules analyzed, `[pom.xml] Pinned direct <dependency> cc.funkemunky.utils:lombok -> 1.18.0` (`SHARED_INHERITED`), verified across all `4` modules with zero unrelated side effects, **`CONFIRMED_CAUSE` (`2/2`)**. Existing `examples/kauri-919c808279/` and `examples/kauri-phase8-919c808279/` preserved untouched.
+- **Benchmark counts (unchanged):** `8` attempted out of `571` BUMP records (`5` `CONFIRMED_CAUSE`, `2` `REPRODUCED_BUT_UNCONFIRMED`, `1` unavailable).

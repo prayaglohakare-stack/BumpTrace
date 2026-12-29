@@ -37,6 +37,44 @@ public final class PomPatcher {
     public record PatchResult(PatchMode mode, String description) {}
 
     /**
+     * Pins an existing {@code <properties>/<propertyName>} element in {@code pomPath} to {@code targetVersion}.
+     * Used when {@link DeclarationOwnershipResolver} proves the effective version comes from a specific
+     * in-reactor property declaration.
+     */
+    public PatchResult pinPropertyValue(Path pomPath,
+                                        String propertyName,
+                                        String targetVersion) throws IOException {
+        try {
+            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
+            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+            factory.setNamespaceAware(false);
+
+            DocumentBuilder builder = factory.newDocumentBuilder();
+            Document doc;
+            try (InputStream in = Files.newInputStream(pomPath)) {
+                doc = builder.parse(in);
+            }
+            Element project = doc.getDocumentElement();
+            Element props = findDirectChild(project, "properties");
+            Element propEl = props == null ? null : findDirectChild(props, propertyName);
+            if (propEl == null) {
+                throw new IOException("Property <" + propertyName + "> not found in " + pomPath);
+            }
+            propEl.setTextContent(targetVersion);
+            writeDocument(doc, pomPath);
+            return new PatchResult(
+                    PatchMode.PROPERTY_VERSION_PIN,
+                    "Updated <properties><" + propertyName + "> -> " + targetVersion
+            );
+        } catch (IOException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IOException("Failed to parse or transform pom.xml: " + e.getMessage(), e);
+        }
+    }
+
+    /**
      * Pins a dependency coordinate (`groupId:artifactId`) to `targetVersion`.
      */
     public PatchResult pinDependencyVersion(Path pomPath,

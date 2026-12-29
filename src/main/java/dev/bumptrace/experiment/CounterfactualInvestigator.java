@@ -11,6 +11,10 @@ import dev.bumptrace.model.ExclusionExperimentResult;
 import dev.bumptrace.model.ExclusionExperimentResult.ExclusionVerdict;
 import dev.bumptrace.model.ExperimentResult;
 import dev.bumptrace.model.ExperimentResult.Verdict;
+import dev.bumptrace.model.PatchPlan;
+import dev.bumptrace.model.PatchPlan.PatchTarget;
+import dev.bumptrace.model.PatchPlan.SourceKind;
+import dev.bumptrace.model.ReactorDependencySummary;
 import dev.bumptrace.model.ReactorDependencySummary.ModuleTreeResult;
 import dev.bumptrace.model.ReactorDependencySummary.ReactorTreeResult;
 import dev.bumptrace.runner.BuildRunner;
@@ -58,6 +62,7 @@ public final class CounterfactualInvestigator {
 
     private final BuildRunner buildRunner;
     private final PomPatcher pomPatcher;
+    private final DeclarationOwnershipResolver ownershipResolver = new DeclarationOwnershipResolver();
     private final int maxExperiments;
     private final TreeVerifier treeVerifier;
     private final ReactorTreeVerifier reactorTreeVerifier;
@@ -119,12 +124,24 @@ public final class CounterfactualInvestigator {
                                               BuildOutcome breakingOutcome,
                                               DependencyDiff diff,
                                               List<String> mavenGoals) {
+        return investigate(breakingProjectDir, preOutcome, breakingOutcome, diff, null, null, mavenGoals);
+    }
+
+    public List<ExperimentResult> investigate(Path breakingProjectDir,
+                                              BuildOutcome preOutcome,
+                                              BuildOutcome breakingOutcome,
+                                              DependencyDiff diff,
+                                              ReactorDependencySummary reactorSummary,
+                                              ReactorTreeResult postReactorTrees,
+                                              List<String> mavenGoals) {
         List<ExperimentResult> results = new ArrayList<>();
 
         // Guard: do not run misleading counterfactuals if baseline or breaking status is not clean.
         if (preOutcome.status() != Status.PASS || breakingOutcome.status() != Status.REPRODUCED_FAILURE) {
             return results;
         }
+
+        boolean useModuleOwnership = reactorSummary != null && reactorSummary.modulesDiscovered() > 1;
 
         List<DependencyChange> eligible = new ArrayList<>();
         Set<String> seenGaKeys = new HashSet<>();
@@ -152,18 +169,73 @@ public final class CounterfactualInvestigator {
             Path tempWorkspace = null;
             try {
                 tempWorkspace = copyWorkspace(breakingProjectDir, candidate.artifactId());
-                Path pomPath = tempWorkspace.resolve("pom.xml");
-                PomPatcher.PatchResult patch = pomPatcher.pinDependencyVersion(
-                        pomPath,
-                        candidate.groupId(),
-                        candidate.artifactId(),
-                        candidate.classifier(),
-                        "jar",
-                        candidate.previousVersion(),
-                        candidate.direct()
-                );
+                String intervention;
+                PatchPlan plan = null;
+                if (useModuleOwnership) {
+                    plan = ownershipResolver.plan(tempWorkspace, candidate, reactorSummary);
+                    if (!plan.isPatchable()) {
+                        BuildOutcome skipped = new BuildOutcome(
+                                "revert-" + candidate.artifactId() + "-to-" + candidate.previousVersion(),
+                                Status.INCONCLUSIVE,
+                                BuildOutcome.FailureCategory.NONE,
+                                -1, 0, "", buildRunner.isolationMode(), "",
+                                List.of("OWNERSHIP_" + plan.confidence()),
+                                "", plan.rationale()
+                        );
+                        results.add(new ExperimentResult(
+                                candidate.gaKey(),
+                                candidate.previousVersion(),
+                                candidate.newVersion(),
+                                candidate.direct(),
+                                "Skipped: " + plan.rationale(),
+                                mavenGoals,
+                                false,
+                                plan.rationale(),
+                                skipped,
+                                Verdict.INCONCLUSIVE,
+                                "Counterfactual skipped without guessing declaration ownership. " + plan.rationale()
+                        ));
+                        continue;
+                    }
+                    List<String> patchDescs = new ArrayList<>();
+                    for (PatchTarget target : plan.targets()) {
+                        Path targetPom = DeclarationOwnershipResolver.ensureContained(
+                                tempWorkspace, tempWorkspace.resolve(target.pomRelativePath()));
+                        PomPatcher.PatchResult pr;
+                        if (target.sourceKind() == SourceKind.PROPERTY_VERSION && !target.propertyName().isBlank()) {
+                            pr = pomPatcher.pinPropertyValue(targetPom, target.propertyName(), target.targetVersion());
+                        } else {
+                            pr = pomPatcher.pinDependencyVersion(
+                                    targetPom,
+                                    target.groupId(),
+                                    target.artifactId(),
+                                    target.classifier(),
+                                    target.type(),
+                                    target.targetVersion(),
+                                    target.preferDirect()
+                            );
+                        }
+                        patchDescs.add("[" + target.pomRelativePath() + "] " + pr.description());
+                    }
+                    String sharedNote = plan.sharedPropertyUsers().size() > 1
+                            ? " (shared property refs: " + String.join(", ", plan.sharedPropertyUsers()) + ")"
+                            : "";
+                    intervention = String.join("; ", patchDescs) + sharedNote;
+                } else {
+                    Path pomPath = DeclarationOwnershipResolver.ensureContained(tempWorkspace, tempWorkspace.resolve("pom.xml"));
+                    PomPatcher.PatchResult patch = pomPatcher.pinDependencyVersion(
+                            pomPath,
+                            candidate.groupId(),
+                            candidate.artifactId(),
+                            candidate.classifier(),
+                            "jar",
+                            candidate.previousVersion(),
+                            candidate.direct()
+                    );
+                    intervention = patch.description();
+                }
 
-                VerificationCheck verification = verifyPatchedTree(tempWorkspace, candidate);
+                VerificationCheck verification = verifyPatchedTree(tempWorkspace, candidate, plan, postReactorTrees);
                 if (verification.state == VerificationState.NOT_EFFECTIVE) {
                     BuildOutcome skipped = new BuildOutcome(
                             "revert-" + candidate.artifactId() + "-to-" + candidate.previousVersion(),
@@ -178,7 +250,7 @@ public final class CounterfactualInvestigator {
                             candidate.previousVersion(),
                             candidate.newVersion(),
                             candidate.direct(),
-                            patch.description(),
+                            intervention,
                             mavenGoals,
                             false,
                             verification.note,
@@ -265,7 +337,7 @@ public final class CounterfactualInvestigator {
                         candidate.previousVersion(),
                         candidate.newVersion(),
                         candidate.direct(),
-                        patch.description(),
+                        intervention,
                         mavenGoals,
                         verified,
                         verification.note,
@@ -535,32 +607,79 @@ public final class CounterfactualInvestigator {
         }
     }
 
-    private VerificationCheck verifyPatchedTree(Path tempWorkspace, DependencyChange candidate) {
+    private VerificationCheck verifyPatchedTree(Path tempWorkspace,
+                                                DependencyChange candidate,
+                                                PatchPlan plan,
+                                                ReactorTreeResult prePatchReactorTrees) {
         if (reactorTreeVerifier != null) {
             try {
                 ReactorTreeResult reactor = reactorTreeVerifier.resolveReactorTrees(tempWorkspace);
                 if (reactor == null || reactor.modules().isEmpty()) {
                     return new VerificationCheck(VerificationState.UNAVAILABLE, "Reactor dependency tree verification returned no modules.");
                 }
+                Set<String> expectedIds = (plan != null && !plan.expectedModuleIds().isEmpty())
+                        ? plan.expectedModuleIds()
+                        : Set.of();
                 List<String> failedModules = new ArrayList<>();
                 List<String> verifiedModules = new ArrayList<>();
                 List<String> mismatchedModules = new ArrayList<>();
+                List<String> sideEffects = new ArrayList<>();
+                java.util.Map<String, ModuleTreeResult> preById = new java.util.LinkedHashMap<>();
+                if (prePatchReactorTrees != null) {
+                    for (ModuleTreeResult pm : prePatchReactorTrees.modules()) {
+                        preById.put(pm.moduleId(), pm);
+                    }
+                }
+                Set<String> seenExpected = new HashSet<>();
+
                 for (ModuleTreeResult mod : reactor.modules()) {
                     if (!mod.isAnalyzed()) {
                         failedModules.add(mod.moduleId() + " (" + mod.relativeModulePath() + ")");
                         continue;
                     }
+                    boolean isExpected = expectedIds.contains(mod.moduleId());
+                    if (isExpected) {
+                        seenExpected.add(mod.moduleId());
+                    }
                     Optional<DependencyNode> resolved = mod.tree().flatten().stream()
                             .filter(n -> n.coord().gaKey().equals(candidate.gaKey()))
                             .findFirst();
-                    if (resolved.isEmpty()) {
-                        continue;
+                    if (resolved.isPresent()) {
+                        String actualVersion = resolved.get().coord().version();
+                        if (candidate.previousVersion().equals(actualVersion)) {
+                            verifiedModules.add(mod.moduleId());
+                        } else if (isExpected || expectedIds.isEmpty()) {
+                            mismatchedModules.add(mod.moduleId() + "=" + actualVersion);
+                        }
+                    } else if (isExpected) {
+                        mismatchedModules.add(mod.moduleId() + "=ABSENT");
                     }
-                    String actualVersion = resolved.get().coord().version();
-                    if (candidate.previousVersion().equals(actualVersion)) {
-                        verifiedModules.add(mod.moduleId());
-                    } else {
-                        mismatchedModules.add(mod.moduleId() + "=" + actualVersion);
+
+                    // Safeguard B: detect unrelated dependency version changes caused by the patch.
+                    ModuleTreeResult preMod = preById.get(mod.moduleId());
+                    if (preMod != null && preMod.isAnalyzed()) {
+                        java.util.Map<String, String> preVersions = new java.util.LinkedHashMap<>();
+                        for (DependencyNode n : preMod.tree().flatten()) {
+                            preVersions.putIfAbsent(n.coord().gaKey(), n.coord().version());
+                        }
+                        for (DependencyNode n : mod.tree().flatten()) {
+                            String ga = n.coord().gaKey();
+                            if (ga.equals(candidate.gaKey())) {
+                                continue;
+                            }
+                            String preVer = preVersions.get(ga);
+                            if (preVer != null && !preVer.equals(n.coord().version())) {
+                                String entry = mod.moduleId() + ":" + ga + " " + preVer + "->" + n.coord().version();
+                                if (!sideEffects.contains(entry)) {
+                                    sideEffects.add(entry);
+                                }
+                            }
+                        }
+                    }
+                }
+                for (String exp : expectedIds) {
+                    if (!seenExpected.contains(exp) && failedModules.stream().noneMatch(f -> f.startsWith(exp + " "))) {
+                        failedModules.add(exp + " (missing in verification tree)");
                     }
                 }
                 if (!mismatchedModules.isEmpty()) {
@@ -582,6 +701,14 @@ public final class CounterfactualInvestigator {
                     return new VerificationCheck(
                             VerificationState.NOT_EFFECTIVE,
                             "Candidate " + candidate.gaKey() + " was absent from all analyzed reactor modules."
+                    );
+                }
+                if (!sideEffects.isEmpty()) {
+                    return new VerificationCheck(
+                            VerificationState.UNAVAILABLE,
+                            "Ambiguous patch effect: unrelated dependency version(s) also changed after patching ["
+                                    + String.join(", ", sideEffects) + "]; cannot attribute cause exclusively to "
+                                    + candidate.gaKey() + "."
                     );
                 }
                 return new VerificationCheck(
