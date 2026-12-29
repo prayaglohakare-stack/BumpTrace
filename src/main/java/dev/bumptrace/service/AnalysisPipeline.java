@@ -22,6 +22,7 @@ import dev.bumptrace.model.ReactorDependencySummary.ReactorTreeResult;
 import dev.bumptrace.resolver.DependencyDiffer;
 import dev.bumptrace.resolver.MavenTreeResolver;
 import dev.bumptrace.runner.BuildRunner;
+import dev.bumptrace.runner.DockerBuildRunner;
 import dev.bumptrace.runner.LocalIsolatedBuildRunner;
 import dev.bumptrace.runner.ReproducibilityInspector;
 import dev.bumptrace.runner.ReproducibilityInspector.RepositoryMode;
@@ -107,9 +108,14 @@ public final class AnalysisPipeline {
                                 List<String> mavenGoals,
                                 int maxBytecodeDiffs) throws IOException, InterruptedException {
         EnvironmentStatus env = BuildRunner.probeEnvironment();
-        Path configuredRepo = (buildRunner instanceof LocalIsolatedBuildRunner lr && lr.localRepoPath() != null)
-                ? lr.localRepoPath()
-                : treeResolver.explicitLocalRepo();
+        Path configuredRepo = null;
+        if (buildRunner instanceof LocalIsolatedBuildRunner lr && lr.localRepoPath() != null) {
+            configuredRepo = lr.localRepoPath();
+        } else if (buildRunner instanceof DockerBuildRunner dr && dr.localRepoPath() != null) {
+            configuredRepo = dr.localRepoPath();
+        } else if (treeResolver.explicitLocalRepo() != null) {
+            configuredRepo = treeResolver.explicitLocalRepo();
+        }
         RepositoryMode repoMode = configuredRepo == null
                 ? RepositoryMode.SHARED_HOST
                 : (configuredRepo.getFileName() != null && configuredRepo.getFileName().toString().startsWith("bumptrace-m2-session-")
@@ -267,6 +273,15 @@ public final class AnalysisPipeline {
         if (hasSnapshot) {
             findings.add("Warning: SNAPSHOT dependency version(s) detected; shared ~/.m2/repository resolution may vary across runs.");
         }
+        if (buildRunner instanceof DockerBuildRunner) {
+            findings.add("Warning: Docker mode does NOT sandbox the full analysis pipeline — MavenTreeResolver still executes on the host before containerized builds.");
+            if (reproducibility.projectExtensionsPresent()) {
+                findings.add("Warning: Project contains .mvn/extensions.xml while running with Docker; host-side dependency-tree resolution may execute project-controlled extension code.");
+            }
+            if (!reproducibility.repositoryMode().equals(RepositoryMode.SHARED_HOST.name()) && buildRunner instanceof DockerBuildRunner dr && dr.localRepoPath() == null) {
+                findings.add("Warning: Docker runner did not receive the configured repository path.");
+            }
+        }
         if (reproducibility.projectMavenConfigPresent()) {
             findings.add("Project-level .mvn/maven.config detected (SHA-256: " + shortHash(reproducibility.projectMavenConfigSha256()) + "); it may alter Maven flags or profiles.");
         }
@@ -288,7 +303,7 @@ public final class AnalysisPipeline {
         String summaryVerdict = !bothTreesResolved
                 ? summarizePartialVerdict(preTreeError, postTreeError, preOutcome, breakingOutcome)
                 : summarizeVerdict(preOutcome, breakingOutcome, experiments);
-        List<String> limitations = buildLimitations(env);
+        List<String> limitations = buildLimitations(env, reproducibility.repositoryMode());
 
         return new DiagnosticReport(
                 SCHEMA_VERSION,
@@ -478,12 +493,20 @@ public final class AnalysisPipeline {
                 + pre.failureCategory() + "); counterfactual experiments were skipped.";
     }
 
-    private static List<String> buildLimitations(EnvironmentStatus env) {
+    private List<String> buildLimitations(EnvironmentStatus env, String repositoryMode) {
         List<String> lims = new ArrayList<>();
         if (!env.dockerDaemonAccessible()) {
             lims.add("Docker daemon is not accessible on this host; builds ran via local temporary-copy execution sharing ~/.m2/repository (not containerized isolation).");
         }
-        lims.add("Builds share the host ~/.m2/repository cache; SNAPSHOT dependencies or 'install' goals can introduce cross-run state.");
+        if (buildRunner instanceof DockerBuildRunner dr) {
+            lims.add("Docker mode executes MavenTreeResolver on the host before containerized builds; it is not a full-pipeline sandbox. "
+                    + (dr.isOffline()
+                    ? "Container networking is disabled (--network=none)."
+                    : "Online Docker mode allows outbound network access."));
+        }
+        if (RepositoryMode.SHARED_HOST.name().equals(repositoryMode)) {
+            lims.add("Builds share the host ~/.m2/repository cache; SNAPSHOT dependencies or 'install' goals can introduce cross-run state.");
+        }
         lims.add("Single-change reversion experiments test one VERSION_CHANGED dependency at a time; delta debugging for coupled updates is not implemented.");
         lims.add("Added transitive exclusion experiments locate build-failure triggers only; a TRIGGER_LOCATED pass does NOT mean excluding the dependency is a safe fix (separate resolvers such as OSGi bnd-resolver or runtime callers may still need it).");
         lims.add("ASM bytecode findings report unmatched signatures where descriptor, visibility, or external-superclass changes may not represent definitive breaking API removals.");
