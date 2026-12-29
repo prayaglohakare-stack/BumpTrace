@@ -58,25 +58,40 @@ public final class MavenTreeResolver {
     public static final long DEFAULT_TIMEOUT_SECONDS = 180;
 
     private final Path localRepoPath;
+    private final Path explicitLocalRepo;
     private final String mavenExecutable;
     private final Path javaHome;
     private final boolean offline;
     private final long timeoutSeconds;
 
     public MavenTreeResolver(Path localRepoPath, String mavenExecutable, Path javaHome) {
-        this(localRepoPath, mavenExecutable, javaHome, false, DEFAULT_TIMEOUT_SECONDS);
+        this(localRepoPath, mavenExecutable, javaHome, false, DEFAULT_TIMEOUT_SECONDS, null);
     }
 
     public MavenTreeResolver(Path localRepoPath, String mavenExecutable, Path javaHome, boolean offline) {
-        this(localRepoPath, mavenExecutable, javaHome, offline, DEFAULT_TIMEOUT_SECONDS);
+        this(localRepoPath, mavenExecutable, javaHome, offline, DEFAULT_TIMEOUT_SECONDS, null);
     }
 
     public MavenTreeResolver(Path localRepoPath, String mavenExecutable, Path javaHome, boolean offline, long timeoutSeconds) {
-        this.localRepoPath = localRepoPath;
+        this(localRepoPath, mavenExecutable, javaHome, offline, timeoutSeconds, null);
+    }
+
+    public MavenTreeResolver(Path localRepoPath,
+                             String mavenExecutable,
+                             Path javaHome,
+                             boolean offline,
+                             long timeoutSeconds,
+                             Path explicitLocalRepo) {
+        this.explicitLocalRepo = explicitLocalRepo != null ? explicitLocalRepo.toAbsolutePath().normalize() : null;
+        this.localRepoPath = this.explicitLocalRepo != null ? this.explicitLocalRepo : localRepoPath;
         this.mavenExecutable = BuildRunner.resolveMavenExecutable(mavenExecutable);
         this.javaHome = javaHome;
         this.offline = offline;
         this.timeoutSeconds = Math.max(1, timeoutSeconds);
+    }
+
+    public Path explicitLocalRepo() {
+        return explicitLocalRepo;
     }
 
     public boolean isOffline() {
@@ -117,6 +132,9 @@ public final class MavenTreeResolver {
             cmd.add("-ntp");
             if (offline) {
                 cmd.add("-o");
+            }
+            if (explicitLocalRepo != null) {
+                cmd.add("-Dmaven.repo.local=" + explicitLocalRepo);
             }
             cmd.add("org.apache.maven.plugins:maven-dependency-plugin:3.8.1:tree");
             cmd.add("-DoutputType=text");
@@ -175,6 +193,9 @@ public final class MavenTreeResolver {
             cmd.add("-ntp");
             if (offline) {
                 cmd.add("-o");
+            }
+            if (explicitLocalRepo != null) {
+                cmd.add("-Dmaven.repo.local=" + explicitLocalRepo);
             }
             cmd.add("--fail-at-end");
             cmd.add("org.apache.maven.plugins:maven-dependency-plugin:3.8.1:tree");

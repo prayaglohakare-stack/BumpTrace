@@ -1,5 +1,7 @@
 package dev.bumptrace.model;
 
+import dev.bumptrace.runner.ReproducibilityInspector.ReproducibilityInfo;
+
 import java.util.List;
 
 /**
@@ -80,6 +82,7 @@ public record ExperimentResult(
             BuildOutcome breakingBuild,
             DependencyDiff dependencyDiff,
             ReactorDependencySummary reactorDependencySummary,
+            ReproducibilityInfo reproducibility,
             List<BytecodeDiffResult> bytecodeDiffs,
             List<ExperimentResult> experiments,
             List<ExclusionExperimentResult> exclusionExperiments,
@@ -103,6 +106,7 @@ public record ExperimentResult(
                 BuildOutcome preBuild,
                 BuildOutcome breakingBuild,
                 DependencyDiff dependencyDiff,
+                ReactorDependencySummary reactorDependencySummary,
                 List<BytecodeDiffResult> bytecodeDiffs,
                 List<ExperimentResult> experiments,
                 List<ExclusionExperimentResult> exclusionExperiments,
@@ -111,7 +115,31 @@ public record ExperimentResult(
                 List<String> limitations
         ) {
             this(schemaVersion, generatedAt, toolVersion, caseId, projectName, preRef, breakingRef,
-                    environment, preBuild, breakingBuild, dependencyDiff, null, bytecodeDiffs, experiments,
+                    environment, preBuild, breakingBuild, dependencyDiff, reactorDependencySummary, null,
+                    bytecodeDiffs, experiments, exclusionExperiments, summaryVerdict, keyFindings, limitations);
+        }
+
+        public DiagnosticReport(
+                String schemaVersion,
+                String generatedAt,
+                String toolVersion,
+                String caseId,
+                String projectName,
+                String preRef,
+                String breakingRef,
+                EnvironmentStatus environment,
+                BuildOutcome preBuild,
+                BuildOutcome breakingBuild,
+                DependencyDiff dependencyDiff,
+                List<BytecodeDiffResult> bytecodeDiffs,
+                List<ExperimentResult> experiments,
+                List<ExclusionExperimentResult> exclusionExperiments,
+                String summaryVerdict,
+                List<String> keyFindings,
+                List<String> limitations
+        ) {
+            this(schemaVersion, generatedAt, toolVersion, caseId, projectName, preRef, breakingRef,
+                    environment, preBuild, breakingBuild, dependencyDiff, null, null, bytecodeDiffs, experiments,
                     exclusionExperiments, summaryVerdict, keyFindings, limitations);
         }
 
@@ -134,7 +162,7 @@ public record ExperimentResult(
                 List<String> limitations
         ) {
             this(schemaVersion, generatedAt, toolVersion, caseId, projectName, preRef, breakingRef,
-                    environment, preBuild, breakingBuild, dependencyDiff, null, bytecodeDiffs, experiments,
+                    environment, preBuild, breakingBuild, dependencyDiff, null, null, bytecodeDiffs, experiments,
                     List.of(), summaryVerdict, keyFindings, limitations);
         }
     }

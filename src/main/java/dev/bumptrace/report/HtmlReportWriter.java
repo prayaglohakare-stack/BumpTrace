@@ -428,6 +428,9 @@ public final class HtmlReportWriter {
         if (env != null && !isBlank(env.activeIsolationMode())) {
             sb.append("<div>Mode <span class=\"mono\">").append(esc(env.activeIsolationMode())).append("</span></div>");
         }
+        if (report.reproducibility() != null && !isBlank(report.reproducibility().repositoryMode())) {
+            sb.append("<div>Repo <span class=\"mono\">").append(esc(report.reproducibility().repositoryMode())).append("</span></div>");
+        }
         sb.append("</div></section>\n");
     }
 

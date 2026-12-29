@@ -22,6 +22,10 @@ import dev.bumptrace.model.ReactorDependencySummary.ReactorTreeResult;
 import dev.bumptrace.resolver.DependencyDiffer;
 import dev.bumptrace.resolver.MavenTreeResolver;
 import dev.bumptrace.runner.BuildRunner;
+import dev.bumptrace.runner.LocalIsolatedBuildRunner;
+import dev.bumptrace.runner.ReproducibilityInspector;
+import dev.bumptrace.runner.ReproducibilityInspector.RepositoryMode;
+import dev.bumptrace.runner.ReproducibilityInspector.ReproducibilityInfo;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -103,6 +107,16 @@ public final class AnalysisPipeline {
                                 List<String> mavenGoals,
                                 int maxBytecodeDiffs) throws IOException, InterruptedException {
         EnvironmentStatus env = BuildRunner.probeEnvironment();
+        Path configuredRepo = (buildRunner instanceof LocalIsolatedBuildRunner lr && lr.localRepoPath() != null)
+                ? lr.localRepoPath()
+                : treeResolver.explicitLocalRepo();
+        RepositoryMode repoMode = configuredRepo == null
+                ? RepositoryMode.SHARED_HOST
+                : (configuredRepo.getFileName() != null && configuredRepo.getFileName().toString().startsWith("bumptrace-m2-session-")
+                ? RepositoryMode.SESSION_ISOLATED
+                : RepositoryMode.USER_LOCAL_REPO);
+        ReproducibilityInfo reproducibility = ReproducibilityInspector.inspect(
+                preDir, breakingDir, mavenGoals, repoMode, configuredRepo);
 
         // 1. Resolve Maven dependency trees per module (gracefully preserving evidence on failure!)
         emitLog("Resolving pre-update and breaking dependency trees...");
@@ -253,6 +267,23 @@ public final class AnalysisPipeline {
         if (hasSnapshot) {
             findings.add("Warning: SNAPSHOT dependency version(s) detected; shared ~/.m2/repository resolution may vary across runs.");
         }
+        if (reproducibility.projectMavenConfigPresent()) {
+            findings.add("Project-level .mvn/maven.config detected (SHA-256: " + shortHash(reproducibility.projectMavenConfigSha256()) + "); it may alter Maven flags or profiles.");
+        }
+        if (reproducibility.projectExtensionsPresent()) {
+            findings.add("Project-level .mvn/extensions.xml detected (SHA-256: " + shortHash(reproducibility.projectExtensionsSha256()) + "); it may alter Maven resolution or lifecycle behavior.");
+        }
+        if (!reproducibility.dynamicVersionRanges().isEmpty()) {
+            findings.add("Dynamic dependency version range(s) detected: " + String.join(", ", reproducibility.dynamicVersionRanges()) + "; resolution may vary across runs.");
+        }
+        if (reproducibility.hostSettingsPresent()) {
+            findings.add("Host ~/.m2/settings.xml detected (SHA-256: " + shortHash(reproducibility.hostSettingsSha256()) + "); host mirrors, profiles, or repositories may influence resolution.");
+        }
+        if (RepositoryMode.SHARED_HOST.name().equals(reproducibility.repositoryMode())) {
+            findings.add("Repository mode: SHARED_HOST (~/.m2/repository) — does not isolate repository state between analyses.");
+        } else {
+            findings.add("Repository mode: " + reproducibility.repositoryMode() + ".");
+        }
         findings.addAll(buildFindings(preOutcome, breakingOutcome, depDiff, bytecodeDiffs, experiments, exclusionExperiments));
         String summaryVerdict = !bothTreesResolved
                 ? summarizePartialVerdict(preTreeError, postTreeError, preOutcome, breakingOutcome)
@@ -272,6 +303,7 @@ public final class AnalysisPipeline {
                 breakingOutcome,
                 depDiff,
                 reactorSummary,
+                reproducibility,
                 bytecodeDiffs,
                 experiments,
                 exclusionExperiments,
@@ -279,6 +311,13 @@ public final class AnalysisPipeline {
                 findings,
                 limitations
         );
+    }
+
+    private static String shortHash(String sha256) {
+        if (sha256 == null || sha256.length() <= 12) {
+            return sha256 == null ? "" : sha256;
+        }
+        return sha256.substring(0, 12);
     }
 
     private BuildOutcome runRepeatedBuild(String label,

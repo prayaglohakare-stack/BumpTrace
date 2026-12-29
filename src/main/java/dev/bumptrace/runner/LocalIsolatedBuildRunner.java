@@ -22,12 +22,26 @@ public final class LocalIsolatedBuildRunner implements BuildRunner {
     private final Path javaHome;
     private final long timeoutSeconds;
     private final boolean offline;
+    private final Path localRepoPath;
 
     public LocalIsolatedBuildRunner(String mavenExecutable, Path javaHome, long timeoutSeconds, boolean offline) {
+        this(mavenExecutable, javaHome, timeoutSeconds, offline, null);
+    }
+
+    public LocalIsolatedBuildRunner(String mavenExecutable,
+                                    Path javaHome,
+                                    long timeoutSeconds,
+                                    boolean offline,
+                                    Path localRepoPath) {
         this.mavenExecutable = BuildRunner.resolveMavenExecutable(mavenExecutable);
         this.javaHome = javaHome;
         this.timeoutSeconds = timeoutSeconds;
         this.offline = offline;
+        this.localRepoPath = localRepoPath != null ? localRepoPath.toAbsolutePath().normalize() : null;
+    }
+
+    public Path localRepoPath() {
+        return localRepoPath;
     }
 
     public static LocalIsolatedBuildRunner defaults() {
@@ -48,14 +62,7 @@ public final class LocalIsolatedBuildRunner implements BuildRunner {
 
     @Override
     public BuildOutcome runBuild(String label, Path projectDir, List<String> mavenGoals, Consumer<String> logListener) {
-        List<String> cmd = new ArrayList<>();
-        cmd.add(mavenExecutable);
-        cmd.add("-B");
-        cmd.add("-ntp");
-        if (offline) {
-            cmd.add("-o");
-        }
-        cmd.addAll(mavenGoals);
+        List<String> cmd = buildMavenCommand(projectDir, mavenGoals);
 
         String cmdDisplay = String.join(" ", cmd);
         String javaVer = javaHome != null ? javaHome.getFileName().toString() : System.getProperty("java.version");
@@ -118,6 +125,21 @@ public final class LocalIsolatedBuildRunner implements BuildRunner {
                     "", "Failed to launch Maven process: " + LogSanitizer.redact(e.getMessage())
             );
         }
+    }
+
+    public List<String> buildMavenCommand(Path projectDir, List<String> mavenGoals) {
+        List<String> cmd = new ArrayList<>();
+        cmd.add(mavenExecutable);
+        cmd.add("-B");
+        cmd.add("-ntp");
+        if (offline) {
+            cmd.add("-o");
+        }
+        if (localRepoPath != null) {
+            cmd.add("-Dmaven.repo.local=" + localRepoPath);
+        }
+        cmd.addAll(mavenGoals);
+        return cmd;
     }
 
     private static boolean isUsefulMavenLine(String line) {

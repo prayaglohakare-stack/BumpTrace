@@ -20,6 +20,7 @@ import dev.bumptrace.resolver.MavenTreeResolver;
 import dev.bumptrace.runner.BuildRunner;
 import dev.bumptrace.runner.DockerBuildRunner;
 import dev.bumptrace.runner.LocalIsolatedBuildRunner;
+import dev.bumptrace.runner.ReproducibilityInspector;
 import dev.bumptrace.server.BumpTraceServer;
 import dev.bumptrace.service.AnalysisPipeline;
 import picocli.CommandLine;
@@ -190,65 +191,85 @@ public final class BumpTraceCli implements Runnable {
         long timeoutSeconds;
         @Option(names = "--offline", description = "Pass -o to Maven builds and dependency resolution.")
         boolean offline;
+        @Option(names = "--local-repo", description = "Optional user-specified Maven local repository path (-Dmaven.repo.local).")
+        Path localRepo;
+        @Option(names = "--isolated-session-repo", description = "Create a temporary writable Maven local repository for this session only (cleaned up on exit).")
+        boolean isolatedSessionRepo;
         @Option(names = "--repeat-confirmations", defaultValue = "2", description = "Number of consistent PASS runs required to award CONFIRMED_CAUSE.")
         int repeatConfirmations;
 
         @Override
         public Integer call() throws Exception {
-            MavenTreeResolver resolver = buildResolver(javaHome, offline, timeoutSeconds);
-            Path resolvedJavaHome = javaHome != null ? javaHome
-                    : Path.of(Optional.ofNullable(System.getenv("JAVA_HOME")).filter(s -> !s.isBlank())
-                    .orElse(System.getProperty("java.home")));
-            BuildRunner runner = useDocker
-                    ? new DockerBuildRunner(dockerImage, timeoutSeconds, offline)
-                    : new LocalIsolatedBuildRunner("mvn", resolvedJavaHome, timeoutSeconds, offline);
-            List<String> goals = List.of(goalsCsv.split(",")).stream()
-                    .map(String::trim).filter(s -> !s.isEmpty()).toList();
+            if (localRepo != null && isolatedSessionRepo) {
+                System.err.println("Error: --local-repo and --isolated-session-repo are mutually exclusive.");
+                return 2;
+            }
+            Path ownedSessionRepo = isolatedSessionRepo ? ReproducibilityInspector.createSessionRepository() : null;
+            Path explicitRepo = ownedSessionRepo != null
+                    ? ownedSessionRepo
+                    : (localRepo != null ? localRepo.toAbsolutePath().normalize() : null);
+            try {
+                MavenTreeResolver resolver = buildResolver(javaHome, offline, timeoutSeconds, explicitRepo);
+                Path resolvedJavaHome = javaHome != null ? javaHome
+                        : Path.of(Optional.ofNullable(System.getenv("JAVA_HOME")).filter(s -> !s.isBlank())
+                        .orElse(System.getProperty("java.home")));
+                BuildRunner runner = useDocker
+                        ? new DockerBuildRunner(dockerImage, timeoutSeconds, offline)
+                        : new LocalIsolatedBuildRunner("mvn", resolvedJavaHome, timeoutSeconds, offline, explicitRepo);
+                List<String> goals = List.of(goalsCsv.split(",")).stream()
+                        .map(String::trim).filter(s -> !s.isEmpty()).toList();
 
-            AnalysisPipeline pipeline = new AnalysisPipeline(
-                    resolver, new DependencyDiffer(), new BytecodeApiDiffer(), runner,
-                    maxExperiments, null, repeatConfirmations);
-            DiagnosticReport report = pipeline.run(
-                    caseId, projectName, preRef, breakingRef, preDir, breakingDir, goals, maxBytecodeDiffs);
+                AnalysisPipeline pipeline = new AnalysisPipeline(
+                        resolver, new DependencyDiffer(), new BytecodeApiDiffer(), runner,
+                        maxExperiments, null, repeatConfirmations);
+                DiagnosticReport report = pipeline.run(
+                        caseId, projectName, preRef, breakingRef, preDir, breakingDir, goals, maxBytecodeDiffs);
 
-            new JsonReportWriter().write(report, jsonOut);
-            if (htmlOut != null) {
-                new HtmlReportWriter().write(report, htmlOut);
-            }
+                new JsonReportWriter().write(report, jsonOut);
+                if (htmlOut != null) {
+                    new HtmlReportWriter().write(report, htmlOut);
+                }
 
-            System.out.println("=== BumpTrace Diagnostic Summary ===");
-            System.out.println("Verdict   : " + report.summaryVerdict());
-            System.out.println("Pre Build : " + report.preBuild().status() + " (" + report.preBuild().failureCategory() + ")");
-            System.out.println("Brk Build : " + report.breakingBuild().status() + " (" + report.breakingBuild().failureCategory() + ")");
-            if (report.reactorDependencySummary() != null && report.reactorDependencySummary().modulesDiscovered() > 1) {
-                printReactorSummary(report.reactorDependencySummary());
+                System.out.println("=== BumpTrace Diagnostic Summary ===");
+                System.out.println("Verdict   : " + report.summaryVerdict());
+                System.out.println("Pre Build : " + report.preBuild().status() + " (" + report.preBuild().failureCategory() + ")");
+                System.out.println("Brk Build : " + report.breakingBuild().status() + " (" + report.breakingBuild().failureCategory() + ")");
+                if (report.reproducibility() != null) {
+                    System.out.println("Repo Mode : " + report.reproducibility().repositoryMode());
+                }
+                if (report.reactorDependencySummary() != null && report.reactorDependencySummary().modulesDiscovered() > 1) {
+                    printReactorSummary(report.reactorDependencySummary());
+                }
+                printDependencySummary(report.dependencyDiff());
+                for (BytecodeDiffResult b : report.bytecodeDiffs()) {
+                    System.out.printf("ASM Diff  : %s (%s -> %s) — %d unmatched signature(s), %d relocated class(es)%s%s%n",
+                            b.artifactGa(), b.previousVersion(), b.newVersion(),
+                            b.totalChangesCount(), b.totalRelocatedClasses(),
+                            b.totalMovedToSuperclass() > 0 ? ", " + b.totalMovedToSuperclass() + " moved to superclass" : "",
+                            b.totalBridgeMatched() > 0 ? ", " + b.totalBridgeMatched() + " bridge-matched" : "");
+                }
+                for (var e : report.experiments()) {
+                    System.out.printf("Revert    : %s -> %s [%s, treeVerified=%s, exit=%d]%n",
+                            e.candidateGa(), e.testedVersion(), e.verdict(), e.patchVerified(), e.buildOutcome().exitCode());
+                }
+                for (var ex : report.exclusionExperiments()) {
+                    System.out.printf("Exclusion : exclude %s from %s [%s, treeVerified=%s, exit=%d]%s%n",
+                            ex.excludedGa(), ex.introducingDirectGa(), ex.verdict(), ex.patchVerified(),
+                            ex.buildOutcome().exitCode(),
+                            ex.verdict() == dev.bumptrace.model.ExclusionExperimentResult.ExclusionVerdict.TRIGGER_LOCATED
+                                    ? " (trigger located, NOT a safe fix)" : "");
+                }
+                System.out.println("JSON      : " + jsonOut);
+                if (htmlOut != null) {
+                    System.out.println("HTML      : " + htmlOut);
+                }
+                boolean envFailure = report.preBuild().status() == BuildOutcome.Status.ENVIRONMENT_ERROR
+                        || report.breakingBuild().status() == BuildOutcome.Status.ENVIRONMENT_ERROR;
+                return envFailure ? 2 : 0;
+            } finally {
+                // Only deletes BumpTrace-owned session temp repos; user-specified --local-repo is never deleted.
+                ReproducibilityInspector.deleteSessionRepositoryIfOwned(explicitRepo, ownedSessionRepo);
             }
-            printDependencySummary(report.dependencyDiff());
-            for (BytecodeDiffResult b : report.bytecodeDiffs()) {
-                System.out.printf("ASM Diff  : %s (%s -> %s) — %d unmatched signature(s), %d relocated class(es)%s%s%n",
-                        b.artifactGa(), b.previousVersion(), b.newVersion(),
-                        b.totalChangesCount(), b.totalRelocatedClasses(),
-                        b.totalMovedToSuperclass() > 0 ? ", " + b.totalMovedToSuperclass() + " moved to superclass" : "",
-                        b.totalBridgeMatched() > 0 ? ", " + b.totalBridgeMatched() + " bridge-matched" : "");
-            }
-            for (var e : report.experiments()) {
-                System.out.printf("Revert    : %s -> %s [%s, treeVerified=%s, exit=%d]%n",
-                        e.candidateGa(), e.testedVersion(), e.verdict(), e.patchVerified(), e.buildOutcome().exitCode());
-            }
-            for (var ex : report.exclusionExperiments()) {
-                System.out.printf("Exclusion : exclude %s from %s [%s, treeVerified=%s, exit=%d]%s%n",
-                        ex.excludedGa(), ex.introducingDirectGa(), ex.verdict(), ex.patchVerified(),
-                        ex.buildOutcome().exitCode(),
-                        ex.verdict() == dev.bumptrace.model.ExclusionExperimentResult.ExclusionVerdict.TRIGGER_LOCATED
-                                ? " (trigger located, NOT a safe fix)" : "");
-            }
-            System.out.println("JSON      : " + jsonOut);
-            if (htmlOut != null) {
-                System.out.println("HTML      : " + htmlOut);
-            }
-            boolean envFailure = report.preBuild().status() == BuildOutcome.Status.ENVIRONMENT_ERROR
-                    || report.breakingBuild().status() == BuildOutcome.Status.ENVIRONMENT_ERROR;
-            return envFailure ? 2 : 0;
         }
     }
 
@@ -331,14 +352,14 @@ public final class BumpTraceCli implements Runnable {
     }
 
     private static MavenTreeResolver buildResolver(Path javaHome) {
-        return buildResolver(javaHome, false, MavenTreeResolver.DEFAULT_TIMEOUT_SECONDS);
+        return buildResolver(javaHome, false, MavenTreeResolver.DEFAULT_TIMEOUT_SECONDS, null);
     }
 
-    private static MavenTreeResolver buildResolver(Path javaHome, boolean offline, long timeoutSeconds) {
-        Path m2 = Path.of(System.getProperty("user.home"), ".m2", "repository");
+    private static MavenTreeResolver buildResolver(Path javaHome, boolean offline, long timeoutSeconds, Path explicitRepo) {
+        Path m2 = explicitRepo != null ? explicitRepo : Path.of(System.getProperty("user.home"), ".m2", "repository");
         Path jh = javaHome != null ? javaHome
                 : Path.of(Optional.ofNullable(System.getenv("JAVA_HOME")).filter(s -> !s.isBlank())
                 .orElse(System.getProperty("java.home")));
-        return new MavenTreeResolver(m2, "mvn", jh, offline, timeoutSeconds);
+        return new MavenTreeResolver(m2, "mvn", jh, offline, timeoutSeconds, explicitRepo);
     }
 }

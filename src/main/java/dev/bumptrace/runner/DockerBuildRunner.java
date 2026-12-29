@@ -7,12 +7,15 @@ import dev.bumptrace.model.BuildOutcome.Status;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
  * Containerized Maven build runner adapter.
  * Probes Docker daemon access explicitly; when Docker is unavailable or permission is denied,
  * returns an honest ENVIRONMENT_ERROR instead of silently misrepresenting isolation.
+ *
+ * NOTE: Docker execution remains UNVERIFIED until tested against a live functioning daemon.
  */
 public final class DockerBuildRunner implements BuildRunner {
 
@@ -36,6 +39,39 @@ public final class DockerBuildRunner implements BuildRunner {
     @Override
     public String isolationMode() {
         return "DOCKER_CONTAINER(" + dockerImage + ")";
+    }
+
+    /**
+     * Constructs the hardened Docker CLI command for deterministic testing and execution.
+     */
+    public List<String> buildDockerCommand(Path projectDir, List<String> mavenGoals, String containerName) {
+        List<String> cmd = new ArrayList<>();
+        cmd.add("docker");
+        cmd.add("run");
+        cmd.add("--rm");
+        cmd.add("--name");
+        cmd.add(containerName);
+        cmd.add("--cap-drop=ALL");
+        cmd.add("--security-opt=no-new-privileges");
+        if (offline) {
+            cmd.add("--network=none");
+        }
+        cmd.add("-v");
+        cmd.add(projectDir.toAbsolutePath().normalize() + ":/workspace");
+        // Mount only ~/.m2/repository (NOT settings.xml / settings-security.xml with host credentials!)
+        cmd.add("-v");
+        cmd.add(System.getProperty("user.home") + "/.m2/repository:/root/.m2/repository");
+        cmd.add("-w");
+        cmd.add("/workspace");
+        cmd.add(dockerImage);
+        cmd.add("mvn");
+        cmd.add("-B");
+        cmd.add("-ntp");
+        if (offline) {
+            cmd.add("-o");
+        }
+        cmd.addAll(mavenGoals);
+        return cmd;
     }
 
     @Override
@@ -65,25 +101,8 @@ public final class DockerBuildRunner implements BuildRunner {
             );
         }
 
-        List<String> cmd = new ArrayList<>();
-        cmd.add("docker");
-        cmd.add("run");
-        cmd.add("--rm");
-        cmd.add("-v");
-        cmd.add(projectDir.toAbsolutePath() + ":/workspace");
-        // Mount only ~/.m2/repository (NOT settings.xml / settings-security.xml with host credentials!)
-        cmd.add("-v");
-        cmd.add(System.getProperty("user.home") + "/.m2/repository:/root/.m2/repository");
-        cmd.add("-w");
-        cmd.add("/workspace");
-        cmd.add(dockerImage);
-        cmd.add("mvn");
-        cmd.add("-B");
-        cmd.add("-ntp");
-        if (offline) {
-            cmd.add("-o");
-        }
-        cmd.addAll(mavenGoals);
+        String containerName = "bumptrace-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        List<String> cmd = buildDockerCommand(projectDir, mavenGoals, containerName);
 
         try {
             ProcessBuilder pb = new ProcessBuilder(cmd);
@@ -94,6 +113,8 @@ public final class DockerBuildRunner implements BuildRunner {
                     logListener != null ? line -> logListener.accept("[" + label + "] " + line) : null);
             long elapsed = System.currentTimeMillis() - start;
             if (!res.finished()) {
+                // Best-effort removal so timed-out container does not keep running after client kill.
+                BuildRunner.readCommandCombined(List.of("docker", "rm", "-f", containerName), 10);
                 var c = classifier.classify(-1, true, res.output());
                 return new BuildOutcome(label, c.status(), c.category(), -1, elapsed,
                         String.join(" ", cmd), isolationMode(), "container:" + dockerImage,
@@ -105,6 +126,7 @@ public final class DockerBuildRunner implements BuildRunner {
                     c.signatures(), c.excerpt(),
                     res.exitCode() == 0 ? "Docker build succeeded." : "Docker build exited with code " + res.exitCode() + ".");
         } catch (Exception e) {
+            BuildRunner.readCommandCombined(List.of("docker", "rm", "-f", containerName), 10);
             String safeErr = LogSanitizer.redact(e.getMessage());
             return new BuildOutcome(label, Status.ENVIRONMENT_ERROR, FailureCategory.ENVIRONMENT_ERROR,
                     -1, System.currentTimeMillis() - start,
