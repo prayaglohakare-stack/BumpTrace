@@ -129,15 +129,20 @@ On startup, the server prints a **random 256-bit local API token** once to stdou
 
 ---
 
-## Validated BUMP Benchmark Cases (`3` End-to-End Across `3` Categories)
+## Validated BUMP Benchmark Cases (`3` `CONFIRMED_CAUSE` + `1` `REPRODUCED_BUT_UNCONFIRMED`)
 
-**Three real-world BUMP benchmark cases** (out of 571 dataset records; 6 attempted total across Phases 1–5) have been reproduced and diagnosed end-to-end with `--goals verify --repeat-confirmations 2`. The `58` JUnit 5 unit tests and synthetic fixtures are **not** counted as benchmark cases.
+Out of **571** BUMP dataset records (**7** attempted total across Phases 1–6), BumpTrace currently has:
+- **`3` `CONFIRMED_CAUSE` cases** across `ENFORCER_FAILURE`, `COMPILATION_FAILURE`, and `TEST_FAILURE` (`--goals verify --repeat-confirmations 2`).
+- **`1` additional reproduced & correctly classified `DEPENDENCY_LOCK_FAILURE` case** (`REPRODUCED_BUT_UNCONFIRMED` — BumpTrace does not yet perform lockfile-aware dependency diffing or counterfactual patching of `.dependency-lock/pom.xml`).
+
+The `58` JUnit 5 unit tests and synthetic fixtures are **not** counted as benchmark cases.
 
 | Case | BUMP Category | Observed | Update | ASM Diff | Verdict | Confirm | Artifacts |
 |---|---|---|---|---|---|---|---|
 | `assertj/assertj-guava` PR #98 (`0968864d08`) | `ENFORCER_FAILURE` | `ENFORCER_FAILURE` | `assertj-core` `3.22.0 → 3.23.0` | `20` unmatched, `2,260` relocated | **`CONFIRMED_CAUSE`** *(exclusion `TRIGGER_LOCATED`, not safe fix)* | `2/2` | [`examples/assertj-guava-0968864d08/`](examples/assertj-guava-0968864d08/) |
 | `simplelocalize/simplelocalize-cli` PR #74 (`0a11c04038`) | `COMPILATION_FAILURE` | `COMPILATION_FAILURE` | `snakeyaml` `1.24 → 2.0` | `52` unmatched, `10` moved to superclass | **`CONFIRMED_CAUSE`** | `2/2` | [`examples/simplelocalize-cli-0a11c04038/`](examples/simplelocalize-cli-0a11c04038/) |
 | `feedzai/pdb` PR #364 (`04c07b066b`) | `TEST_FAILURE` | `TEST_FAILURE` | `slf4j-api` `1.7.36 → 2.0.4` | `12` unmatched | **`CONFIRMED_CAUSE`** | `2/2` | [`examples/pdb-04c07b066b/`](examples/pdb-04c07b066b/) |
+| `vandmo/dependency-lock-maven-plugin` PR #69 (`5d2262cc6f`) | `DEPENDENCY_LOCK_FAILURE` | `DEPENDENCY_LOCK_FAILURE` | `guava` `31.1-jre → 32.0.0-jre` *(in `.dependency-lock/pom.xml` only)* | n/a (root POM unchanged) | **`REPRODUCED_BUT_UNCONFIRMED`** | n/a (`0` root tree diffs) | [`examples/dependency-lock-5d2262cc6f/`](examples/dependency-lock-5d2262cc6f/) |
 
 Attempted but **not** validated on OpenJDK 21 (honestly recorded in [`docs/research/phase1-bump-research.md`](docs/research/phase1-bump-research.md)): `damianszczepanik/cucumber-reporting` (`12684ee6cf`, baseline failed with JMockit `Unsupported class file major version 65`), `jcabi/jcabi-http` (`bd46a7fe95`, baseline failed with Lombok `JCTree$JCImport.qualid`), and `artipie/http` (`60c05d7f41`, GitHub `Repository not found`).
 
@@ -211,7 +216,7 @@ Regenerated benchmark outputs (`report.json`, `report.html`, `cli-output.txt`, `
 ## Known Limitations
 
 1. **Docker execution untested end-to-end:** `DockerBuildRunner` shares the tested `BuildRunner.executeWithTimeout(...)` implementation, but could not be run against a live container because `unix:///var/run/docker.sock` returned `permission denied` on the verification host.
-2. **Three of five BUMP benchmark categories validated:** Live end-to-end validation covers `ENFORCER_FAILURE` (`assertj/assertj-guava` PR #98), `COMPILATION_FAILURE` (`simplelocalize/simplelocalize-cli` PR #74), and `TEST_FAILURE` (`feedzai/pdb` PR #364). `DEPENDENCY_LOCK_FAILURE` and real `DEPENDENCY_RESOLUTION_FAILURE` BUMP cases remain future evaluation work.
+2. **Benchmark coverage (`3` `CONFIRMED_CAUSE` + `1` `REPRODUCED_BUT_UNCONFIRMED`):** Live end-to-end causal confirmation covers `ENFORCER_FAILURE` (`assertj/assertj-guava` PR #98), `COMPILATION_FAILURE` (`simplelocalize/simplelocalize-cli` PR #74), and `TEST_FAILURE` (`feedzai/pdb` PR #364). `DEPENDENCY_LOCK_FAILURE` (`vandmo/dependency-lock-maven-plugin` PR #69) reproduced and classified accurately, but remained `REPRODUCED_BUT_UNCONFIRMED` because BumpTrace does not yet perform lockfile-aware diffing or counterfactual patching of `.dependency-lock/pom.xml`. Live `DEPENDENCY_RESOLUTION_FAILURE` BUMP validation remains future evaluation work.
 3. **No delta debugging:** Version-reversion experiments revert one `VERSION_CHANGED` dependency at a time. **Delta debugging for coupled multi-dependency upgrades is not implemented** and remains future work. Automated added-transitive `<exclusion>` experiments locate triggers only and do not guarantee runtime safety or OSGi resolution compatibility.
 4. **Bytecode comparison limits:** OW2 ASM `BytecodeApiDiffer` separates relocated classes (from newly added companion JARs), public/protected bridge-method matches, and non-constructor superclass moves inside `postApi`. It still does not inspect external superclass JARs, distinguish intentional visibility narrowing from deletion, or detect behavioral/runtime regressions; remaining items are labeled as **unmatched signatures**, not definitive breaking API removals.
 5. **Multi-module & secondary paths:** `DependencyDiffer` retains the shallowest occurrence per `groupId:artifactId[:classifier]`; multi-module reactor diffs are not yet supported.

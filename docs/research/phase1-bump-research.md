@@ -111,3 +111,28 @@ In Phase 5, we scanned all **571** JSON records in `chains-project/bump` `data/b
 - **Artifacts:** `examples/assertj-guava-0968864d08/`, `examples/simplelocalize-cli-0a11c04038/`, `examples/pdb-04c07b066b/`.
 - **Known environment deviation:** BUMP originally reproduced all three cases on **Java 11**; no JDK 11 is installed on this host, so all local runs used **OpenJDK `21.0.13.1`**.
 - **Categories not yet validated:** `DEPENDENCY_LOCK_FAILURE` (14 in BUMP) and `DEPENDENCY_RESOLUTION_FAILURE` (5 in BUMP; tested only via synthetic fixture, not a live BUMP case).
+
+---
+
+## 5. Phase 6 — `DEPENDENCY_LOCK_FAILURE` Investigation
+
+- **BUMP Case ID:** `5d2262cc6f0c2e204919fd91338f2004891cb1be` (`vandmo/dependency-lock-maven-plugin` PR #69, pre-commit `39ad8fcef81655f93c17218fc4b9d7c28ad4b5c3`)
+- **Changed file:** `.dependency-lock/pom.xml` only (`com.google.guava:guava` `31.1-jre → 32.0.0-jre`, `scope=provided`). Root `pom.xml` was **not** modified.
+- **Local reproduction (OpenJDK `21.0.13.1`, Maven `3.9.12`):**
+  - Pre (`39ad8fcef8`): `PASS` (`exit 0`, `14,629 ms` inside BumpTrace / `56.491 s` standalone)
+  - Breaking (`5d2262cc6f`): `REPRODUCED_FAILURE` (`DEPENDENCY_LOCK_FAILURE`, `exit 1`, `4,126 ms`) — `Expected com.google.guava:guava:jar:32.0.0-jre:provided:jar but found com.google.guava:guava:jar:31.1-jre:provided:jar`
+- **BumpTrace verdict:** **`REPRODUCED_BUT_UNCONFIRMED`** (`0 changed, 0 added, 0 removed` in root `pom.xml` tree diff; `0` counterfactual experiments run).
+- **Honest status:** Reproduced and accurately classified, **not** counted as a `CONFIRMED_CAUSE` case because BumpTrace does not yet perform lockfile-aware diffing or counterfactual patching.
+- **Artifacts:** `examples/dependency-lock-5d2262cc6f/{cli-output.txt,report.json,report.html}` (no secrets or personal paths; `/tmp/` paths inside raw Maven logs reflect ephemeral scratch workspaces).
+
+---
+
+## 6. Phase 6b — `DEPENDENCY_RESOLUTION_FAILURE` Investigation (`funkemunky/Kauri` PR #56)
+
+- **BUMP Case ID:** `919c808279d233d4babd9b2321606620786febaa` (`funkemunky/Kauri` PR #56, pre-commit `a279fe3bca1281a45930c39f05bc40f5dbf7af3c`)
+- **Structure:** 3-module Maven reactor (`API`, `Impl`, `Detections`) with custom repositories (`nexus.funkemunky.cc`, `jitpack.io`).
+- **Changed file:** `pom.xml` (`cc.funkemunky.utils:lombok` `1.18.0 → 1.18.24`, `scope=provided`).
+- **Local reproduction (OpenJDK `21.0.13.1`, Maven `3.9.12`):**
+  - Pre (`a279fe3b`): `exit 1` — `lombok:1.18.0` resolved, **but** compilation failed on JDK 21 (`NoSuchFieldError: JCTree$JCImport.qualid`, Lombok vs. `javac` 21 incompatibility).
+  - Breaking (`919c8082`): `exit 1` — `DEPENDENCY_RESOLUTION_FAILURE` reproduced (`Could not find artifact cc.funkemunky.utils:lombok:jar:1.18.24 in funkemunky-releases / jitpack.io / central`).
+- **Honest status:** **Invalidated / `INCONCLUSIVE` on OpenJDK 21** because the pre-update baseline failed under JDK 21 (BUMP originally used Java 11). BumpTrace was not claimed to diagnose it, and it is **not** counted as a validated benchmark case.
