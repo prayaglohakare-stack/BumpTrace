@@ -314,11 +314,11 @@
 <section id="bytecode" class="section"><div class="section-head"><h2 class="section-title">Bytecode analysis</h2><p class="section-sub">Public and protected JAR surface comparison via OW2 ASM. Unmatched signatures are not labeled as confirmed API deletions without caller or source verification.</p></div><article class="panel" style="margin-bottom:14px"><div class="exp-head"><div><div class="exp-target">org.assertj:assertj-core <span style="font-weight:400;color:var(--text-secondary)">(3.22.0 &rarr; 3.23.0)</span></div><div class="exp-sub">Unmatched signatures reflect bytecode descriptors/visibility not matched in post JAR. 2260 class(es) matched as relocated/unshaded in companion JAR(s).</div></div><span class="badge badge-neutral">ANALYZED</span></div><div class="bc-grid"><div class="bc-stat"><div class="num">2985 → 737</div><div class="lbl">Public classes (pre → post)</div></div><div class="bc-stat"><div class="num">708</div><div class="lbl">Matched / retained est.</div></div><div class="bc-stat"><div class="num">2260</div><div class="lbl">Relocated / unshaded</div></div><div class="bc-stat"><div class="num">0</div><div class="lbl">Superclass / bridge matched</div></div><div class="bc-stat"><div class="num">17</div><div class="lbl">Unmatched signatures</div></div></div><p class="exp-sub">Note: "Unmatched signatures" may include visibility narrowing, generic type-bound erasure changes, or methods moved to external superclasses. Full signature lists appear in the Evidence explorer.</p></article></section>
 <section id="evidence" class="section"><div class="section-head"><h2 class="section-title">Evidence explorer</h2><p class="section-sub">Expand any section to inspect full dependency tables, experiment outputs, build logs, and bytecode entries.</p></div><details class="evidence-item"><summary>Dependency tree differences (1 changed, 1 added, 0 removed)</summary><div class="evidence-body"><p class="exp-sub" style="margin:0 0 12px">Pre nodes: <strong>16</strong> &middot; Post nodes: <strong>17</strong> &middot; Resolver: <code>maven-dependency-plugin:3.8.1:tree + aether-jar-resolver</code></p><p class="log-label">Changed dependencies</p><div class="table-wrap"><table><thead><tr><th>Dependency</th><th>Layer</th><th>Version / Scope</th><th>Depth</th><th>Path</th></tr></thead><tbody><tr><td><code>org.assertj:assertj-core</code></td><td>Direct</td><td><code>3.22.0</code> &rarr; <code>3.23.0</code></td><td>1 &rarr; 1</td><td><code>org.assertj:assertj-guava → org.assertj:assertj-core</code></td></tr></tbody></table></div><p class="log-label" style="margin-top:16px">Added dependencies</p><div class="table-wrap"><table><thead><tr><th>Dependency</th><th>Layer</th><th>Version / Scope</th><th>Path</th></tr></thead><tbody><tr><td><code>net.bytebuddy:byte-buddy</code></td><td>Transitive</td><td><code>1.12.10</code> (compile)</td><td><code>org.assertj:assertj-guava → org.assertj:assertj-core → net.bytebuddy:byte-buddy</code></td></tr></tbody></table></div></div></details><details class="evidence-item"><summary>Build logs &amp; extracted failure signatures</summary><div class="evidence-body"><div class="log-block"><div class="log-label">Pre-update baseline &mdash; PASS (exit 0)</div><pre class="log-box">[INFO] 
 [INFO] --- jacoco:0.8.8:report (jacoco-report) @ assertj-guava ---
-[INFO] Loading execution data file /tmp/bumptrace-exp-pre-6302420099219487541/target/jacoco.exec
+[INFO] Loading execution data file <temp-workspace>/target/jacoco.exec
 [INFO] Analyzed bundle &#39;AssertJ fluent assertions for Guava&#39; with 38 classes
 [INFO] 
 [INFO] --- jacoco:0.8.8:check (default-check) @ assertj-guava ---
-[INFO] Loading execution data file /tmp/bumptrace-exp-pre-6302420099219487541/target/jacoco.exec
+[INFO] Loading execution data file <temp-workspace>/target/jacoco.exec
 [INFO] Analyzed bundle &#39;assertj-guava&#39; with 38 classes
 [INFO] All coverage checks have been met.
 [INFO] ------------------------------------------------------------------------
@@ -336,11 +336,11 @@ Found Banned Dependency: net.bytebuddy:byte-buddy:jar:1.12.10
 [ERROR] For more information about the errors and possible solutions, please read the following articles:
 [ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoExecutionException</pre></div></div></details><details class="evidence-item"><summary>Experiment verification logs (2)</summary><div class="evidence-body"><div class="log-block"><div class="log-label">Reversion: <code>org.assertj:assertj-core → 3.22.0</code> — CONFIRMED_CAUSE</div><p class="exp-sub">Tree verification: Verified resolved tree: org.assertj:assertj-core resolved to 3.22.0 (was 3.23.0).</p><pre class="log-box">[INFO] 
 [INFO] --- jacoco:0.8.8:report (jacoco-report) @ assertj-guava ---
-[INFO] Loading execution data file /tmp/bumptrace-exp-assertj-core-17413515189105611249/target/jacoco.exec
+[INFO] Loading execution data file <temp-workspace>/target/jacoco.exec
 [INFO] Analyzed bundle &#39;AssertJ fluent assertions for Guava&#39; with 38 classes
 [INFO] 
 [INFO] --- jacoco:0.8.8:check (default-check) @ assertj-guava ---
-[INFO] Loading execution data file /tmp/bumptrace-exp-assertj-core-17413515189105611249/target/jacoco.exec
+[INFO] Loading execution data file <temp-workspace>/target/jacoco.exec
 [INFO] Analyzed bundle &#39;assertj-guava&#39; with 38 classes
 [INFO] All coverage checks have been met.
 [INFO] ------------------------------------------------------------------------
@@ -350,11 +350,11 @@ Found Banned Dependency: net.bytebuddy:byte-buddy:jar:1.12.10
 [INFO] Finished at: 2026-12-29T13:21:33+05:30
 [INFO] ------------------------------------------------------------------------</pre></div><div class="log-block"><div class="log-label">Exclusion: <code>net.bytebuddy:byte-buddy</code> from <code>org.assertj:assertj-core</code> — TRIGGER_LOCATED</div><p class="exp-sub">Tree verification: Verified resolved tree: net.bytebuddy:byte-buddy is absent after exclusion.</p><pre class="log-box">[INFO] 
 [INFO] --- jacoco:0.8.8:report (jacoco-report) @ assertj-guava ---
-[INFO] Loading execution data file /tmp/bumptrace-exp-excl-byte-buddy-5102512011932392931/target/jacoco.exec
+[INFO] Loading execution data file <temp-workspace>/target/jacoco.exec
 [INFO] Analyzed bundle &#39;AssertJ fluent assertions for Guava&#39; with 38 classes
 [INFO] 
 [INFO] --- jacoco:0.8.8:check (default-check) @ assertj-guava ---
-[INFO] Loading execution data file /tmp/bumptrace-exp-excl-byte-buddy-5102512011932392931/target/jacoco.exec
+[INFO] Loading execution data file <temp-workspace>/target/jacoco.exec
 [INFO] Analyzed bundle &#39;assertj-guava&#39; with 38 classes
 [INFO] All coverage checks have been met.
 [INFO] ------------------------------------------------------------------------

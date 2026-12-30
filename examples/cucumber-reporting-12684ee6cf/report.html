@@ -326,11 +326,11 @@
 [INFO] ------------------------------------------------------------------------
 [INFO] Total time:  38.375 s
 [INFO] Finished at: 2026-12-29T17:58:01+05:30
-[INFO] ------------------------------------------------------------------------</pre></div><div class="log-block"><div class="log-label">Breaking update &mdash; REPRODUCED_FAILURE (exit 1)</div><ul class="clean"><li><code>Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:2.18.1:test (default-test) on project cucumber-reporting: There are test failures.</code></li><li><code>Please refer to /tmp/bumptrace-exp-breaking-9322182500445117536/target/surefire-reports for the individual test results.</code></li><li><code>-&gt; [Help 1]</code></li><li><code>To see the full stack trace of the errors, re-run Maven with the -e switch.</code></li><li><code>Re-run Maven using the -X switch to enable full debug logging.</code></li><li><code>For more information about the errors and possible solutions, please read the following articles:</code></li><li><code>[Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException</code></li></ul><pre class="log-box">Tests run: 25, Failures: 0, Errors: 1, Skipped: 0, Time elapsed: 1.532 sec &lt;&lt;&lt; FAILURE! - in net.masterthought.cucumber.ReportBuilderTest
+[INFO] ------------------------------------------------------------------------</pre></div><div class="log-block"><div class="log-label">Breaking update &mdash; REPRODUCED_FAILURE (exit 1)</div><ul class="clean"><li><code>Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:2.18.1:test (default-test) on project cucumber-reporting: There are test failures.</code></li><li><code>Please refer to <temp-workspace>/target/surefire-reports for the individual test results.</code></li><li><code>-&gt; [Help 1]</code></li><li><code>To see the full stack trace of the errors, re-run Maven with the -e switch.</code></li><li><code>Re-run Maven using the -X switch to enable full debug logging.</code></li><li><code>For more information about the errors and possible solutions, please read the following articles:</code></li><li><code>[Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException</code></li></ul><pre class="log-box">Tests run: 25, Failures: 0, Errors: 1, Skipped: 0, Time elapsed: 1.532 sec &lt;&lt;&lt; FAILURE! - in net.masterthought.cucumber.ReportBuilderTest
 copyCustomResources_OnDirAsFile_ThrowsIOException(net.masterthought.cucumber.ReportBuilderTest)  Time elapsed: 0.013 sec  &lt;&lt;&lt; ERROR!
 [ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:2.18.1:test (default-test) on project cucumber-reporting: There are test failures.
 [ERROR] 
-[ERROR] Please refer to /tmp/bumptrace-exp-breaking-9322182500445117536/target/surefire-reports for the individual test results.
+[ERROR] Please refer to <temp-workspace>/target/surefire-reports for the individual test results.
 [ERROR] -&gt; [Help 1]
 [ERROR] 
 [ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
@@ -341,7 +341,7 @@ copyCustomResources_OnDirAsFile_ThrowsIOException(net.masterthought.cucumber.Rep
 collectPages_CollectsPages(net.masterthought.cucumber.ReportBuilderTest)  Time elapsed: 0.287 sec  &lt;&lt;&lt; FAILURE!
 [ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:2.18.1:test (default-test) on project cucumber-reporting: There are test failures.
 [ERROR] 
-[ERROR] Please refer to /tmp/bumptrace-exp-commons-io-5465482091977673778/target/surefire-reports for the individual test results.
+[ERROR] Please refer to <temp-workspace>/target/surefire-reports for the individual test results.
 [ERROR] -&gt; [Help 1]
 [ERROR] 
 [ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.

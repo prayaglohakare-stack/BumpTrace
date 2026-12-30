@@ -289,13 +289,14 @@
         BumpTrace
       </a>
       <nav class="nav-links" aria-label="Primary">
-        <a href="../analyze/" aria-current="page">Analyze</a>
         <a href="../how-it-works/">How it works</a>
         <a href="../capabilities/">Capabilities</a>
         <a href="../benchmarks/">Benchmarks</a>
         <a href="../docs/">Docs</a>
         <a href="../limitations/">Limitations</a>
         <a href="../reports/">Reports</a>
+      <a href="../analyze/" aria-current="page">Analyze (Local)</a>
+        <a href="../analyze/" aria-current="page">Analyze (Local)</a>
       </nav>
       <div class="nav-right">
         <a class="nav-cta" href="https://github.com/prayaglohakare-stack/BumpTrace">GitHub</a>
@@ -306,7 +307,6 @@
     </div>
     <nav class="nav-drawer" data-nav-drawer aria-label="Mobile">
       <a href="../index.html">Home</a>
-      <a href="../analyze/" aria-current="page">Analyze</a>
       <a href="../how-it-works/">How it works</a>
       <a href="../capabilities/">Capabilities</a>
       <a href="../benchmarks/">Benchmarks</a>
@@ -324,6 +324,9 @@
           <a href="../index.html">Home</a><span class="sep">/</span><span>Analyze your project</span>
         </nav>
         <h1 class="display-title">Analyze your <em>project.</em></h1>
+        <p class="lead">
+          <strong>Optional local-only interface.</strong> Static hosting cannot run Maven builds; start <code>java -jar target/bumptrace-0.1.0-SNAPSHOT.jar server --static-dir docs</code> on <code>127.0.0.1</code> to use this UI. The CLI (<code>bumptrace analyze</code>) is the primary demonstration workflow.
+        </p>
         <p class="lead">
           Submit a GitHub repository with two refs or upload two Maven project ZIP archives to run BumpTrace's real diagnostic pipeline on your local machine.
         </p>
@@ -578,7 +581,6 @@ java -jar target/bumptrace-0.1.0-SNAPSHOT.jar server --port 8090 --static-dir do
           <a href="https://github.com/prayaglohakare-stack/BumpTrace">GitHub repository</a>
           <a href="../reports/">Diagnostic reports</a>
           <a href="../demo/assertj-guava-0968864d08/report.html">Example HTML report</a>
-          <a href="../report/BumpTrace-OpenVerse-R2-Report.pdf">Project report (PDF)</a>
         </div>
       </div>
       <div class="footer-bottom">

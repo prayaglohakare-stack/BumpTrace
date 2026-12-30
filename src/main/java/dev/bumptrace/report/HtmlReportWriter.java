@@ -181,9 +181,18 @@ public final class HtmlReportWriter {
                     .inv-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-secondary); }
                     .inv-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; font-size: 12px; color: var(--text-secondary); text-align: right; }
                     @media (max-width: 720px) {
+                      .nav-inner { flex-wrap: wrap; padding: 10px 14px; gap: 8px 12px; }
+                      .nav-links { width: 100%; flex-wrap: wrap; gap: 6px 12px; overflow-x: visible; font-size: 12.5px; }
+                      .nav-links a { padding: 3px 0; }
                       .inv-right { align-items: flex-start; text-align: left; }
-                      .container { padding: 20px 16px 48px; }
-                      .inv-header, .panel { padding: 18px; }
+                      .container { padding: 18px 14px 44px; overflow-x: clip; }
+                      .inv-header, .panel, .exec-panel, .build-card, .exp-card, .limits-panel { padding: 16px; }
+                      .badge { white-space: normal; max-width: 100%; }
+                      .kv-grid { grid-template-columns: 1fr; }
+                      pre.log-box { max-width: 100%; font-size: 11px; }
+                      .table-wrap { max-width: 100%; overflow-x: auto; }
+                      .prov-tree { max-width: 100%; overflow-x: auto; }
+                      .cmd-line { max-width: 100%; overflow-x: auto; }
                     }
                     .chip {
                       display: inline-flex; align-items: center; gap: 5px;

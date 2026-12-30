@@ -53,13 +53,14 @@
         BumpTrace
       </a>
       <nav class="nav-links" aria-label="Primary">
-        <a href="../analyze/">Analyze</a>
         <a href="../how-it-works/">How it works</a>
         <a href="../capabilities/">Capabilities</a>
         <a href="../benchmarks/">Benchmarks</a>
         <a href="../docs/">Docs</a>
         <a href="../limitations/">Limitations</a>
         <a href="../reports/" aria-current="page">Reports</a>
+      <a href="../analyze/">Analyze (Local)</a>
+        <a href="../analyze/">Analyze (Local)</a>
       </nav>
       <div class="nav-right">
         <a class="nav-cta" href="https://github.com/prayaglohakare-stack/BumpTrace">GitHub</a>
@@ -70,7 +71,6 @@
     </div>
     <nav class="nav-drawer" data-nav-drawer aria-label="Mobile">
       <a href="../index.html">Home</a>
-      <a href="../analyze/">Analyze</a>
       <a href="../how-it-works/">How it works</a>
       <a href="../capabilities/">Capabilities</a>
       <a href="../benchmarks/">Benchmarks</a>
@@ -96,6 +96,33 @@
 
     <section class="section">
       <div class="container">
+        <article class="report-entry reveal" style="margin-bottom:24px">
+          <div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+              <span class="badge badge-pass">CONFIRMED_CAUSE</span>
+              <span class="badge badge-fail">COMPILATION_FAILURE</span>
+              <span class="badge badge-neutral">Primary case study</span>
+            </div>
+            <h2 class="section-title" style="font-size:2.1rem;margin-bottom:8px"><code>simplelocalize/simplelocalize-cli</code></h2>
+            <p class="card-copy" style="margin-bottom:14px">
+              Case <code>0a11c04038eae517540051dbf51f7f26b7221f20</code> (pre <code>0f6ea0c6de</code>). Direct upgrade of <code>org.yaml:snakeyaml</code> <code>1.24 &rarr; 2.0</code> broke compilation in <code>ConfigurationLoader.java</code> because <code>Class&lt;Configuration&gt;</code> cannot be converted to <code>LoaderOptions</code>. ASM reported <strong>52 unmatched signatures</strong> (0 relocated), and verified reversion to <code>1.24</code> restored a passing build (<code>34,312 ms</code>). Recorded on OpenJDK 21 (BUMP metadata specifies Java 11).
+            </p>
+            <div style="display:flex;flex-wrap:wrap;gap:10px">
+              <a class="btn btn-primary btn-sm" href="../demo/simplelocalize-cli-0a11c04038/report.html">Open standalone HTML report</a>
+              <a class="btn btn-secondary btn-sm" href="../demo/simplelocalize-cli-0a11c04038/report.json">View schema-v1.0 JSON</a>
+            </div>
+            <div class="file-chips" aria-label="SimpleLocalize recorded artifact files">
+              <a class="file-chip" href="../demo/simplelocalize-cli-0a11c04038/report.json">report.json</a>
+              <a class="file-chip" href="../demo/simplelocalize-cli-0a11c04038/cli-output.txt">cli-output.txt</a>
+            </div>
+          </div>
+          <div class="card" style="display:flex;flex-direction:column;justify-content:center;gap:10px;background:var(--bg)">
+            <div style="font-family:var(--font-mono);font-size:12px;color:var(--text-secondary)">SnakeYAML 1.24 &rarr; 2.0 (direct)</div>
+            <div style="font-family:var(--font-mono);font-size:12.5px;color:var(--failure)">incompatible types: Class&lt;Configuration&gt; cannot be converted to LoaderOptions</div>
+            <div style="font-family:var(--font-mono);font-size:12px;color:var(--success)">Revert &rarr; 1.24: treeVerified=true, PASS (CONFIRMED_CAUSE)</div>
+          </div>
+        </article>
+
         <article class="report-entry reveal">
           <div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
@@ -105,7 +132,7 @@
             </div>
             <h2 class="section-title" style="font-size:2.1rem;margin-bottom:8px"><code>assertj/assertj-guava</code></h2>
             <p class="card-copy" style="margin-bottom:14px">
-              Case <code>0968864d08e0fce1e5e1caaf89afddd2cc1b2569</code> (pre <code>5705970602</code>). One-line bump of <code>org.assertj:assertj-core</code> <code>3.22.0 &rarr; 3.23.0</code> that unshaded <code>net.bytebuddy:byte-buddy:1.12.10</code>. Recorded with <code>--goals verify</code> on OpenJDK <code>21.0.13.1</code> (BUMP used Java 11).
+              Case <code>0968864d08e0fce1e5e1caaf89afddd2cc1b2569</code> (pre <code>5705970602</code>). Updating <code>org.assertj:assertj-core</code> <code>3.22.0 &rarr; 3.23.0</code> introduced <code>net.bytebuddy:byte-buddy:1.12.10</code> transitively; <strong>Maven Enforcer rejected the banned dependency</strong> (not a bytecode compilation failure). Recorded with <code>--goals verify</code> on OpenJDK <code>21.0.13.1</code> (BUMP used Java 11).
             </p>
             <div style="display:flex;flex-wrap:wrap;gap:10px">
               <a class="btn btn-primary btn-sm" href="../demo/assertj-guava-0968864d08/report.html">Open standalone HTML report</a>
@@ -131,9 +158,9 @@
         </article>
 
         <div class="card reveal" style="margin-top:24px;border-style:dashed;background:var(--bg)">
-          <h3 class="card-title">Additional benchmark reports</h3>
+          <h3 class="card-title">Complete recorded benchmark archive (in <code>examples/</code>)</h3>
           <p class="card-copy">
-            Only one BUMP benchmark case (<code>ENFORCER_FAILURE</code>) has been reproduced and recorded so far. No placeholder or fabricated reports are listed here; future evaluations will target <code>COMPILATION_FAILURE</code>, <code>TEST_FAILURE</code>, <code>DEPENDENCY_LOCK_FAILURE</code>, and <code>DEPENDENCY_RESOLUTION_FAILURE</code> cases.
+            BumpTrace has recorded 7 selected BUMP benchmark cases (not a statistically representative accuracy evaluation): <strong>5 <code>CONFIRMED_CAUSE</code></strong> (<code>assertj-guava</code>, <code>simplelocalize-cli</code>, <code>feedzai/pdb</code>, <code>jcabi-http</code>, <code>Kauri</code> + Phase 8 multi-module re-run) and <strong>2 <code>REPRODUCED_BUT_UNCONFIRMED</code></strong> (<code>dependency-lock-maven-plugin</code> lockfile case, <code>cucumber-reporting</code> flaky 1/2 confirmation).
           </p>
         </div>
 
@@ -141,10 +168,6 @@
           <div class="card">
             <h3 class="card-title">Offline standalone guarantee</h3>
             <p class="card-copy">Generated <code>report.html</code> files embed all CSS, interaction logic, logs, provenance trees, and HTML-escaped evidence in a single file. Google Fonts links gracefully fall back to system serif, sans, and monospace fonts offline.</p>
-          </div>
-          <div class="card">
-            <h3 class="card-title">Companion written report</h3>
-            <p class="card-copy">The OpenVerse '26 project report is also stored inside <code>docs/report/</code>: download the <a href="../report/BumpTrace-OpenVerse-R2-Report.pdf" style="color:var(--accent)">10-page PDF report</a> or inspect the DOCX source on GitHub.</p>
           </div>
         </div>
       </div>
@@ -186,7 +209,6 @@
           <a href="https://github.com/prayaglohakare-stack/BumpTrace">GitHub repository</a>
           <a href="../demo/assertj-guava-0968864d08/report.html">Standalone HTML report</a>
           <a href="../demo/assertj-guava-0968864d08/report.json">Raw report.json</a>
-          <a href="../report/BumpTrace-OpenVerse-R2-Report.pdf">Project report (PDF)</a>
         </div>
       </div>
       <div class="footer-bottom">

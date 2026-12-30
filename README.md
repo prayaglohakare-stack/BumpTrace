@@ -8,6 +8,17 @@ BumpTrace compares pre-update and breaking Maven dependency trees, inspects chan
 
 ---
 
+BumpTrace is a Maven-focused Java dependency-regression investigation tool. It does not claim support for Gradle, Bazel, or other build systems (future work).
+
+**Primary real-world case study:** `simplelocalize/simplelocalize-cli` (`0a11c04038`) — direct `org.yaml:snakeyaml` `1.24 → 2.0` bump causing `COMPILATION_FAILURE` (`Class<Configuration>` cannot be converted to `LoaderOptions`), `52` unmatched ASM signatures, verified reversion to `1.24` → `CONFIRMED_CAUSE` (see `examples/simplelocalize-cli-0a11c04038/` and `docs/demo/simplelocalize-cli-0a11c04038/`).
+
+**Secondary real-world case study:** `assertj/assertj-guava` (`0968864d08`) — `org.assertj:assertj-core` `3.22.0 → 3.23.0` introduced `net.bytebuddy:byte-buddy:1.12.10` transitively, rejected by Maven Enforcer (`ENFORCER_FAILURE`, not a bytecode compilation error) → `CONFIRMED_CAUSE` on reversion and `TRIGGER_LOCATED` (not a safe fix) on exclusion.
+
+**Judge & defence materials:**
+- [Judge explanation (30s / 90s / 3m)](docs/judge/JUDGE_EXPLANATION.md)
+- [Technical defence & 26-question bank](docs/judge/TECHNICAL_DEFENCE.md)
+- [3–5 minute video recording script](docs/judge/VIDEO_SCRIPT.md)
+
 ## Current Capabilities
 
 - **Direct & Transitive Dependency Diffing:** Resolves effective dependency trees via `maven-dependency-plugin:3.8.1:tree` (preserving parent POMs, BOMs, properties, and mediation rules) and surfaces **changed, added, and removed** dependencies with scopes and full provenance paths in CLI output, JSON findings, HTML KPI cards, and tables.
@@ -238,7 +249,7 @@ export JAVA_HOME=/path/to/openjdk-21
 mvn -B clean verify
 python3 scripts/run_phase11_fixtures.py
 # Optional: persist generated JSON/HTML reports outside the repo
-# python3 scripts/run_phase11_fixtures.py --output-dir /tmp/bumptrace-demo-reports
+# python3 scripts/run_phase11_fixtures.py --output-dir <output-dir>
 ```
 
 In Fixture G (missing artifact with `--offline`), BumpTrace correctly reports `ENVIRONMENT_ERROR` (exit `2`) because Maven emits `Cannot access ... in offline mode`, distinguishing a missing offline cache entry from an online dependency-resolution regression.
@@ -252,7 +263,6 @@ In Fixture G (missing artifact with `--offline`), BumpTrace correctly reports `E
 3. **No delta debugging:** Version-reversion experiments revert one `VERSION_CHANGED` dependency at a time. **Delta debugging for coupled multi-dependency upgrades is not implemented** and remains future work. Automated added-transitive `<exclusion>` experiments locate triggers only and do not guarantee runtime safety or OSGi resolution compatibility.
 4. **Bytecode comparison limits:** OW2 ASM `BytecodeApiDiffer` separates relocated classes (from newly added companion JARs), public/protected bridge-method matches, and non-constructor superclass moves inside `postApi`. It still does not inspect external superclass JARs, distinguish intentional visibility narrowing from deletion, or detect behavioral/runtime regressions; remaining items are labeled as **unmatched signatures**, not definitive breaking API removals.
 5. **Multi-module patching & secondary paths:** Phase 8 captures per-module Maven dependency trees, preserves module-level attribution, and deduplicates shared reactor changes. Phase 9B adds in-reactor declaration ownership resolution (`DeclarationOwnershipResolver`) supporting literal dependency versions, simple parent/child `${prop}` properties, child property overrides, in-reactor `<dependencyManagement>`, multiple independent child declarations, path-containment guards, and post-patch unrelated side-effect detection. **Unsupported Maven semantics** (BOM `<scope>import</scope>`, `<profiles>`, external parent POMs, composite/chained/built-in properties) are intentionally left unpatched as `INCONCLUSIVE`. `DependencyDiffer` retains the shallowest occurrence per `groupId:artifactId[:classifier]`.
-6. **Report generation note:** The editable DOCX (`docs/report/BumpTrace-OpenVerse-R2-Report.docx`) preserves the original OpenVerse template (`docs/template/openverse-r2-template3-editable.docx`). The matching 10-page A4 PDF (`docs/report/BumpTrace-OpenVerse-R2-Report.pdf`) was rendered with PyCairo because LibreOffice (`soffice`) was not installed on the build host.
 
 ---
 
@@ -270,7 +280,7 @@ In Fixture G (missing artifact with `--offline`), BumpTrace correctly reports `E
 | `examples/assertj-guava-0968864d08/` | Baseline live diagnostic output + `byte-buddy-exclusion-experiment.txt` |
 | `docs/diagrams/` | Architecture & workflow vector SVGs and rendered PNGs |
 | `docs/template/openverse-r2-template3-editable.docx` | Untouched original OpenVerse project report template |
-| `docs/report/` | Completed editable DOCX and 10-page A4 PDF report |
+| `docs/judge/` | Judge explanation, 26-question technical defence bank, and video script |
 | `scripts/` | Python scripts for building DOCX and PDF reports |
 | `tasks/` | Development plan and task checklist |
 

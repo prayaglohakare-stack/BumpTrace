@@ -8,5 +8,5 @@ Added     : 0
 Removed   : 0
 ASM Diff  : commons-io:commons-io (2.7 -> 2.11.0) — 4 unmatched signature(s), 0 relocated class(es), 4 moved to superclass
 Revert    : commons-io:commons-io -> 2.7 [INCONCLUSIVE, treeVerified=true, exit=1]
-JSON      : /tmp/p7-cr/out/report.json
-HTML      : /tmp/p7-cr/out/report.html
+JSON      : <temp-dir>/out/report.json
+HTML      : <temp-dir>/out/report.html

@@ -21,5 +21,5 @@ Added     : 0
 Removed   : 0
 ASM Diff  : cc.funkemunky.utils:lombok (1.18.0 -> 1.18.24) — 0 unmatched signature(s), 0 relocated class(es)
 Revert    : cc.funkemunky.utils:lombok -> 1.18.0 [CONFIRMED_CAUSE, treeVerified=true, exit=0]
-JSON      : /tmp/p8-kauri-out/report.json
-HTML      : /tmp/p8-kauri-out/report.html
+JSON      : <temp-dir>/report.json
+HTML      : <temp-dir>/report.html

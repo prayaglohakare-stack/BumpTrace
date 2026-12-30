@@ -213,5 +213,5 @@ Installed user-local **Eclipse Temurin JDK `11.0.33.1+1`** (`OpenJDK11U-jdk_x64_
 
 ### Verification Results
 - **OpenJDK 21 (`mvn -B -ntp clean verify`):** **`71` tests passed, `0` failures, `0` errors, `0` skipped** (`BUILD SUCCESS` in `43.857 s`; original `65` + `6` in `ModuleLocalCounterfactualTest`).
-- **Kauri regression (Temurin `jdk-11.0.33.1+1`, output `/tmp/p9-kauri-out/`):** `4/4` modules analyzed, `[pom.xml] Pinned direct <dependency> cc.funkemunky.utils:lombok -> 1.18.0` (`SHARED_INHERITED`), verified across all `4` modules with zero unrelated side effects, **`CONFIRMED_CAUSE` (`2/2`)**. Existing `examples/kauri-919c808279/` and `examples/kauri-phase8-919c808279/` preserved untouched.
+- **Kauri regression (Temurin `jdk-11.0.33.1+1`, output `<temp-dir>/`):** `4/4` modules analyzed, `[pom.xml] Pinned direct <dependency> cc.funkemunky.utils:lombok -> 1.18.0` (`SHARED_INHERITED`), verified across all `4` modules with zero unrelated side effects, **`CONFIRMED_CAUSE` (`2/2`)**. Existing `examples/kauri-919c808279/` and `examples/kauri-phase8-919c808279/` preserved untouched.
 - **Benchmark counts (unchanged):** `8` attempted out of `571` BUMP records (`5` `CONFIRMED_CAUSE`, `2` `REPRODUCED_BUT_UNCONFIRMED`, `1` unavailable).

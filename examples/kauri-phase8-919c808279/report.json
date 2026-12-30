@@ -26,7 +26,7 @@
     "isolationMode" : "LOCAL_ISOLATED_TEMP_COPY",
     "javaVersionUsed" : "jdk-11.0.33.1+1",
     "signatures" : [ ],
-    "logExcerpt" : "[INFO] Replacing /tmp/bumptrace-exp-pre-4771134393917703125/Detections/target/Detections-2.19.jar with /tmp/bumptrace-exp-pre-4771134393917703125/Detections/target/Detections-2.19-shaded.jar\n[INFO] Dependency-reduced POM written at: /tmp/bumptrace-exp-pre-4771134393917703125/Detections/dependency-reduced-pom.xml\n[INFO] ------------------------------------------------------------------------\n[INFO] Reactor Summary for Kauri 2.19:\n[INFO] \n[INFO] Kauri .............................................. SUCCESS [  0.004 s]\n[INFO] API ................................................ SUCCESS [  4.369 s]\n[INFO] Impl ............................................... SUCCESS [  6.952 s]\n[INFO] Detections ......................................... SUCCESS [  2.578 s]\n[INFO] ------------------------------------------------------------------------\n[INFO] BUILD SUCCESS\n[INFO] ------------------------------------------------------------------------\n[INFO] Total time:  14.122 s\n[INFO] Finished at: 2026-12-29T18:54:46+05:30\n[INFO] ------------------------------------------------------------------------",
+    "logExcerpt" : "[INFO] Replacing <temp-workspace>/Detections/target/Detections-2.19.jar with <temp-workspace>/Detections/target/Detections-2.19-shaded.jar\n[INFO] Dependency-reduced POM written at: <temp-workspace>/Detections/dependency-reduced-pom.xml\n[INFO] ------------------------------------------------------------------------\n[INFO] Reactor Summary for Kauri 2.19:\n[INFO] \n[INFO] Kauri .............................................. SUCCESS [  0.004 s]\n[INFO] API ................................................ SUCCESS [  4.369 s]\n[INFO] Impl ............................................... SUCCESS [  6.952 s]\n[INFO] Detections ......................................... SUCCESS [  2.578 s]\n[INFO] ------------------------------------------------------------------------\n[INFO] BUILD SUCCESS\n[INFO] ------------------------------------------------------------------------\n[INFO] Total time:  14.122 s\n[INFO] Finished at: 2026-12-29T18:54:46+05:30\n[INFO] ------------------------------------------------------------------------",
     "notes" : "Build succeeded cleanly."
   },
   "breakingBuild" : {
@@ -76,7 +76,7 @@
       "moduleId" : "dev.brighten.anticheat:Kauri",
       "artifactKey" : "dev.brighten.anticheat:Kauri",
       "relativeModulePath" : ".",
-      "pomPath" : "/tmp/p8-kauri-brk/pom.xml",
+      "pomPath" : "<temp-dir>/pom.xml",
       "status" : "ANALYZED",
       "diff" : {
         "resolverUsed" : "maven-dependency-plugin:3.8.1:tree + aether-jar-resolver",
@@ -106,7 +106,7 @@
       "moduleId" : "dev.brighten.anticheat:API",
       "artifactKey" : "dev.brighten.anticheat:API",
       "relativeModulePath" : "API",
-      "pomPath" : "/tmp/p8-kauri-brk/API/pom.xml",
+      "pomPath" : "<temp-dir>/API/pom.xml",
       "status" : "ANALYZED",
       "diff" : {
         "resolverUsed" : "maven-dependency-plugin:3.8.1:tree + aether-jar-resolver",
@@ -136,7 +136,7 @@
       "moduleId" : "dev.brighten.anticheat:Impl",
       "artifactKey" : "dev.brighten.anticheat:Impl",
       "relativeModulePath" : "Impl",
-      "pomPath" : "/tmp/p8-kauri-brk/Impl/pom.xml",
+      "pomPath" : "<temp-dir>/Impl/pom.xml",
       "status" : "ANALYZED",
       "diff" : {
         "resolverUsed" : "maven-dependency-plugin:3.8.1:tree + aether-jar-resolver",
@@ -166,7 +166,7 @@
       "moduleId" : "dev.brighten.anticheat:Detections",
       "artifactKey" : "dev.brighten.anticheat:Detections",
       "relativeModulePath" : "Detections",
-      "pomPath" : "/tmp/p8-kauri-brk/Detections/pom.xml",
+      "pomPath" : "<temp-dir>/Detections/pom.xml",
       "status" : "ANALYZED",
       "diff" : {
         "resolverUsed" : "maven-dependency-plugin:3.8.1:tree + aether-jar-resolver",
@@ -228,7 +228,7 @@
       "isolationMode" : "LOCAL_ISOLATED_TEMP_COPY",
       "javaVersionUsed" : "jdk-11.0.33.1+1",
       "signatures" : [ ],
-      "logExcerpt" : "[INFO] Replacing /tmp/bumptrace-exp-lombok-16866437059793875586/Detections/target/Detections-2.19.jar with /tmp/bumptrace-exp-lombok-16866437059793875586/Detections/target/Detections-2.19-shaded.jar\n[INFO] Dependency-reduced POM written at: /tmp/bumptrace-exp-lombok-16866437059793875586/Detections/dependency-reduced-pom.xml\n[INFO] ------------------------------------------------------------------------\n[INFO] Reactor Summary for Kauri 2.19:\n[INFO] \n[INFO] Kauri .............................................. SUCCESS [  0.004 s]\n[INFO] API ................................................ SUCCESS [  4.271 s]\n[INFO] Impl ............................................... SUCCESS [  6.598 s]\n[INFO] Detections ......................................... SUCCESS [  2.400 s]\n[INFO] ------------------------------------------------------------------------\n[INFO] BUILD SUCCESS\n[INFO] ------------------------------------------------------------------------\n[INFO] Total time:  13.452 s\n[INFO] Finished at: 2026-12-29T18:55:09+05:30\n[INFO] ------------------------------------------------------------------------",
+      "logExcerpt" : "[INFO] Replacing <temp-workspace>/Detections/target/Detections-2.19.jar with <temp-workspace>/Detections/target/Detections-2.19-shaded.jar\n[INFO] Dependency-reduced POM written at: <temp-workspace>/Detections/dependency-reduced-pom.xml\n[INFO] ------------------------------------------------------------------------\n[INFO] Reactor Summary for Kauri 2.19:\n[INFO] \n[INFO] Kauri .............................................. SUCCESS [  0.004 s]\n[INFO] API ................................................ SUCCESS [  4.271 s]\n[INFO] Impl ............................................... SUCCESS [  6.598 s]\n[INFO] Detections ......................................... SUCCESS [  2.400 s]\n[INFO] ------------------------------------------------------------------------\n[INFO] BUILD SUCCESS\n[INFO] ------------------------------------------------------------------------\n[INFO] Total time:  13.452 s\n[INFO] Finished at: 2026-12-29T18:55:09+05:30\n[INFO] ------------------------------------------------------------------------",
       "notes" : "Build succeeded cleanly."
     },
     "verdict" : "CONFIRMED_CAUSE",

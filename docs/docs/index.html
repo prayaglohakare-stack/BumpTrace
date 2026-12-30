@@ -26,13 +26,14 @@
         BumpTrace
       </a>
       <nav class="nav-links" aria-label="Primary">
-        <a href="../analyze/">Analyze</a>
         <a href="../how-it-works/">How it works</a>
         <a href="../capabilities/">Capabilities</a>
         <a href="../benchmarks/">Benchmarks</a>
         <a href="../docs/" aria-current="page">Docs</a>
         <a href="../limitations/">Limitations</a>
         <a href="../reports/">Reports</a>
+      <a href="../analyze/">Analyze (Local)</a>
+        <a href="../analyze/">Analyze (Local)</a>
       </nav>
       <div class="nav-right">
         <a class="nav-cta" href="https://github.com/prayaglohakare-stack/BumpTrace">GitHub</a>
@@ -43,7 +44,6 @@
     </div>
     <nav class="nav-drawer" data-nav-drawer aria-label="Mobile">
       <a href="../index.html">Home</a>
-      <a href="../analyze/">Analyze</a>
       <a href="../how-it-works/">How it works</a>
       <a href="../capabilities/">Capabilities</a>
       <a href="../benchmarks/">Benchmarks</a>
@@ -92,7 +92,7 @@ export PATH="$JAVA_HOME/bin:$PATH"
 
 mvn -B -ntp clean verify</pre>
         </div>
-        <p>This compiles all sources, runs the JUnit 5 suite (currently <strong>58 tests across 13 classes, 0 failures, 0 errors</strong>), and packages the executable shaded JAR at <code>target/bumptrace-0.1.0-SNAPSHOT.jar</code>.</p>
+        <p>This compiles all sources, runs the JUnit 5 suite (currently <strong>103 tests across 21 classes, 0 failures, 0 errors</strong>), and packages the executable shaded JAR at <code>target/bumptrace-0.1.0-SNAPSHOT.jar</code>.</p>
 
         <h2>Available CLI subcommands</h2>
         <div class="table-wrap" style="margin:12px 0 22px">
@@ -173,7 +173,6 @@ java -jar target/bumptrace-0.1.0-SNAPSHOT.jar bytecode-diff \
           <a href="https://github.com/prayaglohakare-stack/BumpTrace">GitHub repository</a>
           <a href="../demo/assertj-guava-0968864d08/report.html">Standalone HTML report</a>
           <a href="../demo/assertj-guava-0968864d08/report.json">Raw report.json</a>
-          <a href="../report/BumpTrace-OpenVerse-R2-Report.pdf">Project report (PDF)</a>
         </div>
       </div>
       <div class="footer-bottom">

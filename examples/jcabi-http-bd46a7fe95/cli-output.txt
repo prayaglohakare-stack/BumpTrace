@@ -8,5 +8,5 @@ Added     : 0
 Removed   : 0
 ASM Diff  : com.fasterxml.jackson.core:jackson-databind (2.14.1 -> 2.15.2) — 42 unmatched signature(s), 0 relocated class(es)
 Revert    : com.fasterxml.jackson.core:jackson-databind -> 2.14.1 [CONFIRMED_CAUSE, treeVerified=true, exit=0]
-JSON      : /tmp/p7-jc/out/report.json
-HTML      : /tmp/p7-jc/out/report.html
+JSON      : <temp-dir>/out/report.json
+HTML      : <temp-dir>/out/report.html

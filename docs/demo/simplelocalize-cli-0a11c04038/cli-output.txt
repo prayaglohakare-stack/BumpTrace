@@ -1,0 +1,12 @@
+=== BumpTrace Diagnostic Summary ===
+Verdict   : CONFIRMED_CAUSE — Verified reversion confirmed responsibility: org.yaml:snakeyaml.
+Pre Build : PASS (NONE)
+Brk Build : REPRODUCED_FAILURE (COMPILATION_FAILURE)
+Changed   : 1 (1 direct, 0 transitive)
+  [DIRECT] org.yaml:snakeyaml: 1.24 -> 2.0 (depth 1->1) via io.simplelocalize:simplelocalize-cli -> org.yaml:snakeyaml
+Added     : 0
+Removed   : 0
+ASM Diff  : org.yaml:snakeyaml (1.24 -> 2.0) — 52 unmatched signature(s), 0 relocated class(es), 10 moved to superclass
+Revert    : org.yaml:snakeyaml -> 1.24 [CONFIRMED_CAUSE, treeVerified=true, exit=0]
+JSON      : examples/simplelocalize-cli-0a11c04038/report.json
+HTML      : examples/simplelocalize-cli-0a11c04038/report.html
