@@ -21,9 +21,11 @@ import java.util.regex.Pattern;
  * Probes Docker daemon access explicitly; when Docker is unavailable or permission is denied,
  * returns an honest ENVIRONMENT_ERROR instead of silently misrepresenting isolation.
  *
- * NOTE: Docker runtime execution remains UNVERIFIED until tested against a live functioning daemon.
- * In addition, {@code MavenTreeResolver} currently runs on the host before Docker build execution,
- * so Docker mode does NOT sandbox the complete analysis pipeline.
+ * NOTE: Hardened container controls are implemented here, but actual runtime isolation depends
+ * on the host Docker daemon configuration. Runtime behavior has been validated on local rootless
+ * Docker on Linux, not universally verified across all Docker environments or platforms (including
+ * rootful, macOS, and Windows). In addition, {@code MavenTreeResolver} currently runs on the host
+ * before Docker build execution, so Docker mode does NOT sandbox the complete analysis pipeline.
  */
 public final class DockerBuildRunner implements BuildRunner {
 
@@ -67,6 +69,12 @@ public final class DockerBuildRunner implements BuildRunner {
             }
             return String.format(Locale.ROOT, "%.2f", cpus);
         }
+    }
+
+    public enum DaemonMode {
+        ROOTFUL,
+        ROOTLESS,
+        UNAVAILABLE
     }
 
     @FunctionalInterface
@@ -147,10 +155,183 @@ public final class DockerBuildRunner implements BuildRunner {
         return "bumptrace-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
     }
 
+    public record SocketInfo(boolean exists, boolean isSocket, long ownerUid) {}
+
+    @FunctionalInterface
+    interface SocketInspector {
+        SocketInfo inspect(Path socketPath) throws IOException;
+    }
+
     /**
-     * Constructs the hardened Docker CLI command for deterministic testing and execution.
+     * Resolves the active Docker endpoint preferring {@code DOCKER_HOST} over {@code docker context inspect}.
+     */
+    static String resolveDockerEndpoint(String dockerHostEnv, String contextInspectOutput) {
+        if (dockerHostEnv != null && !dockerHostEnv.isBlank()) {
+            return dockerHostEnv.trim();
+        }
+        if (contextInspectOutput != null && !contextInspectOutput.isBlank()) {
+            return contextInspectOutput.trim();
+        }
+        return "";
+    }
+
+    /**
+     * Verifies that a {@code ROOTLESS} daemon endpoint is a local Unix socket owned by the invoking host UID.
+     * Rejects remote ({@code ssh://}, {@code tcp://}), missing, malformed, non-socket, or foreign-owned endpoints.
+     */
+    static void verifyLocalRootlessSocketOwnership(String endpoint,
+                                                   long invokingUid,
+                                                   SocketInspector inspector) throws IOException {
+        if (endpoint == null || endpoint.isBlank()) {
+            throw new IOException("Refusing rootless 0:0 mapping: active Docker endpoint could not be determined.");
+        }
+        String trimmed = endpoint.trim();
+        if (!trimmed.startsWith("unix://")) {
+            throw new IOException("Refusing rootless 0:0 mapping: endpoint is not a local unix:// socket (" + trimmed + ").");
+        }
+        String socketPathStr = trimmed.substring("unix://".length()).trim();
+        if (socketPathStr.isEmpty() || !socketPathStr.startsWith("/") || socketPathStr.chars().anyMatch(Character::isWhitespace)) {
+            throw new IOException("Refusing rootless 0:0 mapping: malformed unix:// socket path (" + trimmed + ").");
+        }
+        if (invokingUid <= 0) {
+            throw new IOException("Refusing rootless 0:0 mapping: invalid invoking host UID (" + invokingUid + ").");
+        }
+        Path socketPath = Path.of(socketPathStr).normalize();
+        SocketInfo info = inspector.inspect(socketPath);
+        if (info == null || !info.exists()) {
+            throw new IOException("Refusing rootless 0:0 mapping: Docker socket does not exist (" + socketPath + ").");
+        }
+        if (!info.isSocket()) {
+            throw new IOException("Refusing rootless 0:0 mapping: endpoint path is not a Unix socket (" + socketPath + ").");
+        }
+        if (info.ownerUid() != invokingUid) {
+            throw new IOException("Refusing rootless 0:0 mapping: socket " + socketPath
+                    + " is owned by UID " + info.ownerUid() + ", expected invoking UID " + invokingUid + ".");
+        }
+    }
+
+    static SocketInfo inspectLocalSocket(Path socketPath) throws IOException {
+        if (!Files.exists(socketPath)) {
+            return new SocketInfo(false, false, -1L);
+        }
+        boolean isSocket = !Files.isRegularFile(socketPath) && !Files.isDirectory(socketPath);
+        Object uidAttr = Files.getAttribute(socketPath, "unix:uid");
+        if (!(uidAttr instanceof Number num)) {
+            throw new IOException("Could not read POSIX unix:uid attribute for socket " + socketPath);
+        }
+        return new SocketInfo(true, isSocket, num.longValue());
+    }
+
+    private static String probeActiveDockerEndpoint() {
+        String envHost = System.getenv("DOCKER_HOST");
+        if (envHost != null && !envHost.isBlank()) {
+            return resolveDockerEndpoint(envHost, "");
+        }
+        String ctxHost = BuildRunner.readCommandCombined(
+                List.of("docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}"), 5);
+        return resolveDockerEndpoint("", ctxHost);
+    }
+
+    private static String probeDockerInfo(String pinnedEndpoint) {
+        try {
+            ProcessBuilder pb = new ProcessBuilder("docker", "info");
+            pb.redirectErrorStream(true);
+            BuildRunner.applyMinimalEnvironment(pb, null);
+            applyPinnedDockerHost(pb, pinnedEndpoint);
+            Process p = pb.start();
+            BuildRunner.ProcessResult res = BuildRunner.executeWithTimeout(p, 8);
+            return res.finished() ? res.output() : "";
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    static void applyPinnedDockerHost(ProcessBuilder pb, String pinnedEndpoint) {
+        if (pinnedEndpoint != null && !pinnedEndpoint.isBlank()) {
+            pb.environment().put("DOCKER_HOST", pinnedEndpoint.trim());
+        }
+    }
+
+    private static long resolveInvokingUid() {
+        if (BuildRunner.isWindows()) {
+            return -1L;
+        }
+        String uid = BuildRunner.readCommandCombined(List.of("id", "-u"), 3).trim();
+        try {
+            return Long.parseLong(uid);
+        } catch (NumberFormatException e) {
+            return -1L;
+        }
+    }
+
+    /**
+     * Parses actual {@code docker info} output to determine daemon security mode.
+     * Never infers rootless mode from context names, socket paths, or arbitrary substrings.
+     */
+    static DaemonMode detectDaemonMode(String dockerInfoOutput) {
+        if (dockerInfoOutput == null || dockerInfoOutput.isBlank()
+                || !dockerInfoOutput.contains("Server Version:")) {
+            return DaemonMode.UNAVAILABLE;
+        }
+        boolean inSecurityOptions = false;
+        for (String rawLine : dockerInfoOutput.split("\\R")) {
+            String trimmed = rawLine.trim();
+            if (trimmed.isEmpty()) {
+                continue;
+            }
+            if (trimmed.startsWith("Security Options:")) {
+                inSecurityOptions = true;
+                String inline = trimmed.substring("Security Options:".length()).trim();
+                if (isRootlessToken(inline)) {
+                    return DaemonMode.ROOTLESS;
+                }
+                continue;
+            }
+            if (inSecurityOptions) {
+                if (rawLine.startsWith(" ") || rawLine.startsWith("\t")) {
+                    if (isRootlessToken(trimmed)) {
+                        return DaemonMode.ROOTLESS;
+                    }
+                } else {
+                    inSecurityOptions = false;
+                }
+            }
+        }
+        return DaemonMode.ROOTFUL;
+    }
+
+    private static boolean isRootlessToken(String token) {
+        return "rootless".equals(token) || "name=rootless".equals(token);
+    }
+
+    /**
+     * Selects the effective container {@code --user} value based on the verified daemon mode:
+     * - {@link DaemonMode#ROOTFUL}: enforces validated non-root UID:GID (never UID 0).
+     * - {@link DaemonMode#ROOTLESS}: uses {@code 0:0}, which inside a rootless user namespace
+     *   maps to the unprivileged invoking host UID so bind-mounted workspaces and repos stay writable.
+     * - {@link DaemonMode#UNAVAILABLE}: fails fast instead of guessing.
+     */
+    static String selectEffectiveContainerUser(DaemonMode mode, String configuredNonRootUser) {
+        if (mode == null || mode == DaemonMode.UNAVAILABLE) {
+            throw new IllegalStateException("Cannot select container user when Docker daemon mode is unavailable.");
+        }
+        if (mode == DaemonMode.ROOTLESS) {
+            return "0:0";
+        }
+        return validateContainerUser(configuredNonRootUser);
+    }
+
+    /**
+     * Constructs the hardened Docker CLI command for deterministic testing and execution (rootful default user).
      */
     public List<String> buildDockerCommand(Path projectDir, List<String> mavenGoals, String containerName) {
+        return buildDockerCommand(projectDir, mavenGoals, containerName, containerUser);
+    }
+
+    /**
+     * Constructs the hardened Docker CLI command using an explicit already-selected container user.
+     */
+    List<String> buildDockerCommand(Path projectDir, List<String> mavenGoals, String containerName, String effectiveUser) {
         Path effectiveHostRepo = localRepoPath != null
                 ? localRepoPath
                 : Path.of(System.getProperty("user.home"), ".m2", "repository").toAbsolutePath().normalize();
@@ -162,7 +343,7 @@ public final class DockerBuildRunner implements BuildRunner {
         cmd.add("--name");
         cmd.add(containerName);
         cmd.add("--user");
-        cmd.add(containerUser);
+        cmd.add(effectiveUser);
         cmd.add("--cap-drop=ALL");
         cmd.add("--security-opt=no-new-privileges");
         cmd.add("--read-only");
@@ -207,8 +388,10 @@ public final class DockerBuildRunner implements BuildRunner {
     @Override
     public BuildOutcome runBuild(String label, Path projectDir, List<String> mavenGoals, Consumer<String> logListener) {
         long start = System.currentTimeMillis();
-        String probe = BuildRunner.readCommandCombined(List.of("docker", "info"), 8);
-        if (!probe.contains("Server Version:")) {
+        String pinnedEndpoint = probeActiveDockerEndpoint();
+        String probe = probeDockerInfo(pinnedEndpoint);
+        DaemonMode daemonMode = detectDaemonMode(probe);
+        if (daemonMode == DaemonMode.UNAVAILABLE) {
             String reason = probe.isBlank()
                     ? "Docker daemon unreachable or CLI unavailable."
                     : probe.lines().findFirst().orElse("Docker unavailable.");
@@ -226,32 +409,59 @@ public final class DockerBuildRunner implements BuildRunner {
             );
         }
 
+        if (daemonMode == DaemonMode.ROOTLESS) {
+            try {
+                verifyLocalRootlessSocketOwnership(pinnedEndpoint, resolveInvokingUid(), DockerBuildRunner::inspectLocalSocket);
+            } catch (IOException e) {
+                if (logListener != null) {
+                    logListener.accept("[" + label + "] " + e.getMessage());
+                }
+                return new BuildOutcome(
+                        label, Status.ENVIRONMENT_ERROR, FailureCategory.ENVIRONMENT_ERROR,
+                        -1, System.currentTimeMillis() - start,
+                        "docker run --rm " + dockerImage + " mvn -B " + String.join(" ", mavenGoals),
+                        isolationMode(), "container:" + dockerImage,
+                        List.of("ROOTLESS_IDENTITY_UNVERIFIED: " + e.getMessage()),
+                        "", e.getMessage()
+                );
+            }
+        }
+
+        String effectiveUser = selectEffectiveContainerUser(daemonMode, containerUser);
+        if (daemonMode == DaemonMode.ROOTLESS && logListener != null) {
+            logListener.accept("[" + label + "] Verified local rootless Docker socket (" + pinnedEndpoint
+                    + "); using container user 0:0 (maps to unprivileged invoking host UID via user namespace).");
+        }
+
         Path effectiveHostRepo = localRepoPath != null
                 ? localRepoPath
                 : Path.of(System.getProperty("user.home"), ".m2", "repository").toAbsolutePath().normalize();
-        try {
-            ensureMountIdentityAccessible(containerUser, projectDir, effectiveHostRepo);
-        } catch (IOException e) {
-            if (logListener != null) {
-                logListener.accept("[" + label + "] " + e.getMessage());
+        if (daemonMode == DaemonMode.ROOTFUL) {
+            try {
+                ensureMountIdentityAccessible(effectiveUser, projectDir, effectiveHostRepo);
+            } catch (IOException e) {
+                if (logListener != null) {
+                    logListener.accept("[" + label + "] " + e.getMessage());
+                }
+                return new BuildOutcome(
+                        label, Status.ENVIRONMENT_ERROR, FailureCategory.ENVIRONMENT_ERROR,
+                        -1, System.currentTimeMillis() - start,
+                        "docker run --rm " + dockerImage + " mvn -B " + String.join(" ", mavenGoals),
+                        isolationMode(), "container:" + dockerImage,
+                        List.of("INACCESSIBLE_CONTAINER_UID: " + e.getMessage()),
+                        "", e.getMessage()
+                );
             }
-            return new BuildOutcome(
-                    label, Status.ENVIRONMENT_ERROR, FailureCategory.ENVIRONMENT_ERROR,
-                    -1, System.currentTimeMillis() - start,
-                    "docker run --rm " + dockerImage + " mvn -B " + String.join(" ", mavenGoals),
-                    isolationMode(), "container:" + dockerImage,
-                    List.of("INACCESSIBLE_CONTAINER_UID: " + e.getMessage()),
-                    "", e.getMessage()
-            );
         }
 
         String containerName = generateContainerName();
-        List<String> cmd = buildDockerCommand(projectDir, mavenGoals, containerName);
+        List<String> cmd = buildDockerCommand(projectDir, mavenGoals, containerName, effectiveUser);
 
         try {
             ProcessBuilder pb = new ProcessBuilder(cmd);
             pb.redirectErrorStream(true);
             BuildRunner.applyMinimalEnvironment(pb, null);
+            applyPinnedDockerHost(pb, pinnedEndpoint);
             Process process = pb.start();
             BuildRunner.ProcessResult res = BuildRunner.executeWithTimeout(process, timeoutSeconds,
                     logListener != null ? line -> logListener.accept("[" + label + "] " + line) : null);

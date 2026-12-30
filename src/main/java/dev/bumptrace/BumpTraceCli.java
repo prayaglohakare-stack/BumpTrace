@@ -217,8 +217,9 @@ public final class BumpTraceCli implements Runnable {
                         ? new DockerBuildRunner(dockerImage, timeoutSeconds, offline, explicitRepo)
                         : new LocalIsolatedBuildRunner("mvn", resolvedJavaHome, timeoutSeconds, offline, explicitRepo);
                 if (useDocker) {
-                    System.err.println("WARNING: Docker mode runs builds in a hardened container (runtime UNVERIFIED without live daemon), "
-                            + "but MavenTreeResolver still executes on the host before Docker builds and may run .mvn/extensions.xml or project-controlled code.");
+                    System.err.println("WARNING: Docker mode applies hardened container controls (runtime isolation depends on the host daemon; "
+                            + "validated against local rootless Docker on Linux, not universally verified across all environments), "
+                            + "and MavenTreeResolver still executes on the host before Docker builds and may run .mvn/extensions.xml or project-controlled code.");
                 }
                 List<String> goals = List.of(goalsCsv.split(",")).stream()
                         .map(String::trim).filter(s -> !s.isEmpty()).toList();
