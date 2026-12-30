@@ -44,7 +44,7 @@ mvn -B -ntp clean verify
 
 Output executable JAR: `target/bumptrace-0.1.0-SNAPSHOT.jar`.
 
-Latest verified test run (`mvn -B -ntp clean verify`, **`BUILD SUCCESS` in `43.857 s`**): **`71` tests run, `0` failures, `0` errors, `0` skipped** across 15 test classes (`BumpTraceServerTest`: 2, `BytecodeApiDifferTest`: 4, `CounterfactualInvestigatorTest`: 10, `DependencyDifferTest`: 2, `FailureClassifierTest`: 6, `GitRepoFetcherTest`: 3, `LocalIsolatedBuildRunnerTest`: 2, `LogSanitizerAndStreamingTest`: 3, `ModuleLocalCounterfactualTest`: 6, `MultiModuleDependencyTest`: 7, `Phase42HardeningTest`: 3, `Phase4RegressionTest`: 11, `PomPatcherTest`: 4, `ReportWritersTest`: 3, `ZipSafetyExtractorTest`: 5).
+Latest verified test run (`mvn -B clean verify`, OpenJDK 21, **`BUILD SUCCESS` in `49.529 s`**): **`103` tests run, `0` failures, `0` errors, `0` skipped** across 21 test classes (including Phase 9D, 10A, 10B, 10C, 10E rootless identity guard, and Phase 11 adversarial/report-integrity regression suites).
 
 CI workflow: `.github/workflows/ci.yml` runs `mvn -B -ntp clean verify` on a cross-platform Java 21 matrix (`ubuntu-latest`, `macos-latest`, `windows-latest`) using `actions/checkout@v5` and `actions/setup-java@v5` with Maven caching. Baseline Run #5 ([`52506826600`](https://github.com/prayaglohakare-stack/BumpTrace/actions/runs/52506826600), commit `6b2c444067161555553aee8d3446390e330bf29e`, prior `clean test package` command) passed on all three platforms (`ubuntu-latest`, `macos-latest`, `windows-latest`).
 
@@ -212,16 +212,42 @@ Regenerated benchmark outputs (`report.json`, `report.html`, `cli-output.txt`, `
 
 ---
 
-## Execution Modes & Docker Limitation
+## Execution Modes & Docker Validation Matrix
 
-- **Local temporary-copy execution (`LOCAL_ISOLATED_TEMP_COPY`, active default):** Copies the target project (excluding `.git` and `target`) into a fresh ephemeral temp directory before running baseline, breaking, and each counterfactual Maven build, leaving the source checkout untouched. This is **not** OS or container isolation: builds share the host OS, network, and Maven cache (`~/.m2/repository`).
-- **Docker execution (`--use-docker`):** `DockerBuildRunner` checks `docker info` explicitly before invoking `docker run`. On hosts where `unix:///var/run/docker.sock` returns `permission denied` or the daemon is unreachable, BumpTrace reports `ENVIRONMENT_ERROR` and exits with code `2`. **Containerized execution has not been tested end-to-end against a live Docker daemon.**
+- **Local temporary-copy execution (`LOCAL_ISOLATED_TEMP_COPY`, active default):** Copies the target project (excluding `.git` and `target`, refusing symlinks that escape the source workspace) into a fresh ephemeral temp directory before running baseline, breaking, and each counterfactual Maven build, leaving the source checkout untouched. This is **not** OS or container isolation: builds share the host OS and network. By default they share `~/.m2/repository` (`SHARED_HOST`); pass `--isolated-session-repo` (`SESSION_ISOLATED`) or `--local-repo <path>` (`USER_LOCAL_REPO`) to isolate Maven repository state.
+- **Docker execution (`--use-docker`):** `DockerBuildRunner` applies hardened container controls (`--cap-drop=ALL`, `--security-opt=no-new-privileges`, `--read-only`, `noexec` `/tmp` tmpfs, CPU/memory/PID limits, offline `--network=none`, explicit/session repository bind mounts, and bounded container cleanup). It probes `docker info` and the active endpoint (`DOCKER_HOST` or `docker context inspect`) before running; on rootless Docker it permits container user `0:0` (which maps to the invoking unprivileged host UID) **only** when the endpoint is a local `unix://` socket owned by the invoking host UID, and pins `DOCKER_HOST` across `docker info` and `docker run`.
+
+| Environment | Status | Notes |
+|---|---|---|
+| Local rootless Docker on Linux | **Runtime validated** | Verified non-root host UID mapping, `CapEff=0`, `NoNewPrivs=1`, read-only rootfs, `noexec` `/tmp`, cgroup limits, `--network=none`, `--isolated-session-repo`, and cleanup (`0` leftover containers/session repos). |
+| Rootful Docker daemon | **Not runtime validated** | Non-root numeric UID/GID validation is unit-tested; live rootful daemon execution has not been verified. |
+| macOS / Windows Docker | **Not runtime validated** | CI runs `mvn -B -ntp clean verify` on Ubuntu, macOS, and Windows (Java 21), but live Docker containers have not been verified on macOS or Windows. |
+| Full-pipeline sandboxing | **Not provided** | `MavenTreeResolver` still executes on the host before Docker builds and may run `.mvn/extensions.xml` or project-controlled code. |
+
+### Reproducibility: Controlled vs Uncontrolled Variables
+
+- **Controlled / recorded by BumpTrace:** Fresh workspace copy per attempt, explicit `--goals` and `--java-home`, optional `--isolated-session-repo` / `--local-repo`, `--offline`, repeat confirmations (`--repeat-confirmations`), and non-secret SHA-256 fingerprints of `~/.m2/settings.xml`, `~/.m2/toolchains.xml`, `.mvn/maven.config`, `.mvn/extensions.xml`, and detected dynamic version ranges.
+- **Uncontrolled / disclosed limitations:** External repository contents and upstream metadata, `SNAPSHOT` resolution, Maven plugins and `.mvn/extensions.xml` execution, host-level `settings.xml` mirrors/profiles when present, online Docker outbound network access, lack of per-mount disk quotas, and unverified native JNI compatibility with `noexec` `/tmp`.
+
+### Controlled End-to-End Fixture Demo (Fresh Checkout)
+
+`scripts/run_phase11_fixtures.py` runs 8 self-contained Maven fixtures (A–H: compilation regression, test regression, compatible upgrade, unrelated source failure, multi-module child regression, transitive mediation, offline missing artifact, and flaky test) through the shaded CLI JAR using an isolated temporary Maven repository.
+
+```bash
+export JAVA_HOME=/path/to/openjdk-21
+mvn -B clean verify
+python3 scripts/run_phase11_fixtures.py
+# Optional: persist generated JSON/HTML reports outside the repo
+# python3 scripts/run_phase11_fixtures.py --output-dir /tmp/bumptrace-demo-reports
+```
+
+In Fixture G (missing artifact with `--offline`), BumpTrace correctly reports `ENVIRONMENT_ERROR` (exit `2`) because Maven emits `Cannot access ... in offline mode`, distinguishing a missing offline cache entry from an online dependency-resolution regression.
 
 ---
 
 ## Known Limitations
 
-1. **Docker execution untested end-to-end:** `DockerBuildRunner` shares the tested `BuildRunner.executeWithTimeout(...)` implementation, but could not be run against a live container because `unix:///var/run/docker.sock` returned `permission denied` on the verification host.
+1. **Docker runtime coverage & host-side resolution:** Local rootless Docker on Linux has been runtime-validated, but rootful Docker, macOS Docker, and Windows Docker remain unverified. `MavenTreeResolver` executes on the host before Docker builds, online Docker mode allows outbound network access, no per-mount disk quota is implemented, and native JNI compatibility with `noexec` `/tmp` has not been established.
 2. **Benchmark coverage (`5` `CONFIRMED_CAUSE` + `2` `REPRODUCED_BUT_UNCONFIRMED`):** All five BUMP failure categories have been reproduced end-to-end across selected cases (`8` attempted; `1` unavailable GitHub repo `artipie/http`). These selected cases are **not** a statistically representative accuracy evaluation. `DEPENDENCY_LOCK_FAILURE` remains `REPRODUCED_BUT_UNCONFIRMED` (no lockfile-aware diff/patch), and `cucumber-reporting` remained `REPRODUCED_BUT_UNCONFIRMED` (flaky `1/2` confirmation).
 3. **No delta debugging:** Version-reversion experiments revert one `VERSION_CHANGED` dependency at a time. **Delta debugging for coupled multi-dependency upgrades is not implemented** and remains future work. Automated added-transitive `<exclusion>` experiments locate triggers only and do not guarantee runtime safety or OSGi resolution compatibility.
 4. **Bytecode comparison limits:** OW2 ASM `BytecodeApiDiffer` separates relocated classes (from newly added companion JARs), public/protected bridge-method matches, and non-constructor superclass moves inside `postApi`. It still does not inspect external superclass JARs, distinguish intentional visibility narrowing from deletion, or detect behavioral/runtime regressions; remaining items are labeled as **unmatched signatures**, not definitive breaking API removals.
@@ -235,7 +261,7 @@ Regenerated benchmark outputs (`report.json`, `report.html`, `cli-output.txt`, `
 | Path | Description |
 |---|---|
 | `src/main/java/dev/bumptrace/` | Modular Java 21 prototype (`resolver`, `bytecode`, `runner`, `experiment`, `report`, `model`, `service`, `server`, `BumpTraceCli`) |
-| `src/test/java/dev/bumptrace/` | JUnit 5 automated test suite (`71` tests across 15 classes) |
+| `src/test/java/dev/bumptrace/` | JUnit 5 automated test suite (`103` tests across 21 classes) |
 | `docs/` | Multi-page website for GitHub Pages (`/docs`), including `/analyze/` UI |
 | `docs/demo/assertj-guava-0968864d08/` | Self-contained copies of recorded report & logs for GitHub Pages |
 | `.github/workflows/ci.yml` | GitHub Actions CI (`mvn -B -ntp clean verify` on Java 21: Ubuntu, macOS, Windows) |

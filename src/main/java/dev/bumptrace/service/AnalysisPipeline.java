@@ -238,7 +238,11 @@ public final class AnalysisPipeline {
                     + " of " + eligibleBytecodeDiffCount + " version-changed dependency(ies); "
                     + (eligibleBytecodeDiffCount - bytecodeDiffs.size()) + " skipped (maxBytecodeDiffs=" + Math.max(0, maxBytecodeDiffs) + ").");
         }
-        long eligibleReversions = depDiff.changed().stream().filter(c -> c.kind() == ChangeKind.VERSION_CHANGED).count();
+        long eligibleReversions = depDiff.changed().stream()
+                .filter(c -> c.kind() == ChangeKind.VERSION_CHANGED)
+                .map(DependencyChange::identityKey)
+                .distinct()
+                .count();
         if (bothTreesResolved && !experiments.isEmpty() && eligibleReversions > experiments.size()) {
             findings.add("Reversion experiment coverage capped: tested " + experiments.size()
                     + " of " + eligibleReversions + " VERSION_CHANGED candidate(s); "
@@ -266,12 +270,20 @@ public final class AnalysisPipeline {
                     + " (< 2); single-run confirmations provide weaker protection against flaky tests.");
         }
         if (mavenGoals.stream().anyMatch(g -> "install".equals(g) || g.endsWith(":install"))) {
-            findings.add("Warning: Maven goal includes 'install', which writes into the shared ~/.m2/repository and may affect subsequent runs.");
+            if (RepositoryMode.SHARED_HOST.name().equals(reproducibility.repositoryMode())) {
+                findings.add("Warning: Maven goal includes 'install', which writes into the shared ~/.m2/repository and may affect subsequent runs.");
+            } else {
+                findings.add("Note: Maven goal includes 'install', which writes into the configured "
+                        + reproducibility.repositoryMode() + " repository for this session.");
+            }
         }
         boolean hasSnapshot = depDiff.changed().stream().anyMatch(c -> c.newVersion().contains("SNAPSHOT") || c.previousVersion().contains("SNAPSHOT"))
                 || depDiff.added().stream().anyMatch(e -> e.coord().version().contains("SNAPSHOT"));
         if (hasSnapshot) {
-            findings.add("Warning: SNAPSHOT dependency version(s) detected; shared ~/.m2/repository resolution may vary across runs.");
+            String repoDesc = RepositoryMode.SHARED_HOST.name().equals(reproducibility.repositoryMode())
+                    ? "shared ~/.m2/repository"
+                    : reproducibility.repositoryMode() + " repository";
+            findings.add("Warning: SNAPSHOT dependency version(s) detected; resolution in " + repoDesc + " may vary across runs.");
         }
         if (buildRunner instanceof DockerBuildRunner) {
             findings.add("Warning: Docker mode does NOT sandbox the full analysis pipeline — MavenTreeResolver still executes on the host before containerized builds.");
@@ -495,8 +507,12 @@ public final class AnalysisPipeline {
 
     private List<String> buildLimitations(EnvironmentStatus env, String repositoryMode) {
         List<String> lims = new ArrayList<>();
-        if (!env.dockerDaemonAccessible()) {
-            lims.add("Docker daemon is not accessible on this host; builds ran via local temporary-copy execution sharing ~/.m2/repository (not containerized isolation).");
+        if (!(buildRunner instanceof DockerBuildRunner)) {
+            if (RepositoryMode.SHARED_HOST.name().equals(repositoryMode)) {
+                lims.add("Builds ran via local temporary-copy execution sharing ~/.m2/repository (not containerized isolation).");
+            } else {
+                lims.add("Builds ran via local temporary-copy execution using " + repositoryMode + " repository mode (not containerized isolation).");
+            }
         }
         if (buildRunner instanceof DockerBuildRunner dr) {
             lims.add("Docker mode executes MavenTreeResolver on the host before containerized builds; it is not a full-pipeline sandbox. "

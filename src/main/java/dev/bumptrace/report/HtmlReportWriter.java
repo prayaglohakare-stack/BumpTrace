@@ -62,7 +62,7 @@ public final class HtmlReportWriter {
         appendBuildComparison(sb, pre, brk);
         appendExperiments(sb, experiments, exclusions);
         appendBytecodeAnalysis(sb, bytecodeDiffs);
-        appendEvidenceExplorer(sb, diff, changed, added, removed, pre, brk, experiments, exclusions, bytecodeDiffs, keyFindings, env);
+        appendEvidenceExplorer(sb, diff, changed, added, removed, pre, brk, experiments, exclusions, bytecodeDiffs, keyFindings, env, report.reproducibility());
         appendLimitations(sb, limitations);
 
         sb.append("</main>\n");
@@ -712,7 +712,7 @@ public final class HtmlReportWriter {
         sb.append("<div class=\"build-card-head\"><h3>").append(esc(title)).append("</h3>")
                 .append(statusBadge(outcome.status())).append("</div>")
                 .append("<div class=\"kv-grid\">")
-                .append("<div><div class=\"kv-label\">Category</div><div class=\"kv-val\">").append(esc(outcome.failureCategory().name())).append("</div></div>")
+                .append("<div><div class=\"kv-label\">Category</div><div class=\"kv-val\">").append(esc(outcome.failureCategory() != null ? outcome.failureCategory().name() : "UNKNOWN")).append("</div></div>")
                 .append("<div><div class=\"kv-label\">Exit code</div><div class=\"kv-val\">").append(outcome.exitCode()).append("</div></div>")
                 .append("<div><div class=\"kv-label\">Duration</div><div class=\"kv-val\">").append(formatMs(outcome.durationMs())).append("</div></div>")
                 .append("<div><div class=\"kv-label\">JDK</div><div class=\"kv-val\">").append(esc(safe(outcome.javaVersionUsed(), "unknown"))).append("</div></div>")
@@ -839,7 +839,8 @@ public final class HtmlReportWriter {
                                         List<ExclusionExperimentResult> exclusions,
                                         List<BytecodeDiffResult> bytecodeDiffs,
                                         List<String> keyFindings,
-                                        EnvironmentStatus env) {
+                                        EnvironmentStatus env,
+                                        dev.bumptrace.runner.ReproducibilityInspector.ReproducibilityInfo reproducibility) {
         sb.append("<section id=\"evidence\" class=\"section\">")
                 .append("<div class=\"section-head\"><h2 class=\"section-title\">Evidence explorer</h2>")
                 .append("<p class=\"section-sub\">Expand any section to inspect full dependency tables, experiment outputs, build logs, and bytecode entries.</p></div>");
@@ -862,7 +863,7 @@ public final class HtmlReportWriter {
                     sb.append("<tr><td><code>").append(esc(c.gaKey())).append("</code></td>")
                             .append("<td>").append(c.direct() ? "Direct" : "Transitive").append("</td>")
                             .append("<td><code>").append(esc(c.previousVersion())).append("</code> &rarr; <code>").append(esc(c.newVersion())).append("</code>")
-                            .append(c.previousScope().equals(c.newScope()) ? "" : " (scope " + esc(c.previousScope()) + " → " + esc(c.newScope()) + ")")
+                            .append(java.util.Objects.equals(c.previousScope(), c.newScope()) ? "" : " (scope " + esc(safe(c.previousScope(), "unknown")) + " → " + esc(safe(c.newScope(), "unknown")) + ")")
                             .append("</td><td>").append(c.previousDepth()).append(" &rarr; ").append(c.newDepth())
                             .append("</td><td><code>").append(esc(String.join(" → ", safeList(c.postPath())))).append("</code></td></tr>");
                 }
@@ -945,7 +946,7 @@ public final class HtmlReportWriter {
                             .append("<div class=\"table-wrap\"><table><thead><tr><th>Type</th><th>Owner</th><th>Signature</th></tr></thead><tbody>");
                     for (int i = 0; i < shown; i++) {
                         var ch = changes.get(i);
-                        sb.append("<tr><td><span class=\"badge badge-warn\">").append(esc(ch.type().name()))
+                        sb.append("<tr><td><span class=\"badge badge-warn\">").append(esc(ch.type() != null ? ch.type().name() : "UNKNOWN"))
                                 .append("</span></td><td><code>").append(esc(ch.ownerClass()))
                                 .append("</code></td><td><code>").append(esc(ch.signatureDisplay())).append("</code></td></tr>");
                     }
@@ -988,6 +989,20 @@ public final class HtmlReportWriter {
                     .append("<div><div class=\"kv-label\">OS</div><div class=\"kv-val\">").append(esc(safe(env.osInfo(), "unknown"))).append("</div></div>")
                     .append("<div><div class=\"kv-label\">Execution mode</div><div class=\"kv-val\">").append(esc(safe(env.activeIsolationMode(), "unknown"))).append("</div></div>")
                     .append("</div><p class=\"exp-sub\"><strong>Docker status:</strong> ").append(esc(safe(env.dockerNote(), "not probed"))).append("</p>");
+        }
+        if (reproducibility != null) {
+            sb.append("<div class=\"log-label\" style=\"margin-top:16px\">Reproducibility fingerprints</div><div class=\"kv-grid\" style=\"margin-top:8px\">")
+                    .append("<div><div class=\"kv-label\">Repository mode</div><div class=\"kv-val\">").append(esc(safe(reproducibility.repositoryMode(), "unknown"))).append("</div></div>")
+                    .append("<div><div class=\"kv-label\">Goals</div><div class=\"kv-val\">").append(esc(reproducibility.mavenGoals().isEmpty() ? "none" : String.join(" ", reproducibility.mavenGoals()))).append("</div></div>")
+                    .append("<div><div class=\"kv-label\">Host settings.xml</div><div class=\"kv-val\">").append(esc(formatFingerprint(reproducibility.hostSettingsPresent(), reproducibility.hostSettingsSha256()))).append("</div></div>")
+                    .append("<div><div class=\"kv-label\">Host toolchains.xml</div><div class=\"kv-val\">").append(esc(formatFingerprint(reproducibility.hostToolchainsPresent(), reproducibility.hostToolchainsSha256()))).append("</div></div>")
+                    .append("<div><div class=\"kv-label\">Project .mvn/maven.config</div><div class=\"kv-val\">").append(esc(formatFingerprint(reproducibility.projectMavenConfigPresent(), reproducibility.projectMavenConfigSha256()))).append("</div></div>")
+                    .append("<div><div class=\"kv-label\">Project .mvn/extensions.xml</div><div class=\"kv-val\">").append(esc(formatFingerprint(reproducibility.projectExtensionsPresent(), reproducibility.projectExtensionsSha256()))).append("</div></div>")
+                    .append("</div>");
+            if (!reproducibility.dynamicVersionRanges().isEmpty()) {
+                sb.append("<p class=\"exp-sub\"><strong>Dynamic version ranges:</strong> <code>")
+                        .append(esc(String.join(", ", reproducibility.dynamicVersionRanges()))).append("</code></p>");
+            }
         }
         sb.append("</div></details></section>\n");
     }
@@ -1146,6 +1161,16 @@ public final class HtmlReportWriter {
             case OTHER_BUILD_FAILURE -> "Build failure";
             case NONE -> "No failure";
         };
+    }
+
+    private static String formatFingerprint(boolean present, String sha256) {
+        if (!present) {
+            return "absent";
+        }
+        if (isBlank(sha256)) {
+            return "present";
+        }
+        return "present (sha256:" + (sha256.length() > 12 ? sha256.substring(0, 12) : sha256) + ")";
     }
 
     private static String formatMs(long ms) {
