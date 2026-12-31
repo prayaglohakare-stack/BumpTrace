@@ -33,7 +33,7 @@ BumpTrace is a Maven-focused Java dependency-regression investigation tool. It d
 - **Java:** **OpenJDK 21** required (`maven.compiler.release=21`). On hosts where another JDK (such as OpenJDK 25) is the system default, set `JAVA_HOME` explicitly to your JDK 21 installation before building and running.
 - **Maven:** Apache Maven 3.9+ (verified on `3.9.12`).
 - **Network access:** Required on first run to resolve Maven Central artifacts into `~/.m2/repository` (subsequent runs can pass `--offline`).
-- **Docker (optional):** BumpTrace probes `docker info` honestly. If the daemon socket is unavailable or permission is denied, `--use-docker` reports `ENVIRONMENT_ERROR` and exits with code `2`. The Docker execution path has **not** been tested against a live daemon.
+- **Docker (optional):** BumpTrace probes `docker info` and the active endpoint honestly. Local **rootless Docker on Linux** has been runtime-validated (see [Execution Modes & Docker Validation Matrix](#execution-modes--docker-validation-matrix)); **rootful, macOS, and Windows Docker runtimes have not been validated**. If the daemon socket is unavailable or permission is denied, `--use-docker` reports `ENVIRONMENT_ERROR` and exits with code `2`.
 
 ---
 
@@ -137,13 +137,13 @@ On startup, the server prints a **random 256-bit local API token** once to stdou
 
 ## Validated BUMP Benchmark Cases (`5` `CONFIRMED_CAUSE` + `2` `REPRODUCED_BUT_UNCONFIRMED`)
 
-Out of **571** BUMP dataset records (**8** attempted total across Phases 1–7; `1` unavailable GitHub repo `artipie/http` PR #552), BumpTrace has reproduced **all 5 BUMP failure categories** end-to-end (`--goals verify --repeat-confirmations 2`). The `71` JUnit 5 tests and synthetic fixtures are **not** counted as benchmark cases, and these selected cases are **not** a general accuracy percentage.
+Out of **571** BUMP dataset records (**8** attempted total across Phases 1–7; `1` unavailable GitHub repo `artipie/http` PR #552), BumpTrace has reproduced **all 5 BUMP failure categories** end-to-end (`--goals verify --repeat-confirmations 2`). The `103` JUnit 5 tests and `8` synthetic Phase 11 fixtures are **not** counted as benchmark cases, and these selected cases are **not** a general accuracy percentage.
 
 ### `CONFIRMED_CAUSE` (`5` cases, all `2/2` repeat confirmations)
 
 | Case | Category | Update | JDK Tested (BUMP) | ASM Diff | Artifacts |
 |---|---|---|---|---|---|
-| `assertj/assertj-guava` PR #98 (`0968864d08`) | `ENFORCER_FAILURE` | `assertj-core` `3.22.0 → 3.23.0` | OpenJDK `21` (`11`) | `20` unmatched, `2,260` relocated *(exclusion `TRIGGER_LOCATED`, not safe fix)* | [`examples/assertj-guava-0968864d08/`](examples/assertj-guava-0968864d08/) |
+| `assertj/assertj-guava` PR #98 (`0968864d08`) | `ENFORCER_FAILURE` | `assertj-core` `3.22.0 → 3.23.0` | OpenJDK `21` (`11`) | `17` unmatched, `2,260` relocated *(exclusion `TRIGGER_LOCATED`, not safe fix)* | [`examples/assertj-guava-0968864d08/`](examples/assertj-guava-0968864d08/) |
 | `simplelocalize/simplelocalize-cli` PR #74 (`0a11c04038`) | `COMPILATION_FAILURE` | `snakeyaml` `1.24 → 2.0` | OpenJDK `21` (`11`) | `52` unmatched, `10` moved to superclass | [`examples/simplelocalize-cli-0a11c04038/`](examples/simplelocalize-cli-0a11c04038/) |
 | `feedzai/pdb` PR #364 (`04c07b066b`) | `TEST_FAILURE` | `slf4j-api` `1.7.36 → 2.0.4` | OpenJDK `21` (`11`) | `12` unmatched | [`examples/pdb-04c07b066b/`](examples/pdb-04c07b066b/) |
 | `jcabi/jcabi-http` PR #408 (`bd46a7fe95`) | `TEST_FAILURE` | `jackson-databind` `2.14.1 → 2.15.2` | Temurin `11.0.33.1` (`11`) | `42` unmatched | [`examples/jcabi-http-bd46a7fe95/`](examples/jcabi-http-bd46a7fe95/) |
@@ -191,7 +191,7 @@ java -jar target/bumptrace-0.1.0-SNAPSHOT.jar analyze \
 | Version reversion | Pin `org.assertj:assertj-core -> 3.22.0` | `true` (`3.22.0`) | `PASS` (`0`) | `17,219 ms` (`14.993 s` Maven) | **`CONFIRMED_CAUSE`** |
 | Automated exclusion | Exclude `net.bytebuddy:byte-buddy` from `org.assertj:assertj-core` | `true` (absent) | `PASS` (`0`) | `17,779 ms` (`15.647 s` Maven) | **`TRIGGER_LOCATED`** *(not a safe fix)* |
 
-Docker probe (`--use-docker --goals verify`): `ENVIRONMENT_ERROR` (`exit 2`, `unix:///var/run/docker.sock` permission denied).
+Historical Docker probe snapshot (`--use-docker --goals verify`, recorded earlier before rootless Docker was configured): `ENVIRONMENT_ERROR` (`exit 2`, `unix:///var/run/docker.sock` permission denied). Local rootless Docker on Linux has since been runtime-validated; see the matrix below.
 
 ### Independent Byte Buddy `<exclusion>` Log Evidence (`byte-buddy-exclusion-experiment.txt`)
 
@@ -268,18 +268,18 @@ In Fixture G (missing artifact with `--offline`), BumpTrace correctly reports `E
 | `src/main/java/dev/bumptrace/` | Modular Java 21 prototype (`resolver`, `bytecode`, `runner`, `experiment`, `report`, `model`, `service`, `server`, `BumpTraceCli`) |
 | `src/test/java/dev/bumptrace/` | JUnit 5 automated test suite (`103` tests across 21 classes) |
 | `docs/` | Multi-page website for GitHub Pages (`/docs`), including `/analyze/` UI |
-| `docs/demo/assertj-guava-0968864d08/` | Self-contained copies of recorded report & logs for GitHub Pages |
+| `docs/demo/` | Self-contained sanitized copies of all 7 BUMP case reports (+ Phase 8 Kauri) for GitHub Pages |
 | `.github/workflows/ci.yml` | GitHub Actions CI (`mvn -B -ntp clean verify` on Java 21: Ubuntu, macOS, Windows) |
+| `.github/workflows/pages.yml` | GitHub Pages deployment workflow for `docs/` (requires repo Pages setting enabled) |
 | `LICENSE` | MIT License (`Copyright (c) 2026 Prayag Lohakare`) |
-| `docs/research/phase1-bump-research.md` | BUMP benchmark research, tool comparison & case justification |
-| `examples/assertj-guava-0968864d08/` | Baseline live diagnostic output + `byte-buddy-exclusion-experiment.txt` |
+| `docs/research/phase1-bump-research.md` | BUMP benchmark research, tool comparison & case justification (historical Phases 1–9B log) |
+| `examples/` | Recorded sanitized diagnostic outputs across all 7 BUMP cases (+ Phase 8 Kauri) |
 | `docs/diagrams/` | Architecture & workflow vector SVGs and rendered PNGs |
 | `docs/template/openverse-r2-template3-editable.docx` | Untouched original OpenVerse project report template |
-| `scripts/` | Python scripts for building DOCX and PDF reports |
-| `tasks/` | Development plan and task checklist |
+| `scripts/` | Controlled end-to-end fixture runner (`run_phase11_fixtures.py`) |
 
 ---
 
 ## AI Usage Disclosure
 
-Google Antigravity (Gemini) assisted with benchmark lookup, Java/JUnit 5 scaffolding, bug fixes, SVG diagram drafting, and report formatting. All Maven builds, unit tests, benchmark reproductions, Byte Buddy exclusion experiments, `javap` inspections, Docker unavailability checks, JSON/HTML outputs, and Playwright (Chromium) screenshots were executed locally and verified directly from tool output. BumpTrace itself contains no runtime AI/LLM components.
+Google Antigravity (Gemini) assisted with benchmark lookup, Java/JUnit 5 scaffolding, bug fixes, SVG diagram drafting, and documentation formatting. All Maven builds, `103/103` unit/integration tests, `8/8` controlled fixtures, benchmark reproductions, Byte Buddy exclusion experiments, `javap` inspections, rootless Docker runtime validations, JSON/HTML outputs, and Playwright screenshots were executed locally and verified directly from tool output. BumpTrace itself contains no runtime AI/LLM components.

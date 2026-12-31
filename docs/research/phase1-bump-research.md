@@ -215,3 +215,7 @@ Installed user-local **Eclipse Temurin JDK `11.0.33.1+1`** (`OpenJDK11U-jdk_x64_
 - **OpenJDK 21 (`mvn -B -ntp clean verify`):** **`71` tests passed, `0` failures, `0` errors, `0` skipped** (`BUILD SUCCESS` in `43.857 s`; original `65` + `6` in `ModuleLocalCounterfactualTest`).
 - **Kauri regression (Temurin `jdk-11.0.33.1+1`, output `<temp-dir>/`):** `4/4` modules analyzed, `[pom.xml] Pinned direct <dependency> cc.funkemunky.utils:lombok -> 1.18.0` (`SHARED_INHERITED`), verified across all `4` modules with zero unrelated side effects, **`CONFIRMED_CAUSE` (`2/2`)**. Existing `examples/kauri-919c808279/` and `examples/kauri-phase8-919c808279/` preserved untouched.
 - **Benchmark counts (unchanged):** `8` attempted out of `571` BUMP records (`5` `CONFIRMED_CAUSE`, `2` `REPRODUCED_BUT_UNCONFIRMED`, `1` unavailable).
+
+---
+
+> **Current Status Note:** This document preserves the historical Phase 1–9B research log and test counts as recorded at each milestone. As of Phase 11 &amp; OpenVerse Round 3, BumpTrace passes **`103/103` automated JUnit 5 tests across `21` classes** (`mvn -B clean verify`, OpenJDK 21), **`8/8` controlled end-to-end Maven fixtures** (`scripts/run_phase11_fixtures.py`), and **local rootless Docker runtime validation on Linux** (rootful, macOS, and Windows Docker remain unverified; `MavenTreeResolver` still runs on the host before Docker builds). See [`README.md`](../../README.md) for the current summary.

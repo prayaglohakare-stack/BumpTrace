@@ -78,7 +78,7 @@
           <li><strong>Java 21</strong> (<code>maven.compiler.release=21</code>). If another JDK is your system default, point <code>JAVA_HOME</code> to OpenJDK 21 explicitly.</li>
           <li><strong>Apache Maven 3.9+</strong> (verified on <code>3.9.12</code>).</li>
           <li><strong>Network access</strong> on the first run to populate <code>~/.m2/repository</code>. Subsequent runs can pass <code>--offline</code>.</li>
-          <li><strong>Docker (optional):</strong> <code>--use-docker</code> probes <code>docker info</code> and exits <code>2</code> honestly if the socket is unavailable.</li>
+          <li><strong>Docker (optional):</strong> Local <strong>rootless Docker on Linux</strong> is runtime-validated; rootful, macOS, and Windows Docker remain unverified. <code>MavenTreeResolver</code> still runs on the host before Docker builds. If the socket is unavailable or denied, <code>--use-docker</code> exits <code>2</code> honestly.</li>
         </ul>
 
         <h2>Build and run automated tests</h2>
