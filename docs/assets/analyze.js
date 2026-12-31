@@ -451,7 +451,7 @@
       var logsText = logsRes.ok ? await logsRes.text() : '';
 
       statusBadge.className = 'badge ' + badgeClassFor(job.status);
-      statusBadge.textContent = job.status;
+      statusBadge.textContent = job.status === 'SUCCEEDED' ? 'SUCCEEDED (report ready)' : job.status;
       stageMsg.textContent = job.stageMessage || '';
       updateStepper(job.status);
 

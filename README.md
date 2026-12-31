@@ -14,11 +14,6 @@ BumpTrace is a Maven-focused Java dependency-regression investigation tool. It d
 
 **Secondary real-world case study:** `assertj/assertj-guava` (`0968864d08`) — `org.assertj:assertj-core` `3.22.0 → 3.23.0` introduced `net.bytebuddy:byte-buddy:1.12.10` transitively, rejected by Maven Enforcer (`ENFORCER_FAILURE`, not a bytecode compilation error) → `CONFIRMED_CAUSE` on reversion and `TRIGGER_LOCATED` (not a safe fix) on exclusion.
 
-**Judge & defence materials:**
-- [Judge explanation (30s / 90s / 3m)](docs/judge/JUDGE_EXPLANATION.md)
-- [Technical defence & 26-question bank](docs/judge/TECHNICAL_DEFENCE.md)
-- [3–5 minute video recording script](docs/judge/VIDEO_SCRIPT.md)
-
 ## Current Capabilities
 
 - **Direct & Transitive Dependency Diffing:** Resolves effective dependency trees via `maven-dependency-plugin:3.8.1:tree` (preserving parent POMs, BOMs, properties, and mediation rules) and surfaces **changed, added, and removed** dependencies with scopes and full provenance paths in CLI output, JSON findings, HTML KPI cards, and tables.
@@ -280,7 +275,6 @@ In Fixture G (missing artifact with `--offline`), BumpTrace correctly reports `E
 | `examples/assertj-guava-0968864d08/` | Baseline live diagnostic output + `byte-buddy-exclusion-experiment.txt` |
 | `docs/diagrams/` | Architecture & workflow vector SVGs and rendered PNGs |
 | `docs/template/openverse-r2-template3-editable.docx` | Untouched original OpenVerse project report template |
-| `docs/judge/` | Judge explanation, 26-question technical defence bank, and video script |
 | `scripts/` | Python scripts for building DOCX and PDF reports |
 | `tasks/` | Development plan and task checklist |
 

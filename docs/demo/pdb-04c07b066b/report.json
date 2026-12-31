@@ -1,0 +1,184 @@
+{
+  "schemaVersion" : "1.0",
+  "generatedAt" : "2026-12-29T11:40:54.610867387Z",
+  "toolVersion" : "0.1.0-SNAPSHOT",
+  "caseId" : "04c07b066b60a2e9d4f797b98dcd439a3a42f0b9",
+  "projectName" : "feedzai/pdb",
+  "preRef" : "9384f33b0c",
+  "breakingRef" : "04c07b066b",
+  "environment" : {
+    "javaVersion" : "21.0.13.1",
+    "javaHome" : "/usr/lib/jvm/java-21-openjdk-amd64",
+    "mavenVersion" : "Apache Maven 3.9.12",
+    "dockerCliAvailable" : true,
+    "dockerDaemonAccessible" : false,
+    "dockerNote" : "Docker CLI present (Docker version 29.10.2, build 57d3ebd), but daemon socket returned permission denied. Falling back to local temporary-copy Maven runner.",
+    "activeIsolationMode" : "LOCAL_ISOLATED_TEMP_COPY",
+    "osInfo" : "Linux 7.0.0-56-generic (amd64)"
+  },
+  "preBuild" : {
+    "label" : "pre-update",
+    "status" : "PASS",
+    "failureCategory" : "NONE",
+    "exitCode" : 0,
+    "durationMs" : 154972,
+    "command" : "/usr/bin/mvn -B -ntp verify",
+    "isolationMode" : "LOCAL_ISOLATED_TEMP_COPY",
+    "javaVersionUsed" : "java-21-openjdk-amd64",
+    "signatures" : [ ],
+    "logExcerpt" : "[INFO] Results:\n[INFO] \n[WARNING] Tests run: 291, Failures: 0, Errors: 0, Skipped: 13\n[INFO] \n[INFO] \n[INFO] --- jgitver:1.9.0:attach-modified-poms (default) @ pdb ---\n[INFO] \n[INFO] --- jar:3.1.2:jar (default-jar) @ pdb ---\n[INFO] Building jar: <temp-workspace>/target/pdb-0.0.0-NO_WORKTREE_AND_INDEX.jar\n[INFO] ------------------------------------------------------------------------\n[INFO] BUILD SUCCESS\n[INFO] ------------------------------------------------------------------------\n[INFO] Total time:  02:30 min\n[INFO] Finished at: 2026-12-29T17:05:35+05:30\n[INFO] ------------------------------------------------------------------------",
+    "notes" : "Build succeeded cleanly."
+  },
+  "breakingBuild" : {
+    "label" : "breaking-update",
+    "status" : "REPRODUCED_FAILURE",
+    "failureCategory" : "TEST_FAILURE",
+    "exitCode" : 1,
+    "durationMs" : 26939,
+    "command" : "/usr/bin/mvn -B -ntp verify",
+    "isolationMode" : "LOCAL_ISOLATED_TEMP_COPY",
+    "javaVersionUsed" : "java-21-openjdk-amd64",
+    "signatures" : [ "Tests run: 1, Failures: 0, Errors: 1, Skipped: 0, Time elapsed: 0.037 s <<< FAILURE! - in com.feedzai.commons.sql.abstraction.engine.impl.abs.EngineGeneralTest", "com.feedzai.commons.sql.abstraction.engine.impl.abs.EngineGeneralTest  Time elapsed: 0.037 s  <<< ERROR!", "Tests run: 1, Failures: 0, Errors: 1, Skipped: 0, Time elapsed: 0.004 s <<< FAILURE! - in com.feedzai.commons.sql.abstraction.engine.impl.abs.EngineCloseTest", "com.feedzai.commons.sql.abstraction.engine.impl.abs.EngineCloseTest  Time elapsed: 0.004 s  <<< ERROR!", "Tests run: 1, Failures: 0, Errors: 1, Skipped: 0, Time elapsed: 0.015 s <<< FAILURE! - in com.feedzai.commons.sql.abstraction.engine.impl.abs.BatchUpdateTest", "com.feedzai.commons.sql.abstraction.engine.impl.abs.BatchUpdateTest  Time elapsed: 0.015 s  <<< ERROR!", "Tests run: 94, Failures: 0, Errors: 3, Skipped: 10" ],
+    "logExcerpt" : "[ERROR] Tests run: 1, Failures: 0, Errors: 1, Skipped: 0, Time elapsed: 0.037 s <<< FAILURE! - in com.feedzai.commons.sql.abstraction.engine.impl.abs.EngineGeneralTest\n[ERROR] com.feedzai.commons.sql.abstraction.engine.impl.abs.EngineGeneralTest  Time elapsed: 0.037 s  <<< ERROR!\n[ERROR] Tests run: 1, Failures: 0, Errors: 1, Skipped: 0, Time elapsed: 0.004 s <<< FAILURE! - in com.feedzai.commons.sql.abstraction.engine.impl.abs.EngineCloseTest\n[ERROR] com.feedzai.commons.sql.abstraction.engine.impl.abs.EngineCloseTest  Time elapsed: 0.004 s  <<< ERROR!\n[ERROR] Tests run: 1, Failures: 0, Errors: 1, Skipped: 0, Time elapsed: 0.015 s <<< FAILURE! - in com.feedzai.commons.sql.abstraction.engine.impl.abs.BatchUpdateTest\n[ERROR] com.feedzai.commons.sql.abstraction.engine.impl.abs.BatchUpdateTest  Time elapsed: 0.015 s  <<< ERROR!\n[ERROR] Errors: \n[ERROR]   BatchUpdateTest.initStatic:143 ClassCast class org.slf4j.helpers.NOPLogger can...\n[ERROR]   EngineCloseTest.initStatic:102 ClassCast class org.slf4j.helpers.NOPLogger can...\n[ERROR]   EngineGeneralTest.initStatic:181 ClassCast class org.slf4j.helpers.NOPLogger c...\n[ERROR] Tests run: 94, Failures: 0, Errors: 3, Skipped: 10\n[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:2.22.2:test (default-test) on project pdb: There are test failures.\n[ERROR] \n[ERROR] Please refer to <temp-workspace>/target/surefire-reports for the individual test results.\n[ERROR] Please refer to dump files (if any exist) [date].dump, [date]-jvmRun[N].dump and [date].dumpstream.\n[ERROR] -> [Help 1]\n[ERROR] \n[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.\n[ERROR] Re-run Maven using the -X switch to enable full debug logging.\n[ERROR] \n[ERROR] For more information about the errors and possible solutions, please read the following articles:\n[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException",
+    "notes" : "Build exited with code 1."
+  },
+  "dependencyDiff" : {
+    "resolverUsed" : "maven-dependency-plugin:3.8.1:tree + aether-jar-resolver",
+    "preTotalCount" : 31,
+    "postTotalCount" : 31,
+    "changed" : [ {
+      "gaKey" : "org.slf4j:slf4j-api",
+      "groupId" : "org.slf4j",
+      "artifactId" : "slf4j-api",
+      "classifier" : "",
+      "previousVersion" : "1.7.36",
+      "newVersion" : "2.0.4",
+      "previousScope" : "compile",
+      "newScope" : "compile",
+      "direct" : true,
+      "previousDepth" : 1,
+      "newDepth" : 1,
+      "prePath" : [ "com.feedzai:pdb", "org.slf4j:slf4j-api" ],
+      "postPath" : [ "com.feedzai:pdb", "org.slf4j:slf4j-api" ],
+      "kind" : "VERSION_CHANGED"
+    } ],
+    "added" : [ ],
+    "removed" : [ ]
+  },
+  "bytecodeDiffs" : [ {
+    "artifactGa" : "org.slf4j:slf4j-api",
+    "previousVersion" : "1.7.36",
+    "newVersion" : "2.0.4",
+    "status" : "ANALYZED",
+    "note" : "Unmatched signatures reflect bytecode descriptors/visibility not matched in post JAR.",
+    "prePublicClasses" : 29,
+    "postPublicClasses" : 45,
+    "totalChangesCount" : 12,
+    "changes" : [ {
+      "type" : "REMOVED_CLASS",
+      "ownerClass" : "org.slf4j.event.EventRecodingLogger",
+      "memberName" : "",
+      "descriptor" : "",
+      "signatureDisplay" : "class org.slf4j.event.EventRecodingLogger"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "org.slf4j.event.LoggingEvent",
+      "memberName" : "getMarker",
+      "descriptor" : "()Lorg/slf4j/Marker;",
+      "signatureDisplay" : "org.slf4j.Marker org.slf4j.event.LoggingEvent.getMarker()"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "org.slf4j.event.SubstituteLoggingEvent",
+      "memberName" : "getMarker",
+      "descriptor" : "()Lorg/slf4j/Marker;",
+      "signatureDisplay" : "org.slf4j.Marker org.slf4j.event.SubstituteLoggingEvent.getMarker()"
+    }, {
+      "type" : "REMOVED_METHOD",
+      "ownerClass" : "org.slf4j.event.SubstituteLoggingEvent",
+      "memberName" : "setMarker",
+      "descriptor" : "(Lorg/slf4j/Marker;)V",
+      "signatureDisplay" : "void org.slf4j.event.SubstituteLoggingEvent.setMarker(org.slf4j.Marker)"
+    }, {
+      "type" : "NEW_ABSTRACT_METHOD",
+      "ownerClass" : "org.slf4j.event.LoggingEvent",
+      "memberName" : "getArguments",
+      "descriptor" : "()Ljava/util/List;",
+      "signatureDisplay" : "java.util.List org.slf4j.event.LoggingEvent.getArguments() [added abstract method]"
+    }, {
+      "type" : "NEW_ABSTRACT_METHOD",
+      "ownerClass" : "org.slf4j.event.LoggingEvent",
+      "memberName" : "getKeyValuePairs",
+      "descriptor" : "()Ljava/util/List;",
+      "signatureDisplay" : "java.util.List org.slf4j.event.LoggingEvent.getKeyValuePairs() [added abstract method]"
+    }, {
+      "type" : "NEW_ABSTRACT_METHOD",
+      "ownerClass" : "org.slf4j.event.LoggingEvent",
+      "memberName" : "getMarkers",
+      "descriptor" : "()Ljava/util/List;",
+      "signatureDisplay" : "java.util.List org.slf4j.event.LoggingEvent.getMarkers() [added abstract method]"
+    }, {
+      "type" : "NEW_ABSTRACT_METHOD",
+      "ownerClass" : "org.slf4j.spi.MDCAdapter",
+      "memberName" : "popByKey",
+      "descriptor" : "(Ljava/lang/String;)Ljava/lang/String;",
+      "signatureDisplay" : "String org.slf4j.spi.MDCAdapter.popByKey(String) [added abstract method]"
+    }, {
+      "type" : "NEW_ABSTRACT_METHOD",
+      "ownerClass" : "org.slf4j.spi.MDCAdapter",
+      "memberName" : "getCopyOfDequeByKey",
+      "descriptor" : "(Ljava/lang/String;)Ljava/util/Deque;",
+      "signatureDisplay" : "java.util.Deque org.slf4j.spi.MDCAdapter.getCopyOfDequeByKey(String) [added abstract method]"
+    }, {
+      "type" : "NEW_ABSTRACT_METHOD",
+      "ownerClass" : "org.slf4j.spi.MDCAdapter",
+      "memberName" : "clearDequeByKey",
+      "descriptor" : "(Ljava/lang/String;)V",
+      "signatureDisplay" : "void org.slf4j.spi.MDCAdapter.clearDequeByKey(String) [added abstract method]"
+    }, {
+      "type" : "NEW_ABSTRACT_METHOD",
+      "ownerClass" : "org.slf4j.spi.MDCAdapter",
+      "memberName" : "pushByKey",
+      "descriptor" : "(Ljava/lang/String;Ljava/lang/String;)V",
+      "signatureDisplay" : "void org.slf4j.spi.MDCAdapter.pushByKey(String, String) [added abstract method]"
+    }, {
+      "type" : "SUPERCLASS_CHANGED",
+      "ownerClass" : "org.slf4j.helpers.NOPLogger",
+      "memberName" : "",
+      "descriptor" : "",
+      "signatureDisplay" : "class org.slf4j.helpers.NOPLogger superclass org.slf4j.helpers.MarkerIgnoringBase -> org.slf4j.helpers.NamedLoggerBase"
+    } ],
+    "totalRelocatedClasses" : 0,
+    "relocatedClasses" : [ ],
+    "totalMovedToSuperclass" : 0,
+    "totalBridgeMatched" : 0
+  } ],
+  "experiments" : [ {
+    "candidateGa" : "org.slf4j:slf4j-api",
+    "testedVersion" : "1.7.36",
+    "originalBreakingVersion" : "2.0.4",
+    "direct" : true,
+    "intervention" : "Injected/updated <dependencyManagement> override org.slf4j:slf4j-api -> 1.7.36",
+    "goalsExecuted" : [ "verify" ],
+    "patchVerified" : true,
+    "patchVerificationNote" : "Verified resolved tree: org.slf4j:slf4j-api resolved to 1.7.36 (was 2.0.4).",
+    "buildOutcome" : {
+      "label" : "revert-slf4j-api-to-1.7.36",
+      "status" : "PASS",
+      "failureCategory" : "NONE",
+      "exitCode" : 0,
+      "durationMs" : 144607,
+      "command" : "/usr/bin/mvn -B -ntp verify",
+      "isolationMode" : "LOCAL_ISOLATED_TEMP_COPY",
+      "javaVersionUsed" : "java-21-openjdk-amd64",
+      "signatures" : [ ],
+      "logExcerpt" : "[INFO] Results:\n[INFO] \n[WARNING] Tests run: 291, Failures: 0, Errors: 0, Skipped: 13\n[INFO] \n[INFO] \n[INFO] --- jgitver:1.9.0:attach-modified-poms (default) @ pdb ---\n[INFO] \n[INFO] --- jar:3.1.2:jar (default-jar) @ pdb ---\n[INFO] Building jar: <temp-workspace>/target/pdb-0.0.0-NO_WORKTREE_AND_INDEX.jar\n[INFO] ------------------------------------------------------------------------\n[INFO] BUILD SUCCESS\n[INFO] ------------------------------------------------------------------------\n[INFO] Total time:  02:19 min\n[INFO] Finished at: 2026-12-29T17:08:34+05:30\n[INFO] ------------------------------------------------------------------------",
+      "notes" : "Build succeeded cleanly."
+    },
+    "verdict" : "CONFIRMED_CAUSE",
+    "evidence" : "Baseline pre-update passed, breaking build failed (TEST_FAILURE), resolved tree verified org.slf4j:slf4j-api=1.7.36, and executing verify restored PASS (exit 0) [attempts: 2/2 passed]."
+  } ],
+  "exclusionExperiments" : [ ],
+  "summaryVerdict" : "CONFIRMED_CAUSE — Verified reversion confirmed responsibility: org.slf4j:slf4j-api.",
+  "keyFindings" : [ "Dependency tree diff found 1 changed (1 direct, 0 transitive), 0 added, and 0 removed dependencies.", "Baseline build: PASS (NONE, exit 0, 154972 ms). Breaking build: REPRODUCED_FAILURE (TEST_FAILURE, exit 1, 26939 ms).", "ASM bytecode diff for org.slf4j:slf4j-api (1.7.36 -> 2.0.4): 12 unmatched signature(s), 0 relocated/unshaded class(es) [ANALYZED].", "Experiment [org.slf4j:slf4j-api -> 1.7.36, goals=verify, patchVerified=true]: CONFIRMED_CAUSE (PASS, exit 0)." ],
+  "limitations" : [ "Docker daemon is not accessible on this host; builds ran via local temporary-copy execution sharing ~/.m2/repository (not containerized isolation).", "Single-change reversion experiments test one VERSION_CHANGED dependency at a time; delta debugging for coupled updates is not implemented.", "Added transitive exclusion experiments locate build-failure triggers only; a TRIGGER_LOCATED pass does NOT mean excluding the dependency is a safe fix (separate resolvers such as OSGi bnd-resolver or runtime callers may still need it).", "ASM bytecode findings report unmatched signatures where descriptor, visibility, or external-superclass changes may not represent definitive breaking API removals.", "Relocation detection checks newly added post-update companion JARs; renamed classes or classes moved into unchanged JARs may remain unmatched." ]
+}

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BumpTrace Report —simplelocalize/simplelocalize-cli — 0a11c04038eae517540051dbf51f7f26b7221f20</title>
+  <title>BumpTrace Report — simplelocalize/simplelocalize-cli — 0a11c04038eae517540051dbf51f7f26b7221f20</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -58,7 +58,7 @@
       border-bottom: 1px solid var(--border);
     }
     .nav-inner {
-      max-width: 1120px; margin: 0 auto; padding: 11px 24px;
+      max-width: 1160px; margin: 0 auto; padding: 11px 24px;
       display: flex; align-items: center; justify-content: space-between; gap: 16px;
     }
     .nav-brand {
@@ -77,7 +77,7 @@
     .nav-links::-webkit-scrollbar { display: none; }
     .nav-links a { color: var(--text-secondary); text-decoration: none; white-space: nowrap; transition: color 0.16s ease; }
     .nav-links a:hover { color: var(--text-primary); }
-    .container { max-width: 1120px; margin: 0 auto; padding: 32px 24px 64px; }
+    .container { max-width: 1160px; margin: 0 auto; padding: 32px 24px 64px; }
     .section { margin-top: 28px; scroll-margin-top: 72px; }
     .section-head { margin-bottom: 14px; }
     .section-title {
@@ -103,9 +103,18 @@
     .inv-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-secondary); }
     .inv-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; font-size: 12px; color: var(--text-secondary); text-align: right; }
     @media (max-width: 720px) {
+      .nav-inner { flex-wrap: wrap; padding: 10px 14px; gap: 8px 12px; }
+      .nav-links { width: 100%; flex-wrap: wrap; gap: 6px 12px; overflow-x: visible; font-size: 12.5px; }
+      .nav-links a { padding: 3px 0; }
       .inv-right { align-items: flex-start; text-align: left; }
-      .container { padding: 20px 16px 48px; }
-      .inv-header, .panel { padding: 18px; }
+      .container { padding: 18px 14px 44px; overflow-x: clip; }
+      .inv-header, .panel, .exec-panel, .build-card, .exp-card, .limits-panel { padding: 16px; }
+      .badge { white-space: normal; max-width: 100%; }
+      .kv-grid { grid-template-columns: 1fr; }
+      pre.log-box { max-width: 100%; font-size: 11px; }
+      .table-wrap { max-width: 100%; overflow-x: auto; }
+      .prov-tree { max-width: 100%; overflow-x: auto; }
+      .cmd-line { max-width: 100%; overflow-x: auto; }
     }
     .chip {
       display: inline-flex; align-items: center; gap: 5px;
@@ -273,7 +282,7 @@
     tr:last-child td { border-bottom: none; }
     pre.log-box {
       margin: 8px 0 0; padding: 13px 15px; border-radius: var(--radius-sm);
-      background: #141C24; color: #E4EAF0;
+      background: #0F172A; color: #E2E8F0;
       font-family: var(--font-mono); font-size: 11.5px; line-height: 1.5;
       overflow-x: auto; max-height: 280px; white-space: pre;
     }
@@ -290,7 +299,7 @@
     .limits-panel li:last-child { margin-bottom: 0; }
     .empty-state { font-size: 13.5px; color: var(--text-secondary); margin: 0; }
     .report-footer {
-      max-width: 1120px; margin: 0 auto; padding: 22px 24px 40px;
+      max-width: 1160px; margin: 0 auto; padding: 22px 24px 40px;
       border-top: 1px solid var(--border); font-size: 12.5px; color: var(--text-secondary);
       display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
     }
@@ -308,6 +317,7 @@
 <main class="container">
 <section id="top" class="inv-header fade-in"><div><div class="inv-meta"><span>simplelocalize/simplelocalize-cli</span><span>&middot;</span><span class="badge badge-fail">REPRODUCED</span></div><h1 class="inv-title">simplelocalize/simplelocalize-cli</h1><div class="inv-meta"><span class="chip">Case: 0a11c04038eae517540051dbf51f7f26b7221f20</span><span class="chip">0f6ea0c6de &rarr; 0a11c04038</span></div></div><div class="inv-right"><div>BumpTrace <span class="mono">v0.1.0-SNAPSHOT</span></div><div>Schema <span class="mono">v1.0</span></div><div>Generated <span class="mono">2026-12-29T11:21:20.873488386Z</span></div><div>Mode <span class="mono">LOCAL_ISOLATED_TEMP_COPY</span></div></div></section>
 <section id="finding" class="section"><div class="exec-panel is-fail fade-in"><div class="exec-kicker"><span class="badge badge-fail">BREAKING UPDATE REPRODUCED</span><span class="chip">COMPILATION_FAILURE</span></div><h2 class="exec-headline">CONFIRMED_CAUSE — Verified reversion confirmed responsibility: org.yaml:snakeyaml.</h2><p class="exec-copy">The pre-update build passed, while the updated build failed with Compilation failure (exit 1). Changed direct dependency org.yaml:snakeyaml moved from 1.24 to 2.0. Verified version reversion restored a passing build.</p><div class="exec-metrics"><div class="metric"><div class="metric-label">Baseline / Breaking</div><div class="metric-val">PASS / REPRODUCED_FAILURE</div><div class="metric-hint">Failure: COMPILATION_FAILURE</div></div><div class="metric"><div class="metric-label">Dependency changes</div><div class="metric-val">1 changed / +0 / -0</div><div class="metric-hint">From resolved Maven trees</div></div><div class="metric"><div class="metric-label">Version reversion</div><div class="metric-val">CONFIRMED_CAUSE</div><div class="metric-hint">org.yaml:snakeyaml</div></div><div class="metric"><div class="metric-label">Exclusion probe</div><div class="metric-val">Not executed</div><div class="metric-hint">0 exclusion experiment(s)</div></div></div></div></section>
+<section class="section" aria-label="Manual evidence interpretation"><div class="callout-note"><strong>Manual note (not an automatically generated tool finding):</strong> Evidence interpretation: SnakeYAML 2.0 removed Constructor(Class), which ConfigurationLoader.java line 39 relies on. The automated evidence recorded above establishes the compilation error at <code>ConfigurationLoader.java:[39,64]</code>, 52 unmatched ASM signatures, and a verified reversion to <code>1.24</code> that restored a passing build.</div></section>
 <section id="provenance" class="section"><div class="section-head"><h2 class="section-title">Dependency provenance</h2><p class="section-sub">Generated directly from the resolved Maven dependency graph (<code>maven-dependency-plugin:3.8.1:tree + aether-jar-resolver</code>).</p></div><div class="panel"><div class="prov-list"><div class="prov-tree" role="group" aria-label="Dependency provenance path"><div class="prov-row" style="padding-left:0px"><span class="prov-node root">io.simplelocalize:simplelocalize-cli</span></div><div class="prov-row" style="padding-left:0px"><span class="prov-branch" aria-hidden="true"></span><span class="prov-node changed">org.yaml:snakeyaml</span><span class="prov-meta">1.24 → 2.0 (direct)</span></div><div class="prov-row" style="padding-left:24px"><span class="prov-branch" aria-hidden="true"></span><span class="prov-node outcome">Compilation failure</span><span class="prov-meta">observed build failure category</span></div></div></div></div></section>
 <section id="builds" class="section"><div class="section-head"><h2 class="section-title">Build comparison</h2><p class="section-sub">Baseline and breaking builds executed in fresh temporary copies of the project.</p></div><div class="two-col"><article class="build-card"><div class="build-card-head"><h3>Pre-update build</h3><span class="badge badge-pass">PASS</span></div><div class="kv-grid"><div><div class="kv-label">Category</div><div class="kv-val">NONE</div></div><div><div class="kv-label">Exit code</div><div class="kv-val">0</div></div><div><div class="kv-label">Duration</div><div class="kv-val">100,423 ms</div></div><div><div class="kv-label">JDK</div><div class="kv-val">java-21-openjdk-amd64</div></div></div><div class="dur-track" aria-hidden="true"><div class="dur-bar pass" style="width:100%"></div></div><div class="cmd-line" title="Executed command">/usr/bin/mvn -B -ntp verify</div></article><article class="build-card"><div class="build-card-head"><h3>Breaking update build</h3><span class="badge badge-fail">REPRODUCED_FAILURE</span></div><div class="kv-grid"><div><div class="kv-label">Category</div><div class="kv-val">COMPILATION_FAILURE</div></div><div><div class="kv-label">Exit code</div><div class="kv-val">1</div></div><div><div class="kv-label">Duration</div><div class="kv-val">8,718 ms</div></div><div><div class="kv-label">JDK</div><div class="kv-val">java-21-openjdk-amd64</div></div></div><div class="dur-track" aria-hidden="true"><div class="dur-bar fail" style="width:9%"></div></div><div class="cmd-line" title="Executed command">/usr/bin/mvn -B -ntp verify</div><p class="exp-sub" style="margin-top:10px">1 extracted failure signature(s) available in the Evidence explorer below.</p></article></div></section>
 <section id="experiments" class="section"><div class="section-head"><h2 class="section-title">Experimental verification</h2><p class="section-sub">Version reversion and transitive exclusion experiments are executed and reported separately. Every patched POM is re-verified with <code>dependency:tree</code> before running Maven goals.</p></div><div class="two-col"><div><h3 class="exp-block-title">Version reversion experiments <span class="badge badge-neutral">1</span></h3><article class="exp-card"><div class="exp-head"><div><div class="exp-target">org.yaml:snakeyaml</div><div class="exp-sub">Pinned direct &lt;dependency&gt; org.yaml:snakeyaml -&gt; 1.24</div></div><span class="badge badge-pass">CONFIRMED_CAUSE</span></div><div class="exp-facts"><span>Layer: <strong>Direct</strong></span><span>Tree verified: <strong>Verified</strong></span><span>Goals: <strong>verify</strong></span><span>Build: <strong>PASS (exit 0, 34,312 ms)</strong></span></div><p class="exp-evidence">Baseline pre-update passed, breaking build failed (COMPILATION_FAILURE), resolved tree verified org.yaml:snakeyaml=1.24, and executing verify restored PASS (exit 0) [attempts: 2/2 passed].</p></article></div><div><h3 class="exp-block-title">Added transitive exclusion experiments <span class="badge badge-neutral">0</span></h3><div class="callout-note"><strong>Trigger, not safe fix:</strong> A <code>TRIGGER_LOCATED</code> result means excluding the added transitive artifact satisfied the Maven build. Separate resolvers (such as OSGi <code>bnd-resolver</code>) or runtime callers may still require it.</div><div class="panel"><p class="empty-state">No transitive exclusion experiments were executed (no added transitive dependencies or build preconditions were not met).</p></div></div></div></section>

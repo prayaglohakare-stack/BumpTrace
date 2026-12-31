@@ -1,0 +1,25 @@
+[main] INFO org.eclipse.aether.internal.impl.DefaultArtifactResolver - Artifact cc.funkemunky.utils:lombok:jar:1.18.0 is present in the local repository, but cached from a remote repository ID that is unavailable in current build context, verifying that is downloadable from [central (https://repo1.maven.org/maven2/, default, releases+snapshots)]
+[main] INFO org.eclipse.aether.internal.impl.DefaultArtifactResolver - Artifact cc.funkemunky.utils:lombok:jar:1.18.0 is present in the local repository, but cached from a remote repository ID that is unavailable in current build context, verifying that is downloadable from [central (https://repo1.maven.org/maven2/, default, releases+snapshots)]
+=== BumpTrace Diagnostic Summary ===
+Verdict   : CONFIRMED_CAUSE — Verified reversion confirmed responsibility: cc.funkemunky.utils:lombok.
+Pre Build : PASS (NONE)
+Brk Build : REPRODUCED_FAILURE (DEPENDENCY_RESOLUTION_FAILURE)
+=== Multi-Module Reactor Summary ===
+Reactor   : dev.brighten.anticheat:Kauri
+Modules   : 4 discovered, 4 analyzed, 0 failed, 4 affected
+  [ANALYZED] dev.brighten.anticheat:Kauri (.) — 1 changed, 0 added, 0 removed
+      cc.funkemunky.utils:lombok: 1.18.0 -> 1.18.24 (direct)
+  [ANALYZED] dev.brighten.anticheat:API (API) — 1 changed, 0 added, 0 removed
+      cc.funkemunky.utils:lombok: 1.18.0 -> 1.18.24 (direct)
+  [ANALYZED] dev.brighten.anticheat:Impl (Impl) — 1 changed, 0 added, 0 removed
+      cc.funkemunky.utils:lombok: 1.18.0 -> 1.18.24 (direct)
+  [ANALYZED] dev.brighten.anticheat:Detections (Detections) — 1 changed, 0 added, 0 removed
+      cc.funkemunky.utils:lombok: 1.18.0 -> 1.18.24 (direct)
+Changed   : 1 (1 direct, 0 transitive)
+  [DIRECT] cc.funkemunky.utils:lombok: 1.18.0 -> 1.18.24 (depth 1->1) via dev.brighten.anticheat:Kauri -> cc.funkemunky.utils:lombok
+Added     : 0
+Removed   : 0
+ASM Diff  : cc.funkemunky.utils:lombok (1.18.0 -> 1.18.24) — 0 unmatched signature(s), 0 relocated class(es)
+Revert    : cc.funkemunky.utils:lombok -> 1.18.0 [CONFIRMED_CAUSE, treeVerified=true, exit=0]
+JSON      : <temp-dir>/report.json
+HTML      : <temp-dir>/report.html

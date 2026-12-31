@@ -1,0 +1,12 @@
+=== BumpTrace Diagnostic Summary ===
+Verdict   : CONFIRMED_CAUSE — Verified reversion confirmed responsibility: com.fasterxml.jackson.core:jackson-databind.
+Pre Build : PASS (NONE)
+Brk Build : REPRODUCED_FAILURE (TEST_FAILURE)
+Changed   : 1 (1 direct, 0 transitive)
+  [DIRECT] com.fasterxml.jackson.core:jackson-databind: 2.14.1 -> 2.15.2 (depth 1->1) via com.jcabi:jcabi-http -> com.fasterxml.jackson.core:jackson-databind
+Added     : 0
+Removed   : 0
+ASM Diff  : com.fasterxml.jackson.core:jackson-databind (2.14.1 -> 2.15.2) — 42 unmatched signature(s), 0 relocated class(es)
+Revert    : com.fasterxml.jackson.core:jackson-databind -> 2.14.1 [CONFIRMED_CAUSE, treeVerified=true, exit=0]
+JSON      : <temp-dir>/out/report.json
+HTML      : <temp-dir>/out/report.html

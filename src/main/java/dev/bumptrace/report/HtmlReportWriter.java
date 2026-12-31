@@ -136,7 +136,7 @@ public final class HtmlReportWriter {
                       border-bottom: 1px solid var(--border);
                     }
                     .nav-inner {
-                      max-width: 1120px; margin: 0 auto; padding: 11px 24px;
+                      max-width: 1160px; margin: 0 auto; padding: 11px 24px;
                       display: flex; align-items: center; justify-content: space-between; gap: 16px;
                     }
                     .nav-brand {
@@ -155,7 +155,7 @@ public final class HtmlReportWriter {
                     .nav-links::-webkit-scrollbar { display: none; }
                     .nav-links a { color: var(--text-secondary); text-decoration: none; white-space: nowrap; transition: color 0.16s ease; }
                     .nav-links a:hover { color: var(--text-primary); }
-                    .container { max-width: 1120px; margin: 0 auto; padding: 32px 24px 64px; }
+                    .container { max-width: 1160px; margin: 0 auto; padding: 32px 24px 64px; }
                     .section { margin-top: 28px; scroll-margin-top: 72px; }
                     .section-head { margin-bottom: 14px; }
                     .section-title {
@@ -360,7 +360,7 @@ public final class HtmlReportWriter {
                     tr:last-child td { border-bottom: none; }
                     pre.log-box {
                       margin: 8px 0 0; padding: 13px 15px; border-radius: var(--radius-sm);
-                      background: #141C24; color: #E4EAF0;
+                      background: #0F172A; color: #E2E8F0;
                       font-family: var(--font-mono); font-size: 11.5px; line-height: 1.5;
                       overflow-x: auto; max-height: 280px; white-space: pre;
                     }
@@ -377,7 +377,7 @@ public final class HtmlReportWriter {
                     .limits-panel li:last-child { margin-bottom: 0; }
                     .empty-state { font-size: 13.5px; color: var(--text-secondary); margin: 0; }
                     .report-footer {
-                      max-width: 1120px; margin: 0 auto; padding: 22px 24px 40px;
+                      max-width: 1160px; margin: 0 auto; padding: 22px 24px 40px;
                       border-top: 1px solid var(--border); font-size: 12.5px; color: var(--text-secondary);
                       display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
                     }

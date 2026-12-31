@@ -1,0 +1,9 @@
+=== BumpTrace Diagnostic Summary ===
+Verdict   : REPRODUCED_BUT_UNCONFIRMED — Breaking failure (DEPENDENCY_LOCK_FAILURE) reproduced, but no verified single reversion restored a green build.
+Pre Build : PASS (NONE)
+Brk Build : REPRODUCED_FAILURE (DEPENDENCY_LOCK_FAILURE)
+Changed   : 0 (0 direct, 0 transitive)
+Added     : 0
+Removed   : 0
+JSON      : <temp-dir>/out/report.json
+HTML      : <temp-dir>/out/report.html

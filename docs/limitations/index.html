@@ -48,7 +48,6 @@
         <a href="../docs/">Docs</a>
         <a href="../limitations/" aria-current="page">Limitations</a>
         <a href="../reports/">Reports</a>
-      <a href="../analyze/">Analyze (Local)</a>
         <a href="../analyze/">Analyze (Local)</a>
       </nav>
       <div class="nav-right">
@@ -66,6 +65,7 @@
       <a href="../docs/">Docs</a>
       <a href="../limitations/" aria-current="page">Limitations</a>
       <a href="../reports/">Reports</a>
+      <a href="../analyze/">Analyze (Local)</a>
     </nav>
   </header>
 
@@ -87,42 +87,42 @@
     <section class="section">
       <div class="container">
         <div class="section-head reveal">
-          <h2 class="section-title">One of five BUMP categories validated live.</h2>
+          <h2 class="section-title">Seven selected BUMP cases across five categories.</h2>
           <p class="section-lead">
-            The BUMP benchmark (Reyes et al., SANER 2024; <code>arXiv:2401.09906</code>) catalogs <strong>571</strong> reproducible failures across 153 Java/Maven projects. BumpTrace has been experimentally validated on <strong>one</strong> <code>ENFORCER_FAILURE</code> case.
+            The BUMP benchmark (Reyes et al., SANER 2024; <code>arXiv:2401.09906</code>) catalogs <strong>571</strong> reproducible failures across 153 Java/Maven projects. BumpTrace has recorded <strong>7 selected cases</strong> spanning all five failure categories: <strong>5 <code>CONFIRMED_CAUSE</code></strong> and <strong>2 <code>REPRODUCED_BUT_UNCONFIRMED</code></strong>. These seven selected cases are <strong>not</strong> a statistical accuracy evaluation.
           </p>
         </div>
 
         <div class="card reveal">
           <div class="bump-bars">
             <div class="bump-bar-row">
-              <div><strong>Compilation Failure</strong><div style="font-size:12px;color:var(--text-secondary)">Not yet validated live</div></div>
-              <div class="bump-track"><div class="bump-fill" style="width:100%;background:#CBD5E1"></div></div>
+              <div><strong>Compilation Failure</strong><div style="font-size:12px;color:var(--success);font-weight:600">1 CONFIRMED_CAUSE (0a11c04038)</div></div>
+              <div class="bump-track"><div class="bump-fill" style="width:100%;background:var(--success)"></div></div>
               <div class="mono" style="font-size:12.5px;text-align:right">243 (43%)</div>
             </div>
             <div class="bump-bar-row">
-              <div><strong>Test Failure</strong><div style="font-size:12px;color:var(--text-secondary)">Not yet validated live</div></div>
-              <div class="bump-track"><div class="bump-fill" style="width:77%;background:#CBD5E1"></div></div>
+              <div><strong>Test Failure</strong><div style="font-size:12px;color:var(--success);font-weight:600">2 CONFIRMED_CAUSE, 1 UNCONFIRMED</div></div>
+              <div class="bump-track"><div class="bump-fill" style="width:77%;background:var(--success)"></div></div>
               <div class="mono" style="font-size:12.5px;text-align:right">188 (33%)</div>
             </div>
             <div class="bump-bar-row">
-              <div><strong>Enforcer Failure</strong><div style="font-size:12px;color:var(--warning);font-weight:600">1 case validated (0968864d08)</div></div>
-              <div class="bump-track"><div class="bump-fill" style="width:50%;background:var(--warning)"></div></div>
+              <div><strong>Enforcer Failure</strong><div style="font-size:12px;color:var(--success);font-weight:600">1 CONFIRMED_CAUSE (0968864d08)</div></div>
+              <div class="bump-track"><div class="bump-fill" style="width:50%;background:var(--success)"></div></div>
               <div class="mono" style="font-size:12.5px;text-align:right">121 (21%)</div>
             </div>
             <div class="bump-bar-row">
-              <div><strong>Dependency Lock Failure</strong><div style="font-size:12px;color:var(--text-secondary)">Not yet validated live</div></div>
-              <div class="bump-track"><div class="bump-fill" style="width:6%;background:#CBD5E1"></div></div>
+              <div><strong>Dependency Lock Failure</strong><div style="font-size:12px;color:var(--warning);font-weight:600">1 REPRODUCED_BUT_UNCONFIRMED (5d2262cc6f)</div></div>
+              <div class="bump-track"><div class="bump-fill" style="width:6%;background:var(--warning)"></div></div>
               <div class="mono" style="font-size:12.5px;text-align:right">14 (2%)</div>
             </div>
             <div class="bump-bar-row">
-              <div><strong>Resolution Failure</strong><div style="font-size:12px;color:var(--text-secondary)">Not yet validated live</div></div>
-              <div class="bump-track"><div class="bump-fill" style="width:2.5%;background:#CBD5E1"></div></div>
+              <div><strong>Resolution Failure</strong><div style="font-size:12px;color:var(--success);font-weight:600">1 CONFIRMED_CAUSE (919c808279)</div></div>
+              <div class="bump-track"><div class="bump-fill" style="width:2.5%;background:var(--success)"></div></div>
               <div class="mono" style="font-size:12.5px;text-align:right">5 (1%)</div>
             </div>
           </div>
           <p style="margin:16px 0 0;font-size:12.5px;color:var(--text-secondary)">
-            Source: <code>github.com/chains-project/bump</code> &middot; <code>zenodo.org/records/10041883</code>. Rounded percentages match the published paper; raw counts sum to 571.
+            Source: <code>github.com/chains-project/bump</code> &middot; <code>zenodo.org/records/10041883</code>. Rounded percentages match the published paper; raw counts sum to 571. Note: <code>DEPENDENCY_LOCK_FAILURE</code> has no confirmed causal validation yet (lockfile-aware patching is not implemented), and <code>cucumber-reporting</code> (<code>12684ee6cf</code>) remained <code>REPRODUCED_BUT_UNCONFIRMED</code> due to flaky 1/2 confirmation.
           </p>
         </div>
       </div>
@@ -145,8 +145,8 @@
 
           <article class="lim-card">
             <span class="badge badge-warn">Isolation</span>
-            <h3>Docker execution untested end-to-end</h3>
-            <p>Docker CLI <code>29.10.2</code> is installed, but <code>unix:///var/run/docker.sock</code> returned <code>permission denied</code>. Passing <code>--use-docker</code> exits honestly with code <code>2</code> (<code>ENVIRONMENT_ERROR</code>). Live runs used <strong>local temporary-copy execution</strong> sharing the host OS, network, and <code>~/.m2/repository</code>.</p>
+            <h3>Docker runtime coverage &amp; host-side tree resolution</h3>
+            <p>Local <strong>rootless Docker on Linux</strong> has been runtime-validated (<code>CapEff=0</code>, <code>NoNewPrivs=1</code>, read-only rootfs, <code>noexec</code> <code>/tmp</code>, cgroup limits, <code>--network=none</code>, <code>--isolated-session-repo</code>). <strong>Rootful Docker, macOS Docker runtime, and Windows Docker runtime have not been validated.</strong> In addition, <code>MavenTreeResolver</code> executes on the <strong>host</strong> before the Docker build stage, so the entire diagnostic pipeline is <strong>not</strong> container-isolated.</p>
           </article>
 
           <article class="lim-card">

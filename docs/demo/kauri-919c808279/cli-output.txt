@@ -1,0 +1,12 @@
+=== BumpTrace Diagnostic Summary ===
+Verdict   : CONFIRMED_CAUSE — Verified reversion confirmed responsibility: cc.funkemunky.utils:lombok.
+Pre Build : PASS (NONE)
+Brk Build : REPRODUCED_FAILURE (DEPENDENCY_RESOLUTION_FAILURE)
+Changed   : 1 (1 direct, 0 transitive)
+  [DIRECT] cc.funkemunky.utils:lombok: 1.18.0 -> 1.18.24 (depth 1->1) via dev.brighten.anticheat:Detections -> cc.funkemunky.utils:lombok
+Added     : 0
+Removed   : 0
+ASM Diff  : cc.funkemunky.utils:lombok (1.18.0 -> 1.18.24) — 0 unmatched signature(s), 0 relocated class(es)
+Revert    : cc.funkemunky.utils:lombok -> 1.18.0 [CONFIRMED_CAUSE, treeVerified=true, exit=0]
+JSON      : <temp-dir>/out/report.json
+HTML      : <temp-dir>/out/report.html

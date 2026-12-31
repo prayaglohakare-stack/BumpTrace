@@ -59,7 +59,6 @@
         <a href="../docs/">Docs</a>
         <a href="../limitations/">Limitations</a>
         <a href="../reports/" aria-current="page">Reports</a>
-      <a href="../analyze/">Analyze (Local)</a>
         <a href="../analyze/">Analyze (Local)</a>
       </nav>
       <div class="nav-right">
@@ -77,6 +76,7 @@
       <a href="../docs/">Docs</a>
       <a href="../limitations/">Limitations</a>
       <a href="../reports/" aria-current="page">Reports</a>
+      <a href="../analyze/">Analyze (Local)</a>
     </nav>
   </header>
 
@@ -157,10 +157,69 @@
           </a>
         </article>
 
-        <div class="card reveal" style="margin-top:24px;border-style:dashed;background:var(--bg)">
-          <h3 class="card-title">Complete recorded benchmark archive (in <code>examples/</code>)</h3>
-          <p class="card-copy">
-            BumpTrace has recorded 7 selected BUMP benchmark cases (not a statistically representative accuracy evaluation): <strong>5 <code>CONFIRMED_CAUSE</code></strong> (<code>assertj-guava</code>, <code>simplelocalize-cli</code>, <code>feedzai/pdb</code>, <code>jcabi-http</code>, <code>Kauri</code> + Phase 8 multi-module re-run) and <strong>2 <code>REPRODUCED_BUT_UNCONFIRMED</code></strong> (<code>dependency-lock-maven-plugin</code> lockfile case, <code>cucumber-reporting</code> flaky 1/2 confirmation).
+        <div class="card reveal" style="margin-top:24px;background:var(--surface)">
+          <h3 class="card-title">All 7 recorded BUMP benchmark cases</h3>
+          <p class="card-copy" style="margin-bottom:14px">
+            These 7 selected cases demonstrate feasibility across BUMP failure categories &mdash; they are <strong>not</strong> a statistically representative accuracy evaluation. Unconfirmed cases reproduced a failure but do <strong>not</strong> establish causality.
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Case</th>
+                  <th>Failure Category</th>
+                  <th>Verdict</th>
+                  <th>Reports</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>simplelocalize/simplelocalize-cli</code> (<code>0a11c04038</code>)</td>
+                  <td><code>COMPILATION_FAILURE</code></td>
+                  <td><span class="badge badge-pass">CONFIRMED_CAUSE</span></td>
+                  <td style="white-space:nowrap"><a style="color:var(--accent);font-weight:500" href="../demo/simplelocalize-cli-0a11c04038/report.html">HTML</a> &middot; <a style="color:var(--accent);font-weight:500" href="../demo/simplelocalize-cli-0a11c04038/report.json">JSON</a></td>
+                </tr>
+                <tr>
+                  <td><code>assertj/assertj-guava</code> (<code>0968864d08</code>)</td>
+                  <td><code>ENFORCER_FAILURE</code></td>
+                  <td><span class="badge badge-pass">CONFIRMED_CAUSE</span></td>
+                  <td style="white-space:nowrap"><a style="color:var(--accent);font-weight:500" href="../demo/assertj-guava-0968864d08/report.html">HTML</a> &middot; <a style="color:var(--accent);font-weight:500" href="../demo/assertj-guava-0968864d08/report.json">JSON</a></td>
+                </tr>
+                <tr>
+                  <td><code>feedzai/pdb</code> (<code>04c07b066b</code>)</td>
+                  <td><code>TEST_FAILURE</code></td>
+                  <td><span class="badge badge-pass">CONFIRMED_CAUSE</span></td>
+                  <td style="white-space:nowrap"><a style="color:var(--accent);font-weight:500" href="../demo/pdb-04c07b066b/report.html">HTML</a> &middot; <a style="color:var(--accent);font-weight:500" href="../demo/pdb-04c07b066b/report.json">JSON</a></td>
+                </tr>
+                <tr>
+                  <td><code>jcabi/jcabi-http</code> (<code>bd46a7fe95</code>)</td>
+                  <td><code>TEST_FAILURE</code></td>
+                  <td><span class="badge badge-pass">CONFIRMED_CAUSE</span></td>
+                  <td style="white-space:nowrap"><a style="color:var(--accent);font-weight:500" href="../demo/jcabi-http-bd46a7fe95/report.html">HTML</a> &middot; <a style="color:var(--accent);font-weight:500" href="../demo/jcabi-http-bd46a7fe95/report.json">JSON</a></td>
+                </tr>
+                <tr>
+                  <td><code>funkemunky/Kauri</code> (<code>919c808279</code>)</td>
+                  <td><code>DEPENDENCY_RESOLUTION_FAILURE</code></td>
+                  <td><span class="badge badge-pass">CONFIRMED_CAUSE</span></td>
+                  <td style="white-space:nowrap"><a style="color:var(--accent);font-weight:500" href="../demo/kauri-919c808279/report.html">HTML</a> &middot; <a style="color:var(--accent);font-weight:500" href="../demo/kauri-919c808279/report.json">JSON</a> &middot; <a style="color:var(--accent);font-weight:500" href="../demo/kauri-phase8-919c808279/report.html">Phase 8 HTML</a></td>
+                </tr>
+                <tr>
+                  <td><code>vandmo/dependency-lock-maven-plugin</code> (<code>5d2262cc6f</code>)</td>
+                  <td><code>DEPENDENCY_LOCK_FAILURE</code></td>
+                  <td><span class="badge badge-warn">REPRODUCED_BUT_UNCONFIRMED</span></td>
+                  <td style="white-space:nowrap"><a style="color:var(--accent);font-weight:500" href="../demo/dependency-lock-5d2262cc6f/report.html">HTML</a> &middot; <a style="color:var(--accent);font-weight:500" href="../demo/dependency-lock-5d2262cc6f/report.json">JSON</a></td>
+                </tr>
+                <tr>
+                  <td><code>damianszczepanik/cucumber-reporting</code> (<code>12684ee6cf</code>)</td>
+                  <td><code>TEST_FAILURE</code> (flaky 1/2)</td>
+                  <td><span class="badge badge-warn">REPRODUCED_BUT_UNCONFIRMED</span></td>
+                  <td style="white-space:nowrap"><a style="color:var(--accent);font-weight:500" href="../demo/cucumber-reporting-12684ee6cf/report.html">HTML</a> &middot; <a style="color:var(--accent);font-weight:500" href="../demo/cucumber-reporting-12684ee6cf/report.json">JSON</a></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="card-copy" style="margin-top:14px;font-size:13px">
+            Controlled examples of <code>INCONCLUSIVE</code> (Fixture C: compatible upgrade; Fixture H: flaky breaking test) and <code>ENVIRONMENT_ERROR</code> (Fixture G: offline missing artifact) are reproducible from a fresh checkout via <code>python3 scripts/run_phase11_fixtures.py</code>; no synthetic reports are committed as BUMP benchmark cases.
           </p>
         </div>
 
